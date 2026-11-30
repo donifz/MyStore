@@ -101,6 +101,30 @@ export const publicApi = cache(async <T>(path: string): Promise<T> => {
   if (!response.ok) throw new PublicApiError(response.status);
   return response.json() as Promise<T>;
 });
+export function cleanCatalogParams(
+  input: URLSearchParams,
+  options?: { page?: number },
+) {
+  const params = new URLSearchParams();
+  for (const [key, rawValue] of input.entries()) {
+    if (key === 'store' || key === 'page') continue;
+    const value = rawValue.trim();
+    if (!value) continue;
+    if (key === 'sort' && value === 'name') continue;
+    if (key === 'inStock' && value === 'false') continue;
+    params.append(key, value);
+  }
+  const page = options?.page;
+  if (page !== undefined && page > 1) {
+    params.set('page', String(page));
+  } else if (page === undefined) {
+    const rawPage = Number(input.get('page'));
+    if (Number.isInteger(rawPage) && rawPage > 1) {
+      params.set('page', String(Math.min(rawPage, 1000000)));
+    }
+  }
+  return params;
+}
 export function query(search: Search, store?: string) {
   const first = (key: string) => {
     const v = search[key];
@@ -113,14 +137,17 @@ export function query(search: Search, store?: string) {
   )
     ? first('sort')
     : 'name';
-  const params = new URLSearchParams({
-    q: first('q').slice(0, 128),
-    city: first('city').slice(0, 80),
-    category: first('category').slice(0, 80),
-    sort,
-    inStock: String(first('inStock') === 'true'),
-    page: String(page),
-  });
+  const q = first('q').trim().slice(0, 128);
+  const city = first('city').trim().slice(0, 80);
+  const category = first('category').trim().slice(0, 80);
+  const inStock = first('inStock') === 'true';
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (city) params.set('city', city);
+  if (category) params.set('category', category);
+  if (sort !== 'name') params.set('sort', sort);
+  if (inStock) params.set('inStock', 'true');
+  if (page > 1) params.set('page', String(page));
   for (const key of ['minPrice', 'maxPrice']) {
     const v = first(key);
     if (/^\d{1,10}(\.\d{1,2})?$/.test(v))
@@ -139,14 +166,14 @@ export function query(search: Search, store?: string) {
   return {
     params,
     page,
-    city: first('city'),
+    city,
     minPrice: first('minPrice'),
     maxPrice: first('maxPrice'),
     minRating,
-    q: params.get('q')!,
-    category: params.get('category')!,
+    q,
+    category,
     sort,
-    inStock: params.get('inStock') === 'true',
+    inStock,
   };
 }
 export function formatSom(minor: number) {

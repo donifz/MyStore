@@ -39,7 +39,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.3,
     },
+    {
+      url: `${base}/site-map`,
+      lastModified: now,
+      changeFrequency: 'daily',
+      priority: 0.5,
+    },
   ];
+  const seen = new Set(urls.map((entry) => entry.url));
+  const addUrl = (entry: MetadataRoute.Sitemap[number]) => {
+    if (seen.has(entry.url)) return;
+    seen.add(entry.url);
+    urls.push(entry);
+  };
 
   try {
     let page = 1;
@@ -48,8 +60,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         `/stores?page=${page}&pageSize=100`,
       );
       for (const s of stores.items) {
-        urls.push({
-          url: `${base}/shop/${s.slug}`,
+        if (!s.slug) continue;
+        addUrl({
+          url: `${base}/shop/${encodeURIComponent(s.slug)}`,
           lastModified: now,
           changeFrequency: 'daily',
           priority: 0.8,
@@ -70,8 +83,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       );
       for (const p of products.items) {
         if (p.store?.slug && p.id) {
-          urls.push({
-            url: `${base}/shop/${p.store.slug}/products/${p.id}`,
+          addUrl({
+            url: `${base}/shop/${encodeURIComponent(p.store.slug)}/products/${encodeURIComponent(p.id)}`,
             lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.7,

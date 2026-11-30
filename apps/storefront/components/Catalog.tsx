@@ -47,7 +47,9 @@ export default async function Catalog({
         customAttributes = Array.isArray(raw) ? raw : [];
       } catch {}
     }
-    products = await publicApi<Products>('/products?' + filter.params);
+    products = await publicApi<Products>(
+      filter.params.size ? '/products?' + filter.params : '/products',
+    );
   } catch (e) {
     if (slug && e instanceof PublicApiError && e.status === 404) notFound();
     return (
@@ -66,7 +68,9 @@ export default async function Catalog({
     try {
       const [storesRes, slidesRes] = await Promise.all([
         publicApi<Page<Store>>(
-          '/stores?pageSize=6&city=' + encodeURIComponent(filter.city),
+          filter.city
+            ? '/stores?pageSize=6&city=' + encodeURIComponent(filter.city)
+            : '/stores?pageSize=6',
         ).catch(() => ({ items: [] })),
         publicApi<HeroSlide[]>('/hero-slides').catch(() => []),
       ]);
@@ -172,6 +176,7 @@ export default async function Catalog({
                       ? `/shop/${slug}?category=${encodeURIComponent(c)}#catalog`
                       : `/?category=${encodeURIComponent(c)}#catalog`
                   }
+                  rel="nofollow"
                   className={`sf-quick-chip ${filter.category === c ? 'sf-quick-chip--active' : ''}`}
                 >
                   <span className="sf-quick-chip__icon" aria-hidden="true">
@@ -214,12 +219,14 @@ export default async function Catalog({
                   >
                     <Link
                       href="/?inStock=true#catalog"
+                      rel="nofollow"
                       aria-current={filter.inStock ? 'page' : undefined}
                     >
                       В наличии
                     </Link>
                     <Link
                       href="/?inStock=false#catalog"
+                      rel="nofollow"
                       aria-current={!filter.inStock ? 'page' : undefined}
                     >
                       Все товары
@@ -232,6 +239,7 @@ export default async function Catalog({
                       ? `/shop/${slug}?sort=${filter.sort === 'newest' ? 'price-asc' : 'newest'}#catalog`
                       : `/?sort=${filter.sort === 'newest' ? 'price-asc' : 'newest'}#catalog`
                   }
+                  rel="nofollow"
                   className="sf-sort-pill"
                 >
                   {store ? (
@@ -279,6 +287,7 @@ export default async function Catalog({
                     <Link
                       key={tileCat}
                       href={`/shop/${slug}?category=${encodeURIComponent(tileCat)}#catalog`}
+                      rel="nofollow"
                       className={`sf-store-cat-tile ${isActive ? 'sf-store-cat-tile--active' : ''}`}
                     >
                       <span className="sf-store-cat-tile__icon">
@@ -341,6 +350,7 @@ export default async function Catalog({
                     <LinkButton
                       variant="primary"
                       href={slug ? '/shop/' + slug : '/?inStock=false#catalog'}
+                      rel={slug ? undefined : 'nofollow'}
                     >
                       Сбросить фильтры
                     </LinkButton>

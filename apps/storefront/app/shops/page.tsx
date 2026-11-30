@@ -58,13 +58,12 @@ export default async function Stores({
   const district = value('district').slice(0, 80);
   const category = value('category').slice(0, 80);
 
-  const params = new URLSearchParams({
-    q,
-    city,
-    district,
-    category,
-    page: String(page),
-  });
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (city) params.set('city', city);
+  if (district) params.set('district', district);
+  if (category) params.set('category', category);
+  if (page > 1) params.set('page', String(page));
 
   let stores: Page<Store>,
     filters: {
@@ -73,7 +72,7 @@ export default async function Stores({
     };
   try {
     [stores, filters] = await Promise.all([
-      publicApi<Page<Store>>('/stores?' + params),
+      publicApi<Page<Store>>(params.size ? '/stores?' + params : '/stores'),
       publicFilters(),
     ]);
   } catch {
@@ -133,12 +132,14 @@ export default async function Stores({
           </Link>
           <Link
             href="/shops?city=Ош"
+            rel="nofollow"
             className={`sf-orders-tab-pill ${activeTab === 'nearby' ? 'sf-orders-tab-pill--active' : ''}`}
           >
             Рядом
           </Link>
           <Link
             href="/shops?category=Конструкторы"
+            rel="nofollow"
             className={`sf-orders-tab-pill ${activeTab === 'popular' ? 'sf-orders-tab-pill--active' : ''}`}
           >
             Популярные
@@ -164,6 +165,7 @@ export default async function Stores({
                   ? `/shops?category=${encodeURIComponent(category)}`
                   : '/shops'
               }
+              rel={category ? 'nofollow' : undefined}
               className={`sf-city-chip ${!city ? 'sf-city-chip--active' : ''}`}
             >
               Все города
@@ -172,6 +174,7 @@ export default async function Stores({
               <Link
                 key={c}
                 href={`/shops?city=${encodeURIComponent(c)}${category ? `&category=${encodeURIComponent(category)}` : ''}`}
+                rel="nofollow"
                 className={`sf-city-chip ${city === c ? 'sf-city-chip--active' : ''}`}
               >
                 {c}
@@ -190,6 +193,7 @@ export default async function Stores({
         >
           <Link
             href={city ? `/shops?city=${encodeURIComponent(city)}` : '/shops'}
+            rel={city ? 'nofollow' : undefined}
             className={`sf-quick-chip ${!category ? 'sf-quick-chip--active' : ''}`}
           >
             <span className="sf-quick-chip__icon" aria-hidden="true">
@@ -204,6 +208,7 @@ export default async function Stores({
             <Link
               key={cat}
               href={`/shops?${new URLSearchParams({ ...(city ? { city } : {}), category: cat }).toString()}`}
+              rel="nofollow"
               className={`sf-quick-chip ${category === cat ? 'sf-quick-chip--active' : ''}`}
             >
               <span className="sf-quick-chip__icon" aria-hidden="true">

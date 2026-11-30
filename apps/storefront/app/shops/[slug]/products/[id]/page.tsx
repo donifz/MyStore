@@ -38,11 +38,14 @@ async function load(params: Props['params']) {
 export async function generateMetadata({ params }: Props) {
   try {
     const p = await load(params);
-    const photo = p.photoUrls?.[0] || p.photoUrl;
+    const photo = p.photoUrls?.[0] || p.photoUrl || '/osh-hero.webp';
+    const rawDesc = p.description?.trim();
+    const description = rawDesc
+      ? rawDesc
+      : `Купить ${p.name}${p.category ? ` (${p.category})` : ''} за ${formatSom(p.salePriceMinor)} в магазине ${p.store.name}, ${p.store.city}. ${p.available > 0 ? 'В наличии.' : 'Наличие уточняйте в магазине.'}`;
     return metadata(
       p.name + ' — ' + p.store.name + ' | MyStore',
-      p.description ||
-        `${p.name}: цена ${formatSom(p.salePriceMinor)}, магазин ${p.store.name}, ${p.store.city}.`,
+      description,
       `/shop/${p.store.slug}/products/${p.id}`,
       {
         image: photo,
@@ -85,40 +88,49 @@ export default async function ProductPage({ params }: Props) {
   });
   let related: Product[] = [];
   try {
-    related = (
-      await publicApi<Products>(
-        '/products?category=' + encodeURIComponent(v.category) + '&pageSize=5',
-      )
-    ).items
-      .filter((p) => p.id !== v.id)
-      .slice(0, 4);
+    if (v.category) {
+      related = (
+        await publicApi<Products>(
+          '/products?category=' +
+            encodeURIComponent(v.category) +
+            '&pageSize=5',
+        )
+      ).items
+        .filter((p) => p.id !== v.id)
+        .slice(0, 4);
+    }
+    if (related.length === 0) {
+      related = (
+        await publicApi<Products>(
+          '/products?store=' + encodeURIComponent(v.store.slug) + '&pageSize=5',
+        )
+      ).items
+        .filter((p) => p.id !== v.id)
+        .slice(0, 4);
+    }
   } catch {
     /* Product remains available. */
   }
+  const nonce = (await headers()).get('x-nonce') || undefined;
+  const customAttrs = Object.entries(v.attributes ?? {}).filter(
+    ([, value]) => value !== '' && value !== null && value !== undefined,
+  );
   return (
     <div className="sf-stack">
       <Refresh />
       <script
         type="application/ld+json"
-        nonce={(await headers()).get('x-nonce') || undefined}
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: productJson(v) }}
       />
       <script
         type="application/ld+json"
-        nonce={(await headers()).get('x-nonce') || undefined}
+        nonce={nonce}
         dangerouslySetInnerHTML={{
           __html: breadcrumbsJson([
             { name: 'Главная', url: '/' },
             { name: 'Магазины', url: '/shops' },
             { name: v.store.name, url: `/shop/${v.store.slug}` },
-            ...(v.category
-              ? [
-                  {
-                    name: v.category,
-                    url: `/shop/${v.store.slug}?category=${encodeURIComponent(v.category)}`,
-                  },
-                ]
-              : []),
             { name: v.name, url: `/shop/${v.store.slug}/products/${v.id}` },
           ]),
         }}
@@ -158,6 +170,7 @@ export default async function ProductPage({ params }: Props) {
                 : '') +
               '#catalog'
             }
+            rel={v.category ? 'nofollow' : undefined}
           >
             Категории
           </Link>
@@ -185,7 +198,10 @@ export default async function ProductPage({ params }: Props) {
         <span>/</span>
         {v.category && (
           <>
-            <Link href={'/?category=' + encodeURIComponent(v.category)}>
+            <Link
+              href={'/?category=' + encodeURIComponent(v.category)}
+              rel="nofollow"
+            >
               {v.category}
             </Link>
             <span>/</span>
@@ -382,8 +398,8 @@ export default async function ProductPage({ params }: Props) {
           <div className="sf-detail-bottom-grid">
             <section id="description">
               <p className="sf-product-description">
-                {v.description ||
-                  'Продавец ещё не добавил описание. Подробности можно уточнить в магазине.'}
+                {v.description?.trim() ||
+                  `${v.name}${v.category ? ` из категории «${v.category}»` : ''} в магазине «${v.store.name}» (${v.store.city}). Цена — ${formatSom(v.salePriceMinor)}. ${v.available > 0 ? `В наличии (${v.available} шт.).` : 'Уточняйте наличие в магазине.'}`}
               </p>
               <div className="sf-product-highlights">
                 <div className="sf-highlight-chip">
@@ -433,6 +449,12 @@ export default async function ProductPage({ params }: Props) {
                     <dd>{v.sku}</dd>
                   </div>
                 )}
+                {customAttrs.map(([attrKey, attrVal]) => (
+                  <div key={attrKey}>
+                    <dt>{attrKey}</dt>
+                    <dd>{String(attrVal)}</dd>
+                  </div>
+                ))}
                 <div>
                   <dt>Магазин</dt>
                   <dd>
@@ -461,9 +483,16 @@ export default async function ProductPage({ params }: Props) {
         <section className="sf-panel sf-stack">
           <div className="sf-section-heading">
             <h2>Похожие товары</h2>
-            <Link href={'/?category=' + encodeURIComponent(v.category)}>
-              Смотреть все →
-            </Link>
+            {v.category ? (
+              <Link
+                href={'/?category=' + encodeURIComponent(v.category)}
+                rel="nofollow"
+              >
+                Смотреть все →
+              </Link>
+            ) : (
+              <Link href={'/shop/' + v.store.slug}>Все товары магазина →</Link>
+            )}
           </div>
           <div className="sf-related-grid">
             {related.map((p) => (
