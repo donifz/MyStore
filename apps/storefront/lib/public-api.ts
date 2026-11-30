@@ -141,13 +141,14 @@ export function query(search: Search, store?: string) {
   const city = first('city').trim().slice(0, 80);
   const category = first('category').trim().slice(0, 80);
   const inStock = first('inStock') === 'true';
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({
+    sort,
+    page: String(page),
+  });
   if (q) params.set('q', q);
   if (city) params.set('city', city);
   if (category) params.set('category', category);
-  if (sort !== 'name') params.set('sort', sort);
   if (inStock) params.set('inStock', 'true');
-  if (page > 1) params.set('page', String(page));
   for (const key of ['minPrice', 'maxPrice']) {
     const v = first(key);
     if (/^\d{1,10}(\.\d{1,2})?$/.test(v))
