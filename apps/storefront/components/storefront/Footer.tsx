@@ -48,6 +48,7 @@ export default function Footer() {
               <div className="sf-footer__links">
                 <Link href="/terms">Правила сервиса</Link>
                 <Link href="/privacy">Обработка данных</Link>
+                <Link href="/site-map">Карта сайта</Link>
               </div>
             </div>
           </nav>

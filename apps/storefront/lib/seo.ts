@@ -78,18 +78,24 @@ export function metadata(
 }
 
 export function productJson(v: Product) {
+  const base = publicBase();
   const images = (
     v.photoUrls?.length ? v.photoUrls : v.photoUrl ? [v.photoUrl] : []
-  ).map((u) => (u.startsWith('http') ? u : publicBase() + u));
+  ).map((u) => (u.startsWith('http') ? u : base + u));
+  if (images.length === 0) {
+    images.push(`${base}/osh-hero.webp`);
+  }
 
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: v.name,
-    description: v.description || `${v.name} в магазине ${v.store.name}`,
+    description:
+      v.description?.trim() ||
+      `${v.name}${v.category ? ` (${v.category})` : ''} в магазине ${v.store.name}, ${v.store.city}.`,
     category: v.category || undefined,
-    sku: v.sku || undefined,
-    image: images.length > 0 ? images : undefined,
+    sku: v.sku || v.id,
+    image: images,
     brand: {
       '@type': 'Brand',
       name: v.store.name,

@@ -1,7 +1,13 @@
 'use client';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import Link from 'next/link';
-import { query, CustomAttribute, Search } from '../../lib/public-api';
+import { useRouter } from 'next/navigation';
+import {
+  cleanCatalogParams,
+  query,
+  CustomAttribute,
+  Search,
+} from '../../lib/public-api';
 import { Input, Select, Checkbox, Button } from '../ui';
 import Icon from './Icon';
 
@@ -36,7 +42,9 @@ export default function CatalogFilters({
   customAttributes?: CustomAttribute[];
   search?: Search;
 }) {
+  const router = useRouter();
   const isStore = Boolean(slug);
+  const basePath = slug ? '/shop/' + slug : '/';
   const safeCustomAttributes = Array.isArray(customAttributes)
     ? customAttributes
     : [];
@@ -74,14 +82,31 @@ export default function CatalogFilters({
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const raw = new URLSearchParams();
+    for (const [key, val] of formData.entries()) {
+      if (typeof val === 'string') raw.append(key, val);
+    }
+    const clean = cleanCatalogParams(raw);
+    if (!isStore && !clean.has('inStock') && clean.size === 0) {
+      clean.set('inStock', 'false');
+    }
+    const qs = clean.toString();
+    router.push(qs ? `${basePath}?${qs}#catalog` : `${basePath}#catalog`);
+  }
+
   return (
     <form
       className={isStore ? 'sf-filters sf-filters--store' : 'sf-filters'}
-      action={slug ? '/shop/' + slug : '/'}
+      action={basePath}
       method="get"
+      onSubmit={handleSubmit}
     >
       <Link
         href={slug ? '/shop/' + slug : '/?inStock=false#catalog'}
+        rel={slug ? undefined : 'nofollow'}
         className="sf-filter-reset-top"
         onClick={() => {
           setMinPriceStr('');
@@ -121,6 +146,7 @@ export default function CatalogFilters({
                 <Link
                   key={item.name}
                   href={`/shop/${slug}?category=${encodeURIComponent(item.name)}#catalog`}
+                  rel="nofollow"
                   className={`sf-store-nav-cat ${f.category === item.name ? 'sf-store-nav-cat--active' : ''}`}
                 >
                   <Icon name={item.icon} width={16} height={16} />
@@ -259,6 +285,7 @@ export default function CatalogFilters({
                 <Link
                   key={c}
                   href={`/?category=${encodeURIComponent(c)}#catalog`}
+                  rel="nofollow"
                   className={`sf-sidebar-cat-item ${f.category === c ? 'sf-sidebar-cat-item--active' : ''}`}
                 >
                   <span className="sf-sidebar-check" aria-hidden="true">

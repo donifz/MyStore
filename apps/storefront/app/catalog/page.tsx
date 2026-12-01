@@ -117,6 +117,7 @@ export default async function CatalogCategoriesPage() {
           <Link
             key={cat.title}
             href={cat.href}
+            rel={cat.href.includes('?') ? 'nofollow' : undefined}
             className="sf-catalog-category-row"
           >
             <span

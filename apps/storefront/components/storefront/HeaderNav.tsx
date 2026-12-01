@@ -84,6 +84,7 @@ function TopNavLinks({ activeKey }: { activeKey: NavKey | null }) {
             href={item.href}
             className={classes}
             aria-current={isActive ? 'page' : undefined}
+            rel={item.href.includes('?') ? 'nofollow' : undefined}
           >
             <Icon name={item.icon} width={16} height={16} />
             <span>{item.label}</span>
