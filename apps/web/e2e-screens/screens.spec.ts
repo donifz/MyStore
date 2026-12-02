@@ -52,7 +52,7 @@ async function report(page: Page, tag: string) {
   console.log(`== ${tag}\n` + JSON.stringify(info, null, 1));
 }
 
-test('phone register repro', async ({ page, browser, request }) => {
+test('phone register repro', async ({ browser, request }) => {
   test.setTimeout(180000);
   const login = await request.post(origin + '/api/auth/login', {
     data: { email: 'owner@example.test', password: 'browser-test-password' },
@@ -89,6 +89,14 @@ test('phone register repro', async ({ page, browser, request }) => {
   await call('/receivings', { lines });
   await call('/pos/shifts', { openingCashMinor: 200000 });
 
+  const ctx = await browser.newContext({
+    baseURL: origin,
+    viewport: { width: 360, height: 780 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await ctx.newPage();
   await page.route('**/api/shops/*/variants?*', async (route) => {
     const response = await route.fetch();
     const json = await response.json();
