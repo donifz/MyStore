@@ -209,6 +209,18 @@ test('cashier isolation, keyboard entry and responsive layout', async ({
   await expect(
     page.getByRole('link', { name: 'Приёмка', exact: true }),
   ).toHaveCount(0);
+  // Real product photos are large; they must never widen a tile or the page.
+  const bigPhoto =
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1800"><rect width="2400" height="1800" fill="#c98b2b"/></svg>',
+    );
+  await page.route('**/api/shops/*/variants?*', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    for (const item of json.items ?? []) item.photoUrls = [bigPhoto];
+    await route.fulfill({ response, json });
+  });
   await page.goto(root + '/pos');
   await scan(page, 1, '0012345678912');
   await expect(page.getByLabel('Количество Рюкзак Cashier')).toHaveValue('1');
@@ -219,9 +231,22 @@ test('cashier isolation, keyboard entry and responsive layout', async ({
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+    const tiles = await page.locator('.pos-product-card').evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = card.getBoundingClientRect();
+        const photo = card.querySelector('.pos-product-photo');
+        const inner = photo?.getBoundingClientRect();
+        return {
+          fits: box.right <= window.innerWidth + 1,
+          photoInside: !inner || inner.right <= box.right + 1,
+        };
+      }),
+    );
+    expect(tiles.every((t) => t.fits && t.photoInside)).toBe(true);
     await page.getByRole('button', { name: 'Фокус для сканера' }).click();
     await expect(page.getByLabel('Сканировать штрихкод')).toBeFocused();
   }
+  await page.unroute('**/api/shops/*/variants?*');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
     'unitCost',
   );
