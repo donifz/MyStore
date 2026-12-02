@@ -298,6 +298,7 @@ export default function WorkspaceShell({
     navigate = useNavigate();
   const [error, setError] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
+  const wide = useWideScreen();
   useEffect(() => {
     setMoreOpen(false);
   }, [location.pathname, location.search]);
@@ -352,7 +353,6 @@ export default function WorkspaceShell({
           : context.kind === 'empty'
             ? 'Доступ пока не выдан'
             : 'Выбор магазина';
-  const wide = useWideScreen();
   const menu = workspaceMenu(context, location.pathname, location.search);
   const shopItems = menu.flatMap((group) => group.items);
   const groups =
