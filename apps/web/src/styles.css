@@ -12223,3 +12223,35 @@ fieldset {
   border-color: #b9d9c8;
   background: #fbfaf8;
 }
+
+/* Phone register: the catalogue spans the screen width. Without stretch the
+   column took the width of the whole category row (every chip side by side),
+   which pushed search, tiles and the pay bar off the right edge. Lists scroll
+   inside the catalogue with touch. */
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page .pos-layout {
+    align-items: stretch;
+  }
+  .admin-kit-shell .pos-page .pos-layout > .pos-catalog,
+  .admin-kit-shell .pos-page .pos-catalog .pos-chips,
+  .admin-kit-shell .pos-page .pos-catalog .pos-product-grid {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .admin-kit-shell .pos-page .pos-catalog .pos-product-grid {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-kit-shell .pos-page .pos-catalog .pos-chips {
+    touch-action: pan-x;
+  }
+  .admin-kit-shell .pos-page .pos-header-actions {
+    min-width: 0;
+  }
+}
+@media (max-width: 400px) {
+  .admin-kit-shell .pos-page .pos-new-receipt-btn span {
+    display: none;
+  }
+}
