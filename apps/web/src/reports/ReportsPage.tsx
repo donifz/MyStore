@@ -545,7 +545,7 @@ export default function ReportsPage() {
                   <dd>{money(data.salesMinor)}</dd>
                 </div>
                 <div className="minus">
-                  <dt>− Возвраты</dt>
+                  <dt>Возвраты</dt>
                   <dd>−{money(data.returnsMinor)}</dd>
                 </div>
                 <div className="total">
@@ -553,11 +553,11 @@ export default function ReportsPage() {
                   <dd>{money(data.revenueMinor)}</dd>
                 </div>
                 <div className="minus">
-                  <dt>− Себестоимость</dt>
+                  <dt>Себестоимость проданного</dt>
                   <dd>−{money(data.costOfGoodsMinor)}</dd>
                 </div>
                 <div className="minus">
-                  <dt>− Скидка бонусами</dt>
+                  <dt>Скидка бонусами</dt>
                   <dd>−{money(data.loyaltyRedeemedMinor ?? 0)}</dd>
                 </div>
                 <div className="total">
@@ -565,7 +565,7 @@ export default function ReportsPage() {
                   <dd>{money(gross)}</dd>
                 </div>
                 <div className="minus">
-                  <dt>− Расходы из кассы</dt>
+                  <dt>Расходы из кассы</dt>
                   <dd>−{money(data.cashExpensesMinor ?? 0)}</dd>
                 </div>
                 <div className="total net">
@@ -799,7 +799,7 @@ export default function ReportsPage() {
                       }}
                       className={h.netMinor === maxHour ? 'best' : ''}
                     />
-                    <b>{h.hour}</b>
+                    <b>{h.hour % 3 === 0 ? h.hour : ''}</b>
                   </span>
                 ))}
               </div>

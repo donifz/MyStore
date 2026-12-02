@@ -11980,6 +11980,9 @@ fieldset {
 .admin-kit-shell .reports-pnl .minus {
   color: var(--admin-muted);
 }
+.admin-kit-shell .reports-pnl .minus dt::before {
+  content: '− ';
+}
 .admin-kit-shell .reports-pnl .total {
   padding: 10px 0;
   border-top: 1px solid var(--admin-border);
@@ -12034,6 +12037,7 @@ fieldset {
 }
 .admin-kit-shell .reports-columns {
   margin-bottom: 22px;
+  overflow-x: clip;
 }
 .admin-kit-shell .reports-columns.hours {
   gap: 4px;
