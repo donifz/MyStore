@@ -68,7 +68,7 @@ test('capture redesign screens', async ({ page, browser, request }) => {
           {
             variantId: lines[i].variantId,
             quantity: q,
-            unitPriceMinor: products[i][1],
+            expectedUnitPriceMinor: products[i][1],
           },
         ],
       });
