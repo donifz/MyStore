@@ -355,11 +355,9 @@ function ShiftWorkspace({
 
       {shift ? (
         /* ================= OPEN SHIFT VIEW ================= */
-        <div
-          style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
-        >
+        <div className="shift-open-layout">
           <section
-            className="panel"
+            className="panel shift-status"
             style={{
               padding: '0.875rem 1.25rem',
               background: '#ffffff',
@@ -391,6 +389,7 @@ function ShiftWorkspace({
 
           {/* Key KPI Cards */}
           <div
+            className="shift-kpis"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
@@ -564,6 +563,7 @@ function ShiftWorkspace({
 
           {/* Fast Cash Drawer Actions */}
           <div
+            className="shift-cash-actions"
             style={{
               display: 'flex',
               gap: '10px',
@@ -684,7 +684,7 @@ function ShiftWorkspace({
 
           {/* Shift Closing Section */}
           <div
-            className="panel form-panel"
+            className="panel form-panel shift-close-panel"
             style={{
               background: '#ffffff',
               border: '1px solid #cbd5e1',
@@ -1040,7 +1040,7 @@ function ShiftWorkspace({
           {/* Cash Transactions Table (if any) */}
           {transactions.length > 0 && (
             <section
-              className="panel"
+              className="panel shift-moves"
               style={{
                 background: '#ffffff',
                 border: '1px solid #e2e8f0',
