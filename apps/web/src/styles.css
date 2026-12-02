@@ -11244,15 +11244,12 @@ fieldset {
     background: #fff;
     color: var(--theme-ink);
     border-right: 1px solid var(--admin-border);
-    padding: 22px 14px 18px;
-    gap: 18px;
   }
   .admin-kit-shell .admin-kit-sidebar nav :is(a, button) {
     color: var(--theme-ink-2);
   }
   .admin-kit-shell .admin-kit-brand {
     color: var(--theme-ink);
-    font-size: 18px;
   }
   .admin-kit-shell .admin-kit-brand-logo {
     background: var(--admin-accent);
