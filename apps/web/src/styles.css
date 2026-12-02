@@ -11458,29 +11458,90 @@ fieldset {
   font-weight: 700;
 }
 
-/* Premium theme, cash register layout (desktop ≥1101px): catalog on the left
-   at full height, receipt and checkout stacked on the right like the mockup. */
+/* Premium theme, cash register layout (desktop ≥1101px), as in the mockup:
+   catalog at full height on the left, the receipt on the right with the total
+   and one pay button; checkout opens as a centred dialog. */
 @media (min-width: 1101px) {
+  .admin-kit-shell .pos-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 32%);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 14px;
+    row-gap: 10px;
+  }
+  .admin-kit-shell .pos-page > .pos-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
   .admin-kit-shell .pos-page .pos-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 34%);
-    grid-template-rows: minmax(180px, 0.8fr) minmax(0, 1.2fr);
-    gap: 14px;
+    display: contents;
   }
   .admin-kit-shell .pos-page .pos-layout > .pos-catalog {
     grid-column: 1;
-    grid-row: 1 / 3;
+    grid-row: 2 / 4;
   }
   .admin-kit-shell .pos-page .pos-side > .pos-cart {
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 2;
   }
   .admin-kit-shell .pos-page .pos-desktop-payment {
+    display: none;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar {
     grid-column: 2;
-    grid-row: 2;
-    background: #fff;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin: 0;
+    padding: 18px 20px 20px;
+    background: #fbfaf8;
     border: 1px solid var(--pos-line);
     border-radius: 20px;
     box-shadow: var(--theme-shadow);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-count {
+    color: var(--pos-muted);
+    font-size: 13px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-total {
+    font-size: 30px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-pay-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 58px;
+    border-radius: 16px;
+    font-size: 17px;
+    box-shadow: 0 8px 20px rgb(14 107 78 / 22%);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-qr-btn {
+    min-height: 58px;
+    border-radius: 16px;
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) {
+    align-items: center;
+    padding: 24px;
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer {
+    max-width: 720px;
+    max-height: min(92dvh, 860px);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 28%);
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-handle {
+    display: none;
   }
 }
 
@@ -11493,10 +11554,12 @@ fieldset {
   }
   .admin-kit-shell .pos-product-card {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: 92px auto auto;
     row-gap: 8px;
+    height: auto;
     min-height: 0;
     padding: 10px;
+    overflow: visible;
   }
   .admin-kit-shell .pos-product-photo {
     grid-column: 1;

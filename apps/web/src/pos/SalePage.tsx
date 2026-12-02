@@ -327,6 +327,12 @@ function SaleWorkspace({
     };
   }, [shiftModalOpen, paymentSheetOpen, camera]);
 
+  // A sale whose result is unknown must stay visible until it is retried:
+  // on wide screens checkout lives in a dialog, so open it for the retry.
+  useEffect(() => {
+    if (doc.draft.submission) setPaymentSheetOpen(true);
+  }, [doc.draft.submission]);
+
   const active = shift.current && 'id' in shift.current ? shift.current : null;
   const sum = doc.draft.lines.reduce(
       (n, l) =>
