@@ -136,10 +136,47 @@ test('phone register repro', async ({ browser, request }) => {
         gestureSourceType: 'touch',
       });
     await page.waitForTimeout(500);
+    console.log('gesture grid', await grid.evaluate((g) => g.scrollTop));
+    await grid.evaluate((g) => (g.scrollTop = 0));
+    if (box) {
+      const x = Math.round(box.x + box.width / 2);
+      const y0 = Math.round(box.y + box.height - 20);
+      const pt = (y: number) => [{ x, y, id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: pt(y0),
+      });
+      for (let k = 1; k <= 12; k++) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: pt(y0 - k * 18),
+        });
+        await page.waitForTimeout(16);
+      }
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+    }
+    await page.waitForTimeout(500);
     console.log(
       `scrollTop after touch ${w}:`,
       await grid.evaluate((g) => g.scrollTop),
     );
     await page.screenshot({ path: `${out}/pos-${w}-b.png` });
   }
+  await page.setContent(
+    '<div id="s" style="height:300px;overflow-y:auto"><div style="height:3000px;background:linear-gradient(#fff,#000)"></div></div>',
+  );
+  const cdp2 = await page.context().newCDPSession(page);
+  await cdp2.send('Input.synthesizeScrollGesture', {
+    x: 100,
+    y: 250,
+    yDistance: -200,
+    gestureSourceType: 'touch',
+  });
+  console.log(
+    'control gesture',
+    await page.evaluate(() => document.getElementById('s')!.scrollTop),
+  );
 });
