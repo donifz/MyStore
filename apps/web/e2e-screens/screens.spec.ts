@@ -117,6 +117,20 @@ test('capture redesign screens', async ({ page, browser, request }) => {
       }
     }
   }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`/seller/${shop}/reports`);
+  await page.waitForLoadState('networkidle');
+  const wide = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5)
+      .slice(0, 25)
+      .map(
+        (e) =>
+          `${e.tagName}.${String(e.className).slice(0, 60)} right=${Math.round(e.getBoundingClientRect().right)} w=${Math.round(e.getBoundingClientRect().width)}`,
+      ),
+  );
+  console.log('OVERFLOW 320 reports:\n' + wide.join('\n'));
+  await shot(page, 'phone320-reports', true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/platform/admin');
   await page.waitForLoadState('networkidle');
