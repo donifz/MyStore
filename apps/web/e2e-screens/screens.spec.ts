@@ -1,4 +1,4 @@
-// Temporary: captures screenshots of the redesign for review. Not part of the PR.
+// Temporary: reproduces the phone register overflow/scroll report. Not part of any PR.
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { ownerCookies } from '../e2e/owner-session';
@@ -7,25 +7,52 @@ const shop = '11111111-1111-4111-8111-111111111111';
 const origin = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3001';
 const out = process.env.SCREENS_DIR ?? 'screens';
 
-const products: [string, number, number, number][] = [
-  ['Молоко 3,2% 1 л', 9500, 7200, 42],
-  ['Хлеб Бородинский', 5500, 4200, 18],
-  ['Кофе арабика 250 г', 64000, 44000, 7],
-  ['Яйца С1, 10 шт', 16000, 12800, 30],
-  ['Чай зелёный 100 г', 21000, 15000, 12],
-  ['Вода газированная 1,5 л', 4500, 3000, 64],
-  ['Керамическая чашка', 39000, 24000, 3],
-  ['Масло сливочное 82%', 26000, 20500, 2],
-  ['Рис Девзира 1 кг', 23000, 16000, 25],
-  ['Печенье овсяное', 8500, 6000, 33],
+const cats = [
+  'Развивающие игрушки',
+  'Конструкторы и наборы',
+  'Мягкие игрушки',
+  'Настольные игры для всей семьи',
+  'Творчество',
 ];
+const photo =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="900"><rect width="3000" height="900" fill="#d8cdb8"/><text x="900" y="200" font-size="120">Функция Непрерывная печать</text></svg>',
+  );
 
-async function shot(page: Page, name: string, fullPage = false) {
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${out}/${name}.png`, fullPage });
+async function report(page: Page, tag: string) {
+  const info = await page.evaluate(() => {
+    const vw = innerWidth;
+    const wide = [...document.querySelectorAll('body *')]
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.right > vw + 0.5;
+      })
+      .slice(0, 30)
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        const cs = getComputedStyle(e);
+        return `${e.tagName}.${String(e.className).slice(0, 50)} right=${Math.round(r.right)} w=${Math.round(r.width)} disp=${cs.display} gtc=${cs.gridTemplateColumns.slice(0, 40)} minw=${cs.minWidth}`;
+      });
+    const grid = document.querySelector('.pos-product-grid') as HTMLElement;
+    const cs = grid && getComputedStyle(grid);
+    return {
+      vw,
+      docW: document.documentElement.scrollWidth,
+      wide,
+      grid: grid && {
+        h: grid.clientHeight,
+        sh: grid.scrollHeight,
+        ov: cs.overflowY,
+        disp: cs.display,
+        cols: cs.gridTemplateColumns,
+      },
+    };
+  });
+  console.log(`== ${tag}\n` + JSON.stringify(info, null, 1));
 }
 
-test('capture redesign screens', async ({ page, browser, request }) => {
+test('phone register repro', async ({ page, browser, request }) => {
   test.setTimeout(180000);
   const login = await request.post(origin + '/api/auth/login', {
     data: { email: 'owner@example.test', password: 'browser-test-password' },
@@ -41,98 +68,54 @@ test('capture redesign screens', async ({ page, browser, request }) => {
     if (!r.ok()) console.log(path, r.status(), await r.text());
     return r.ok() ? r.json() : null;
   };
+  for (const name of cats) await call('/categories', { name });
   const lines: {
     variantId: string;
     quantity: number;
     unitCostMinor: number;
   }[] = [];
-  for (const [name, price, cost, qty] of products) {
+  for (let i = 0; i < 24; i++) {
     const v = await call('/variants', {
-      name,
+      name:
+        i % 3
+          ? `Игрушка номер ${i}`
+          : `3D ручка 3DPEN-${i} с длинным названием`,
       barcode: String(4870000000000 + Math.floor(Math.random() * 999999)),
-      salePriceMinor: price,
+      salePriceMinor: 80000 + i * 100,
     });
-    if (v) lines.push({ variantId: v.id, quantity: qty, unitCostMinor: cost });
+    if (v && i % 4)
+      lines.push({ variantId: v.id, quantity: 5, unitCostMinor: 42000 });
   }
   await call('/receivings', { lines });
   await call('/pos/shifts', { openingCashMinor: 200000 });
-  for (const [i, q] of [
-    [0, 3],
-    [2, 1],
-    [5, 6],
-    [1, 2],
-  ] as const)
-    if (lines[i])
-      await call('/sales', {
-        lines: [
-          {
-            variantId: lines[i].variantId,
-            quantity: q,
-            expectedUnitPriceMinor: products[i][1],
-          },
-        ],
-      });
 
+  await page.route('**/api/shops/*/variants?*', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    for (const item of json.items ?? []) item.photoUrls = [photo];
+    await route.fulfill({ response, json });
+  });
   await page.context().addCookies(await ownerCookies(browser));
-  for (const [w, h, tag] of [
-    [1440, 900, 'desktop'],
-    [390, 844, 'phone'],
+  for (const [w, h] of [
+    [360, 780],
+    [412, 915],
   ] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto(`/seller/${shop}/pos`);
     await page.waitForLoadState('networkidle');
-    await shot(page, `${tag}-01-pos-empty`);
-    const cards = page.locator('.pos-product-card:not(:disabled)');
-    for (const i of [0, 0, 2, 5])
-      await cards
-        .nth(i)
-        .click()
-        .catch(() => {});
-    await shot(page, `${tag}-02-pos-cart`);
-    const next =
-      tag === 'phone'
-        ? page.getByRole('button', { name: 'Показать чек' })
-        : page.getByRole('button', { name: /Оплатить —/ });
-    await next.click().catch(() => {});
-    await shot(page, `${tag}-02b-pos-next`);
-    await page.keyboard.press('Escape');
-    for (const [path, name] of [
-      ['', '03-home'],
-      ['products', '04-products'],
-      ['receiving', '05-receiving'],
-      ['shift', '06-shift'],
-      ['sales', '07-sales'],
-      ['reports', '08-reports'],
-      ['customers', '09-customers'],
-      ['orders', '10-orders'],
-      ['staff', '11-staff'],
-    ]) {
-      await page.goto(`/seller/${shop}/${path}`);
-      await page.waitForLoadState('networkidle');
-      await shot(page, `${tag}-${name}`);
-      if (name === '08-reports') {
-        await page.getByRole('button', { name: 'Месяц' }).click();
-        await page.waitForLoadState('networkidle');
-        await shot(page, `${tag}-08b-reports-month-full`, true);
-      }
-    }
+    await page.waitForTimeout(800);
+    await report(page, `pos ${w}`);
+    await page.screenshot({ path: `${out}/pos-${w}-a.png` });
+    const grid = page.locator('.pos-product-grid');
+    await grid.hover().catch(() => {});
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(500);
+    console.log(
+      `scrollTop after wheel ${w}:`,
+      await grid.evaluate((g) => g.scrollTop),
+      'doc:',
+      await page.evaluate(() => document.scrollingElement?.scrollTop),
+    );
+    await page.screenshot({ path: `${out}/pos-${w}-b.png` });
   }
-  await page.setViewportSize({ width: 320, height: 900 });
-  await page.goto(`/seller/${shop}/reports`);
-  await page.waitForLoadState('networkidle');
-  const wide = await page.evaluate(() =>
-    [...document.querySelectorAll('body *')]
-      .filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5)
-      .slice(0, 25)
-      .map(
-        (e) =>
-          `${e.tagName}.${String(e.className).slice(0, 60)} right=${Math.round(e.getBoundingClientRect().right)} w=${Math.round(e.getBoundingClientRect().width)}`,
-      ),
-  );
-  console.log('OVERFLOW 320 reports:\n' + wide.join('\n'));
-  await shot(page, 'phone320-reports', true);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/platform/admin');
-  await page.waitForLoadState('networkidle');
-  await shot(page, 'desktop-12-platform');
 });
