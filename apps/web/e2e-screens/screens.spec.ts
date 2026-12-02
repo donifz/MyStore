@@ -93,6 +93,7 @@ test('phone register repro', async ({ page, browser, request }) => {
     const response = await route.fetch();
     const json = await response.json();
     for (const item of json.items ?? []) item.photoUrls = [photo];
+    json.categories = cats.map((name) => ({ name, count: 5 }));
     await route.fulfill({ response, json });
   });
   await page.context().addCookies(await ownerCookies(browser));
