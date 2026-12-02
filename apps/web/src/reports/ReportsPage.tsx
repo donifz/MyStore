@@ -259,7 +259,23 @@ export default function ReportsPage() {
   });
   const weekdayOrder = [1, 2, 3, 4, 5, 6, 0].map((i) => weekdays[i]);
   const maxWeekday = Math.max(1, ...weekdayOrder.map((w) => w.avg));
-  const hours = data?.hourlySeries ?? [];
+  // Show a full working day, with empty hours as zero, not just busy hours.
+  const hourly = data?.hourlySeries ?? [];
+  const firstHour = Math.min(8, ...hourly.map((h) => h.hour));
+  const lastHour = Math.max(21, ...hourly.map((h) => h.hour));
+  const hours =
+    hourly.length === 0
+      ? []
+      : Array.from({ length: lastHour - firstHour + 1 }, (_, i) => {
+          const hour = firstHour + i;
+          return (
+            hourly.find((h) => h.hour === hour) ?? {
+              hour,
+              netMinor: 0,
+              salesCount: 0,
+            }
+          );
+        });
   const maxHour = Math.max(1, ...hours.map((h) => h.netMinor));
 
   return (
@@ -544,31 +560,31 @@ export default function ReportsPage() {
                   <dt>Валовые продажи</dt>
                   <dd>{money(data.salesMinor)}</dd>
                 </div>
-                <div className="minus">
+                <div className="pnl-minus">
                   <dt>Возвраты</dt>
                   <dd>−{money(data.returnsMinor)}</dd>
                 </div>
-                <div className="total">
+                <div className="pnl-total">
                   <dt>Выручка</dt>
                   <dd>{money(data.revenueMinor)}</dd>
                 </div>
-                <div className="minus">
+                <div className="pnl-minus">
                   <dt>Себестоимость проданного</dt>
                   <dd>−{money(data.costOfGoodsMinor)}</dd>
                 </div>
-                <div className="minus">
+                <div className="pnl-minus">
                   <dt>Скидка бонусами</dt>
                   <dd>−{money(data.loyaltyRedeemedMinor ?? 0)}</dd>
                 </div>
-                <div className="total">
+                <div className="pnl-total">
                   <dt>Валовая прибыль</dt>
                   <dd>{money(gross)}</dd>
                 </div>
-                <div className="minus">
+                <div className="pnl-minus">
                   <dt>Расходы из кассы</dt>
                   <dd>−{money(data.cashExpensesMinor ?? 0)}</dd>
                 </div>
-                <div className="total net">
+                <div className="pnl-total pnl-net">
                   <dt>Чистая прибыль</dt>
                   <dd>{money(net)}</dd>
                 </div>
@@ -741,7 +757,7 @@ export default function ReportsPage() {
                   <dt>Расходы из кассы</dt>
                   <dd>{money(data.cashExpensesMinor ?? 0)}</dd>
                 </div>
-                <div className={data.cashDiscrepancyMinor ? 'warn' : ''}>
+                <div className={data.cashDiscrepancyMinor ? 'pnl-warn' : ''}>
                   <dt>Расхождение кассы</dt>
                   <dd>{money(data.cashDiscrepancyMinor)}</dd>
                 </div>
@@ -767,7 +783,7 @@ export default function ReportsPage() {
                   <dt>Открытых заказов</dt>
                   <dd>{data.openOrders}</dd>
                 </div>
-                <div className={data.lowStockCount ? 'warn' : ''}>
+                <div className={data.lowStockCount ? 'pnl-warn' : ''}>
                   <dt>
                     <Link to="../products">Товаров с низким остатком</Link>
                   </dt>
