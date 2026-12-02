@@ -11212,3 +11212,251 @@ fieldset {
   font-weight: 700;
   line-height: 1;
 }
+
+/* ==========================================================================
+   Premium light theme (redesign, December 2026).
+   One layer on top of the existing kit: warm light canvas, white surfaces,
+   deep emerald accent, tabular figures for money. Mockups: Claude Design
+   canvas "MyStore — редизайн кассы". Layout and behaviour stay unchanged.
+   ========================================================================== */
+.admin-kit-shell {
+  --admin-surface: #fff;
+  --admin-canvas: #f6f5f1;
+  --admin-border: #e8e6e1;
+  --admin-dark: #14181b;
+  --admin-accent: #0e6b4e;
+  --admin-muted: #5f6b72;
+  --theme-accent-soft: #e7f2ec;
+  --theme-accent-strong: #0a5540;
+  --theme-line-soft: #f0eee9;
+  --theme-ink: #14181b;
+  --theme-ink-2: #3b464d;
+  --theme-shadow: 0 1px 2px rgb(20 24 27 / 4%);
+  --theme-shadow-lift: 0 8px 24px rgb(20 24 27 / 6%);
+  background: var(--admin-canvas);
+  color: var(--theme-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar: white, quiet, grouped (desktop). Mobile keeps its own top bar. */
+@media screen and (min-width: 821px) {
+  .admin-kit-shell .admin-kit-sidebar.admin-kit-sidebar {
+    background: #fff;
+    color: var(--theme-ink);
+    border-right: 1px solid var(--admin-border);
+    padding: 22px 14px 18px;
+    gap: 18px;
+  }
+  .admin-kit-shell .admin-kit-sidebar nav :is(a, button) {
+    color: var(--theme-ink-2);
+  }
+  .admin-kit-shell .admin-kit-brand {
+    color: var(--theme-ink);
+    font-size: 18px;
+  }
+  .admin-kit-shell .admin-kit-brand-logo {
+    background: var(--admin-accent);
+    color: #fff;
+    border-radius: 10px;
+  }
+  .admin-kit-shell .admin-kit-brand small,
+  .admin-kit-shell .workspace-context label,
+  .admin-kit-shell .workspace-context small,
+  .admin-kit-shell .workspace-nav-label {
+    color: var(--admin-muted);
+  }
+  .admin-kit-shell .workspace-nav-label {
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .admin-kit-shell .workspace-context select {
+    background: #fbfaf8;
+    color: var(--theme-ink);
+    border-color: var(--admin-border);
+    border-radius: 10px;
+  }
+  .admin-kit-shell.workspace-shell .sidebar nav a,
+  .admin-kit-shell .workspace-more > summary {
+    color: var(--theme-ink-2);
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .admin-kit-shell.workspace-shell
+    .sidebar
+    nav
+    a:hover:not([aria-current='page']),
+  .admin-kit-shell .workspace-more > summary:hover {
+    background: #f3f2ee;
+    color: var(--theme-ink);
+  }
+  .admin-kit-shell.workspace-shell .sidebar nav a[aria-current='page'],
+  .admin-kit-shell .admin-kit-sidebar nav a.active,
+  .admin-kit-shell .admin-kit-sidebar nav button[aria-current='page'] {
+    background: var(--theme-accent-soft);
+    color: var(--admin-accent);
+    font-weight: 600;
+  }
+  .admin-kit-shell .workspace-install-more {
+    background: #f6f5f1;
+    color: var(--theme-ink-2);
+  }
+  .admin-kit-shell .workspace-install-more button {
+    background: #fff;
+    color: var(--theme-ink);
+    border: 1px solid var(--admin-border);
+  }
+  .admin-kit-shell .sidebar-bottom button {
+    background: #fff;
+    color: var(--theme-ink);
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+  }
+}
+
+/* Surfaces, headings and controls */
+.admin-kit-shell .topbar.admin-kit-topbar {
+  background: rgb(246 245 241 / 92%);
+  border-bottom-color: var(--admin-border);
+}
+.admin-kit-shell .panel,
+.admin-kit-shell .table-wrap {
+  border-color: var(--admin-border);
+  border-radius: 18px;
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .page-heading h1 {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--theme-ink);
+}
+.admin-kit-shell table th {
+  color: var(--admin-muted);
+  font-weight: 500;
+}
+.admin-kit-shell table td {
+  border-color: var(--theme-line-soft);
+}
+.admin-kit-shell :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 4px var(--theme-accent-soft);
+}
+.admin-kit-shell :is(button.primary, .button.primary) {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: #fff;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.admin-kit-shell :is(button.primary, .button.primary):hover:not(:disabled) {
+  background: var(--theme-accent-strong);
+  border-color: var(--theme-accent-strong);
+}
+
+/* Cashier (POS): calmer cards, larger money, one clear primary action. */
+.admin-kit-shell .pos-page {
+  --pos-green: #0e6b4e;
+  --pos-green-dark: #0a5540;
+  --pos-green-soft: #e7f2ec;
+  --pos-line: #e8e6e1;
+  --pos-ink: #14181b;
+  --pos-muted: #5f6b72;
+}
+.admin-kit-shell .pos-panel {
+  border-radius: 20px;
+  border-color: var(--pos-line);
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .pos-title h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-kit-shell .pos-search {
+  min-height: 56px;
+  border-radius: 16px;
+  border: 1.5px solid var(--pos-line);
+  font-size: 16px;
+}
+.admin-kit-shell .pos-search:focus-within {
+  border-color: var(--pos-green);
+  box-shadow: 0 0 0 4px var(--pos-green-soft);
+}
+.admin-kit-shell .pos-chip {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--pos-line);
+  background: #fff;
+  color: var(--pos-ink);
+}
+.admin-kit-shell .pos-chip:hover {
+  background: #f3f2ee;
+}
+.admin-kit-shell .pos-chip.selected {
+  background: var(--pos-ink);
+  border-color: var(--pos-ink);
+  color: #fff;
+}
+.admin-kit-shell .pos-product-grid {
+  gap: 14px;
+}
+.admin-kit-shell .pos-product-card {
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .pos-product-card:hover:not(:disabled) {
+  border-color: #b9d9c8;
+  box-shadow: var(--theme-shadow-lift);
+}
+.admin-kit-shell .pos-product-card.in-cart {
+  border-color: var(--pos-green);
+  box-shadow: 0 0 0 1px var(--pos-green);
+}
+.admin-kit-shell .pos-product-photo {
+  border-radius: 12px;
+  background: #f3f2ee;
+}
+.admin-kit-shell .pos-product-price {
+  font-size: 15px;
+  font-weight: 800;
+}
+.admin-kit-shell .pos-count {
+  background: var(--pos-green-soft);
+  color: var(--pos-green);
+}
+.admin-kit-shell :is(.pos-sheet-total, .pos-mobile-paybar-total) {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-kit-shell .pos-submit {
+  min-height: 60px;
+  border-radius: 16px;
+  background: var(--pos-green);
+  border-color: var(--pos-green);
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(14 107 78 / 22%);
+}
+.admin-kit-shell .pos-submit:hover:not(:disabled) {
+  background: var(--pos-green-dark);
+}
+.admin-kit-shell .pos-methods-grid > * {
+  border-radius: 12px;
+}
+.admin-kit-shell .pos-received input {
+  font-size: 24px;
+  font-weight: 700;
+}
+.admin-kit-shell .pos-change-row {
+  background: var(--pos-green-soft);
+  border-radius: 16px;
+}
+.admin-kit-shell .pos-mobile-paybar {
+  border-radius: 20px;
+}
+.admin-kit-shell .pos-mobile-pay-btn {
+  border-radius: 14px;
+  font-weight: 700;
+}
