@@ -11801,12 +11801,25 @@ fieldset {
   .admin-kit-shell
     button.pos-mobile-paybar-meta
     .pos-mobile-paybar-count::after {
-    content: ' · показать ▴';
+    content: ' ▴';
     color: #4ade9f;
   }
   .admin-kit-shell
     button.pos-mobile-paybar-meta[aria-expanded='true']
     .pos-mobile-paybar-count::after {
-    content: ' · скрыть ▾';
+    content: ' ▾';
+  }
+}
+
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page .pos-catalog .pos-search-row .pos-tool {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar .pos-mobile-paybar-actions,
+  .admin-kit-shell .pos-page .pos-mobile-paybar .pos-mobile-pay-btn {
+    width: 100%;
   }
 }
