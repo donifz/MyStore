@@ -117,6 +117,21 @@ test('phone register repro', async ({ page, browser, request }) => {
       'doc:',
       await page.evaluate(() => document.scrollingElement?.scrollTop),
     );
+    await grid.evaluate((g) => (g.scrollTop = 0));
+    const box = await grid.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    if (box)
+      await cdp.send('Input.synthesizeScrollGesture', {
+        x: Math.round(box.x + box.width / 2),
+        y: Math.round(box.y + box.height - 20),
+        yDistance: -250,
+        gestureSourceType: 'touch',
+      });
+    await page.waitForTimeout(500);
+    console.log(
+      `scrollTop after touch ${w}:`,
+      await grid.evaluate((g) => g.scrollTop),
+    );
     await page.screenshot({ path: `${out}/pos-${w}-b.png` });
   }
 });

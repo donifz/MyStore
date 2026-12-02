@@ -601,6 +601,8 @@ function SaleWorkspace({
           <button
             type="button"
             className="button secondary pos-new-receipt-btn"
+            aria-label="Новый чек"
+            title="Новый чек"
             disabled={scanDisabled}
             onMouseDown={(e) => e.preventDefault()}
             onClick={startNewReceipt}

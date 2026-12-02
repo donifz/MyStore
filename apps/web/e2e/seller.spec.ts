@@ -219,6 +219,13 @@ test('cashier isolation, keyboard entry and responsive layout', async ({
     const response = await route.fetch();
     const json = await response.json();
     for (const item of json.items ?? []) item.photoUrls = [bigPhoto];
+    // Long category names: the chip row must scroll, not widen the catalogue.
+    json.categories = [
+      'Развивающие игрушки для детей',
+      'Конструкторы и большие наборы',
+      'Настольные игры для всей семьи',
+      'Канцелярия и творчество',
+    ].map((name) => ({ name, count: 1 }));
     await route.fulfill({ response, json });
   });
   await page.goto(root + '/pos');
@@ -243,6 +250,16 @@ test('cashier isolation, keyboard entry and responsive layout', async ({
       }),
     );
     expect(tiles.every((t) => t.fits && t.photoInside)).toBe(true);
+    const catalog = await page.locator('.pos-catalog').evaluate((panel) => {
+      const search = panel.querySelector('.pos-search-row');
+      return {
+        panel: panel.getBoundingClientRect().right,
+        search: search?.getBoundingClientRect().right ?? 0,
+        vw: window.innerWidth,
+      };
+    });
+    expect(catalog.panel).toBeLessThanOrEqual(catalog.vw + 1);
+    expect(catalog.search).toBeLessThanOrEqual(catalog.panel + 1);
     await page.getByRole('button', { name: 'Фокус для сканера' }).click();
     await expect(page.getByLabel('Сканировать штрихкод')).toBeFocused();
   }
