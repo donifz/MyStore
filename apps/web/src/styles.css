@@ -12124,6 +12124,7 @@ fieldset {
     padding: 0 4px;
     font-size: 13px;
   }
+}
 
 /* Real product photos must never size the tile: the image fills the photo box
    absolutely, so a large picture cannot widen the grid or the page. */
