@@ -113,15 +113,18 @@ test.describe('SEO and structured data', () => {
     page,
   }) => {
     await page.goto('/');
-    const queryLinks = page.locator('a[href*="?"]');
-    const count = await queryLinks.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      const link = queryLinks.nth(i);
-      const href = (await link.getAttribute('href')) || '';
-      const rel = (await link.getAttribute('rel')) || '';
+    await page.waitForLoadState('networkidle');
+    // Read all links in one snapshot: hydration can re-render the list, and
+    // indexing into a live locator then waits for a link that no longer exists.
+    const queryLinks = await page.locator('a[href*="?"]').evaluateAll((links) =>
+      links.map((link) => ({
+        href: link.getAttribute('href') || '',
+        rel: link.getAttribute('rel') || '',
+      })),
+    );
+    expect(queryLinks.length).toBeGreaterThan(0);
+    for (const { href, rel } of queryLinks)
       expect(rel, `Expected rel="nofollow" on ${href}`).toContain('nofollow');
-    }
 
     const nextHref = await page
       .getByRole('link', { name: 'Следующая страница' })
