@@ -11823,3 +11823,16 @@ fieldset {
     width: 100%;
   }
 }
+.admin-kit-shell .pos-search input,
+.admin-kit-shell .pos-search input:focus,
+.admin-kit-shell .pos-search input:focus-visible {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page .pos-mobile-paybar .pos-mobile-pay-btn:only-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -646,7 +646,7 @@ function SaleWorkspace({
                     scanOrSearch(event.currentTarget.value);
                   }
                 }}
-                placeholder="Штрихкод, артикул или название"
+                placeholder="Штрихкод или название"
               />
             </label>
             <button
