@@ -11,6 +11,57 @@ import {
   workspaceStart,
 } from './workspace-navigation';
 
+// Desktop shows every shop section at once, grouped by job. Phones keep the
+// bottom bar with the most used sections plus the "Ещё" sheet.
+const desktopShopGroups: { label: string; items: string[] }[] = [
+  {
+    label: 'Касса',
+    items: ['Главная', 'Касса', 'Смена', 'Продажи и возвраты', 'Продажи'],
+  },
+  {
+    label: 'Товары',
+    items: [
+      'Товары',
+      'Приёмка',
+      'Инвентаризация',
+      'Категории',
+      'Печать этикеток',
+    ],
+  },
+  {
+    label: 'Магазин',
+    items: [
+      'Заказы',
+      'Клиенты и долги',
+      'Отчёты',
+      'Станция печати',
+      'Терминал и ККМ',
+      'Витрина',
+      'Сотрудники',
+      'Telegram-бот',
+    ],
+  },
+];
+
+function useWideScreen() {
+  const query = '(min-width: 821px)';
+  const [wide, setWide] = useState(
+    () =>
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(query);
+    const update = () => setWide(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
+
 function NavIcon({ label }: { label: string }) {
   switch (label) {
     case 'Главная':
@@ -301,7 +352,20 @@ export default function WorkspaceShell({
           : context.kind === 'empty'
             ? 'Доступ пока не выдан'
             : 'Выбор магазина';
-  const groups = workspaceMenu(context, location.pathname, location.search);
+  const wide = useWideScreen();
+  const menu = workspaceMenu(context, location.pathname, location.search);
+  const shopItems = menu.flatMap((group) => group.items);
+  const groups =
+    wide && menu.some((group) => group.label === 'Ещё')
+      ? desktopShopGroups
+          .map((group) => ({
+            label: group.label,
+            items: group.items.flatMap((label) =>
+              shopItems.filter((item) => item.label === label),
+            ),
+          }))
+          .filter((group) => group.items.length)
+      : menu;
   const hasMoreGroup = groups.some((group) => group.label === 'Ещё');
   const avatarText = user.email.trim().slice(0, 2).toUpperCase() || 'MS';
   return (

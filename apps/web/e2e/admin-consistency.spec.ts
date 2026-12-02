@@ -2,6 +2,7 @@ import { Client } from 'pg';
 import { randomUUID, randomBytes, scryptSync } from 'node:crypto';
 import { ownerCookies as getOwnerCookies } from './owner-session';
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { openMoreIfCollapsed } from './workspace-menu';
 const shop = '11111111-1111-4111-8111-111111111111';
 const multiEmail = 'layout-multi-' + randomUUID() + '@example.test';
 let ownerCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
@@ -48,10 +49,7 @@ test('context navigation opens owned products and sales inside the common cabine
     .getByRole('combobox', { name: 'Рабочий контекст' })
     .selectOption('shop:' + shop);
   await expect(page).toHaveURL(new RegExp(`/seller/${shop}/products$`));
-  await page
-    .getByRole('navigation', { name: 'Разделы кабинета' })
-    .getByText('Ещё', { exact: true })
-    .click();
+  await openMoreIfCollapsed(page);
   await page
     .getByRole('navigation', { name: 'Разделы кабинета' })
     .getByRole('link', { name: 'Продажи и возвраты', exact: true })

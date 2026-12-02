@@ -11626,3 +11626,81 @@ fieldset {
   border-radius: 10px;
   border-color: var(--pos-line);
 }
+
+/* Premium theme, cash register on phones: the catalogue is always visible,
+   the receipt opens from the dark pay bar (tap the total). */
+.admin-kit-shell button.pos-mobile-paybar-meta {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+@media (min-width: 821px) {
+  .admin-kit-shell button.pos-mobile-paybar-meta {
+    pointer-events: none;
+  }
+}
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-side > .pos-cart {
+    display: none;
+  }
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-catalog {
+    flex: 1 1 0;
+    max-height: none;
+  }
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-catalog .pos-chips {
+    display: flex;
+  }
+  .admin-kit-shell
+    .pos-page:not(.mobile-cart-open)
+    .pos-catalog
+    :is(.pos-product-grid, .empty-state) {
+    display: grid;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .admin-kit-shell .pos-page.mobile-cart-open .pos-catalog {
+    flex: 0 0 auto;
+  }
+  .admin-kit-shell
+    .pos-page.mobile-cart-open
+    .pos-catalog
+    :is(.pos-chips, .pos-product-grid, .empty-state) {
+    display: none;
+  }
+  .admin-kit-shell .pos-product-grid {
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar {
+    padding: 10px 10px 10px 16px;
+    border: 0;
+    border-radius: 20px;
+    background: #14181b;
+    color: #fff;
+    box-shadow: 0 12px 30px rgb(20 24 27 / 28%);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-count {
+    color: rgb(255 255 255 / 72%);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-total {
+    color: #fff;
+    font-size: 19px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-pay-btn {
+    background: #16a06f;
+    border-color: #16a06f;
+    min-height: 48px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-qr-btn {
+    background: rgb(255 255 255 / 12%);
+    border-color: transparent;
+    color: #fff;
+    min-height: 48px;
+  }
+}

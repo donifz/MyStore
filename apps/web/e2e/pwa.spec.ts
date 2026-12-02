@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openMoreIfCollapsed } from './workspace-menu';
 
 test('seller login links to an installable manifest and real icons', async ({
   page,
@@ -67,10 +68,7 @@ for (const width of [320, 360, 390, 768, 1440]) {
             .boundingBox();
           expect(sidebar!.height).toBeLessThan(230);
         }
-        await page
-          .getByRole('navigation', { name: 'Разделы кабинета' })
-          .getByText('Ещё', { exact: true })
-          .click();
+        await openMoreIfCollapsed(page);
       }
       await expect(help).toBeVisible();
       await help.getByText('Установить MyStore', { exact: true }).click();
