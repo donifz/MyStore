@@ -426,7 +426,6 @@ function ShiftWorkspace({
                 >
                   Выручка за смену
                 </span>
-                <span style={{ fontSize: '1.25rem' }}>💰</span>
               </div>
               <div
                 style={{
@@ -457,7 +456,7 @@ function ShiftWorkspace({
                     fontWeight: 600,
                   }}
                 >
-                  💵 Наличные: {formatSom(activeMetrics?.cashRevenue ?? 0)}
+                  Наличные: {formatSom(activeMetrics?.cashRevenue ?? 0)}
                 </span>
                 <span
                   style={{
@@ -469,7 +468,7 @@ function ShiftWorkspace({
                     fontWeight: 600,
                   }}
                 >
-                  💳 Карта: {formatSom(activeMetrics?.cardRevenue ?? 0)}
+                  Карта: {formatSom(activeMetrics?.cardRevenue ?? 0)}
                 </span>
               </div>
             </div>
@@ -503,7 +502,6 @@ function ShiftWorkspace({
                 >
                   В кассе (наличные)
                 </span>
-                <span style={{ fontSize: '1.25rem' }}>💵</span>
               </div>
               <div
                 style={{
@@ -747,7 +745,7 @@ function ShiftWorkspace({
                   setActual((shift.expectedCashMinor / 100).toFixed(2))
                 }
               >
-                ⚡ Совпадает ({formatSom(shift.expectedCashMinor)})
+                Совпадает ({formatSom(shift.expectedCashMinor)})
               </button>
             </div>
             <input
@@ -824,7 +822,6 @@ function ShiftWorkspace({
                 }}
                 onClick={() => setExpenseModalOpen(true)}
               >
-                <span>🧾</span>
                 <span>Детальный расход кассы</span>
                 {totalDetailedExpensesMinor > 0 && (
                   <span
@@ -876,7 +873,7 @@ function ShiftWorkspace({
                       marginBottom: '1rem',
                     }}
                   >
-                    <h3 style={{ margin: 0 }}>🧾 Расходы кассы за смену</h3>
+                    <h3 style={{ margin: 0 }}>Расходы кассы за смену</h3>
                     <button
                       type="button"
                       style={{
