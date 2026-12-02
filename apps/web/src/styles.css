@@ -11212,3 +11212,627 @@ fieldset {
   font-weight: 700;
   line-height: 1;
 }
+
+/* ==========================================================================
+   Premium light theme (redesign, December 2026).
+   One layer on top of the existing kit: warm light canvas, white surfaces,
+   deep emerald accent, tabular figures for money. Mockups: Claude Design
+   canvas "MyStore — редизайн кассы". Layout and behaviour stay unchanged.
+   ========================================================================== */
+.admin-kit-shell {
+  --admin-surface: #fff;
+  --admin-canvas: #f6f5f1;
+  --admin-border: #e8e6e1;
+  --admin-dark: #14181b;
+  --admin-accent: #0e6b4e;
+  --admin-muted: #5f6b72;
+  --theme-accent-soft: #e7f2ec;
+  --theme-accent-strong: #0a5540;
+  --theme-line-soft: #f0eee9;
+  --theme-ink: #14181b;
+  --theme-ink-2: #3b464d;
+  --theme-shadow: 0 1px 2px rgb(20 24 27 / 4%);
+  --theme-shadow-lift: 0 8px 24px rgb(20 24 27 / 6%);
+  background: var(--admin-canvas);
+  color: var(--theme-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar: white, quiet, grouped (desktop). Mobile keeps its own top bar. */
+@media screen and (min-width: 821px) {
+  .admin-kit-shell .admin-kit-sidebar.admin-kit-sidebar {
+    background: #fff;
+    color: var(--theme-ink);
+    border-right: 1px solid var(--admin-border);
+  }
+  .admin-kit-shell .admin-kit-sidebar nav :is(a, button) {
+    color: var(--theme-ink-2);
+  }
+  .admin-kit-shell .admin-kit-brand {
+    color: var(--theme-ink);
+  }
+  .admin-kit-shell .admin-kit-brand-logo {
+    background: var(--admin-accent);
+    color: #fff;
+    border-radius: 10px;
+  }
+  .admin-kit-shell .admin-kit-brand small,
+  .admin-kit-shell .workspace-context label,
+  .admin-kit-shell .workspace-context small,
+  .admin-kit-shell .workspace-nav-label {
+    color: var(--admin-muted);
+  }
+  .admin-kit-shell .workspace-nav-label {
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .admin-kit-shell .workspace-context select {
+    background: #fbfaf8;
+    color: var(--theme-ink);
+    border-color: var(--admin-border);
+    border-radius: 10px;
+  }
+  .admin-kit-shell.workspace-shell .sidebar nav a,
+  .admin-kit-shell .workspace-more > summary {
+    color: var(--theme-ink-2);
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .admin-kit-shell.workspace-shell
+    .sidebar
+    nav
+    a:hover:not([aria-current='page']),
+  .admin-kit-shell .workspace-more > summary:hover {
+    background: #f3f2ee;
+    color: var(--theme-ink);
+  }
+  .admin-kit-shell.workspace-shell .sidebar nav a[aria-current='page'],
+  .admin-kit-shell .admin-kit-sidebar nav a.active,
+  .admin-kit-shell .admin-kit-sidebar nav button[aria-current='page'] {
+    background: var(--theme-accent-soft);
+    color: var(--admin-accent);
+    font-weight: 600;
+  }
+  .admin-kit-shell .workspace-install-more {
+    background: #f6f5f1;
+    color: var(--theme-ink-2);
+  }
+  .admin-kit-shell .workspace-install-more button {
+    background: #fff;
+    color: var(--theme-ink);
+    border: 1px solid var(--admin-border);
+  }
+  .admin-kit-shell .sidebar-bottom button {
+    background: #fff;
+    color: var(--theme-ink);
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+  }
+}
+
+/* Surfaces, headings and controls */
+.admin-kit-shell .topbar.admin-kit-topbar {
+  background: rgb(246 245 241 / 92%);
+  border-bottom-color: var(--admin-border);
+}
+.admin-kit-shell .panel,
+.admin-kit-shell .table-wrap {
+  border-color: var(--admin-border);
+  border-radius: 18px;
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .page-heading h1 {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--theme-ink);
+}
+.admin-kit-shell table th {
+  color: var(--admin-muted);
+  font-weight: 500;
+}
+.admin-kit-shell table td {
+  border-color: var(--theme-line-soft);
+}
+.admin-kit-shell :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 4px var(--theme-accent-soft);
+}
+.admin-kit-shell :is(button.primary, .button.primary) {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: #fff;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.admin-kit-shell :is(button.primary, .button.primary):hover:not(:disabled) {
+  background: var(--theme-accent-strong);
+  border-color: var(--theme-accent-strong);
+}
+
+/* Cashier (POS): calmer cards, larger money, one clear primary action. */
+.admin-kit-shell .pos-page {
+  --pos-green: #0e6b4e;
+  --pos-green-dark: #0a5540;
+  --pos-green-soft: #e7f2ec;
+  --pos-line: #e8e6e1;
+  --pos-ink: #14181b;
+  --pos-muted: #5f6b72;
+}
+.admin-kit-shell .pos-panel {
+  border-radius: 20px;
+  border-color: var(--pos-line);
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .pos-title h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-kit-shell .pos-search {
+  min-height: 56px;
+  border-radius: 16px;
+  border: 1.5px solid var(--pos-line);
+  font-size: 16px;
+}
+.admin-kit-shell .pos-search:focus-within {
+  border-color: var(--pos-green);
+  box-shadow: 0 0 0 4px var(--pos-green-soft);
+}
+.admin-kit-shell .pos-chip {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--pos-line);
+  background: #fff;
+  color: var(--pos-ink);
+}
+.admin-kit-shell .pos-chip:hover {
+  background: #f3f2ee;
+}
+.admin-kit-shell .pos-chip.selected {
+  background: var(--pos-ink);
+  border-color: var(--pos-ink);
+  color: #fff;
+}
+.admin-kit-shell .pos-product-grid {
+  gap: 14px;
+}
+.admin-kit-shell .pos-product-card {
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .pos-product-card:hover:not(:disabled) {
+  border-color: #b9d9c8;
+  box-shadow: var(--theme-shadow-lift);
+}
+.admin-kit-shell .pos-product-card.in-cart {
+  border-color: var(--pos-green);
+  box-shadow: 0 0 0 1px var(--pos-green);
+}
+.admin-kit-shell .pos-product-photo {
+  border-radius: 12px;
+  background: #f3f2ee;
+}
+.admin-kit-shell .pos-product-price {
+  font-size: 15px;
+  font-weight: 800;
+}
+.admin-kit-shell .pos-count {
+  background: var(--pos-green-soft);
+  color: var(--pos-green);
+}
+.admin-kit-shell :is(.pos-sheet-total, .pos-mobile-paybar-total) {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-kit-shell .pos-submit {
+  min-height: 60px;
+  border-radius: 16px;
+  background: var(--pos-green);
+  border-color: var(--pos-green);
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(14 107 78 / 22%);
+}
+.admin-kit-shell .pos-submit:hover:not(:disabled) {
+  background: var(--pos-green-dark);
+}
+.admin-kit-shell .pos-methods-grid > * {
+  border-radius: 12px;
+}
+.admin-kit-shell .pos-received input {
+  font-size: 24px;
+  font-weight: 700;
+}
+.admin-kit-shell .pos-change-row {
+  background: var(--pos-green-soft);
+  border-radius: 16px;
+}
+.admin-kit-shell .pos-mobile-paybar {
+  border-radius: 20px;
+}
+.admin-kit-shell .pos-mobile-pay-btn {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+/* Premium theme, cash register layout (desktop ≥1101px), as in the mockup:
+   catalog at full height on the left, the receipt on the right with the total
+   and one pay button; checkout opens as a centred dialog. */
+@media (min-width: 1101px) {
+  .admin-kit-shell .pos-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 32%);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 14px;
+    row-gap: 10px;
+  }
+  .admin-kit-shell .pos-page > .pos-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .admin-kit-shell .pos-page .pos-layout {
+    display: contents;
+  }
+  .admin-kit-shell .pos-page .pos-layout > .pos-catalog {
+    grid-column: 1;
+    grid-row: 2 / 4;
+  }
+  .admin-kit-shell .pos-page .pos-side > .pos-cart {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .admin-kit-shell .pos-page .pos-desktop-payment {
+    display: none;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin: 0;
+    padding: 18px 20px 20px;
+    background: #fbfaf8;
+    border: 1px solid var(--pos-line);
+    border-radius: 20px;
+    box-shadow: var(--theme-shadow);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-count {
+    color: var(--pos-muted);
+    font-size: 13px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-total {
+    font-size: 30px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-pay-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 58px;
+    border-radius: 16px;
+    font-size: 17px;
+    box-shadow: 0 8px 20px rgb(14 107 78 / 22%);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-qr-btn {
+    min-height: 58px;
+    border-radius: 16px;
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) {
+    align-items: center;
+    padding: 24px;
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer {
+    max-width: 720px;
+    max-height: min(92dvh, 860px);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 28%);
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-handle {
+    display: none;
+  }
+}
+
+/* Product tiles: photo on top, name, then price and stock. */
+@media (min-width: 821px) {
+  .admin-kit-shell .pos-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+  .admin-kit-shell .pos-product-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 92px auto auto;
+    row-gap: 8px;
+    height: auto;
+    min-height: 0;
+    padding: 10px;
+    overflow: visible;
+  }
+  .admin-kit-shell .pos-product-photo {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    height: 92px;
+  }
+  .admin-kit-shell .pos-product-photo .pos-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .admin-kit-shell .pos-product-qty {
+    top: 8px;
+    left: auto;
+    right: 8px;
+    min-width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    line-height: 26px;
+    font-size: 13px;
+  }
+  .admin-kit-shell .pos-product-info,
+  .admin-kit-shell .pos-product-foot {
+    grid-column: 1;
+  }
+  .admin-kit-shell .pos-product-info {
+    grid-row: 2;
+  }
+  .admin-kit-shell .pos-product-foot {
+    grid-row: 3;
+  }
+  .admin-kit-shell .pos-product-info strong {
+    font-weight: 500;
+    font-size: 13.5px;
+  }
+}
+
+/* Receipt lines: compact rows instead of large cards. */
+.admin-kit-shell .pos-cart-line {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 6px;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--theme-line-soft);
+  border-radius: 0;
+  box-shadow: none;
+}
+.admin-kit-shell .pos-cart-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f3f2ee;
+}
+.admin-kit-shell .pos-cart-name strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.admin-kit-shell .pos-cart-sum {
+  font-size: 15px;
+  font-weight: 800;
+}
+.admin-kit-shell .pos-stepper {
+  border-radius: 10px;
+  border-color: var(--pos-line);
+}
+
+/* Premium theme, cash register on phones: the catalogue is always visible,
+   the receipt opens from the dark pay bar (tap the total). */
+.admin-kit-shell button.pos-mobile-paybar-meta {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+@media (min-width: 821px) {
+  .admin-kit-shell button.pos-mobile-paybar-meta {
+    pointer-events: none;
+  }
+}
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-side > .pos-cart {
+    display: none;
+  }
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-catalog {
+    flex: 1 1 0;
+    max-height: none;
+  }
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-catalog .pos-chips {
+    display: flex;
+  }
+  .admin-kit-shell
+    .pos-page:not(.mobile-cart-open)
+    .pos-catalog
+    :is(.pos-product-grid, .empty-state) {
+    display: grid;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .admin-kit-shell .pos-page.mobile-cart-open .pos-catalog {
+    flex: 0 0 auto;
+  }
+  .admin-kit-shell
+    .pos-page.mobile-cart-open
+    .pos-catalog
+    :is(.pos-chips, .pos-product-grid, .empty-state) {
+    display: none;
+  }
+  .admin-kit-shell .pos-product-grid {
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar {
+    padding: 10px 10px 10px 16px;
+    border: 0;
+    border-radius: 20px;
+    background: #14181b;
+    color: #fff;
+    box-shadow: 0 12px 30px rgb(20 24 27 / 28%);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-count {
+    color: rgb(255 255 255 / 72%);
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-total {
+    color: #fff;
+    font-size: 19px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-pay-btn {
+    background: #16a06f;
+    border-color: #16a06f;
+    min-height: 48px;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-qr-btn {
+    background: rgb(255 255 255 / 12%);
+    border-color: transparent;
+    color: #fff;
+    min-height: 48px;
+  }
+}
+
+/* Premium theme fixes: phone catalogue fills the screen while the receipt is
+   folded; the centred checkout dialog hugs its content. */
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-side {
+    display: none;
+  }
+}
+@media (min-width: 1101px) {
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer {
+    height: auto;
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-body {
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-product-card {
+    grid-template-rows: 72px auto auto;
+    row-gap: 6px;
+    height: auto;
+    overflow: visible;
+    border-radius: 16px;
+  }
+  .admin-kit-shell .pos-product-photo {
+    grid-row: 1;
+    height: 72px;
+  }
+  .admin-kit-shell .pos-product-info {
+    grid-row: 2;
+  }
+  .admin-kit-shell .pos-product-foot {
+    grid-row: 3;
+  }
+  .admin-kit-shell .pos-product-qty {
+    top: 6px;
+    right: 6px;
+    left: auto;
+  }
+}
+
+/* Premium theme, catalogue and reports polish. */
+.admin-kit-shell .catalog-status-tabs {
+  display: inline-flex;
+  gap: 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: #edece7;
+}
+.admin-kit-shell .catalog-status-tabs .button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--theme-ink-2);
+  box-shadow: none;
+  font-weight: 500;
+}
+.admin-kit-shell .catalog-status-tabs .button.primary {
+  background: #fff;
+  color: var(--theme-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+.admin-kit-shell .catalog-count-pill {
+  background: var(--theme-accent-soft);
+  color: var(--admin-accent);
+}
+.admin-kit-shell .reports-inventory-card strong,
+.admin-kit-shell .reports-inventory-card .metric-value {
+  font-size: clamp(20px, 1.9vw, 30px);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+/* Premium theme, phone register polish: room for the search text, a full-
+   width pay button and a visible show/hide hint on the receipt total. */
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-search-row {
+    gap: 6px;
+  }
+  .admin-kit-shell .pos-search-row .pos-tool {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-actions {
+    width: 100%;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-pay-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .admin-kit-shell
+    button.pos-mobile-paybar-meta
+    .pos-mobile-paybar-count::after {
+    content: ' ▴';
+    color: #4ade9f;
+  }
+  .admin-kit-shell
+    button.pos-mobile-paybar-meta[aria-expanded='true']
+    .pos-mobile-paybar-count::after {
+    content: ' ▾';
+  }
+}
+
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page .pos-catalog .pos-search-row .pos-tool {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar .pos-mobile-paybar-actions,
+  .admin-kit-shell .pos-page .pos-mobile-paybar .pos-mobile-pay-btn {
+    width: 100%;
+  }
+}
+.admin-kit-shell .pos-search input,
+.admin-kit-shell .pos-search input:focus,
+.admin-kit-shell .pos-search input:focus-visible {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page .pos-mobile-paybar .pos-mobile-pay-btn:only-child {
+    grid-column: 1 / -1;
+  }
+}

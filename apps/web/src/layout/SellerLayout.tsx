@@ -613,7 +613,6 @@ export function ShopHome() {
                 onClick={() => setShowDatePicker((v) => !v)}
                 aria-expanded={showDatePicker}
               >
-                <span aria-hidden="true">📅</span>{' '}
                 {period === 'custom' && customFrom && customTo
                   ? `${formatDayShort(customFrom)} — ${formatDayShort(customTo)}`
                   : 'Диапазон дат'}{' '}

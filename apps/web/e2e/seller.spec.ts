@@ -78,8 +78,10 @@ test('seller flow: receive, shift, lost response retry, return and close', async
     path: 'test-results/seller-pos.png',
     fullPage: true,
   });
-  // The desktop checkout must be visible without scrolling the document.
-  const desktopCheckout = page.getByRole('region', { name: 'Оплата чека' });
+  // Desktop: the receipt shows the total and one pay button; checkout opens
+  // as a dialog and the page itself never scrolls.
+  await page.getByRole('button', { name: /Оплатить —/ }).click();
+  const desktopCheckout = page.getByRole('dialog', { name: 'Оплата чека' });
   await expect(desktopCheckout).toBeVisible();
   await expect(
     desktopCheckout.getByRole('button', { name: /Покупатель/ }),
@@ -91,6 +93,7 @@ test('seller flow: receive, shift, lost response retry, return and close', async
       () => document.documentElement.scrollHeight <= window.innerHeight + 2,
     ),
   ).toBe(true);
+  await desktopCheckout.getByRole('button', { name: 'Закрыть оплату' }).click();
   // On mobile the action buttons form two non-collapsing columns and the
   // payment form remains in a separate, permanently visible footer.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -128,6 +131,7 @@ test('seller flow: receive, shift, lost response retry, return and close', async
   ).toBeLessThan(2);
   await mobileCheckout.getByRole('button', { name: 'Закрыть оплату' }).click();
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('button', { name: /Оплатить —/ }).click();
   await context.setOffline(true);
   await expect(
     page.getByRole('button', { name: 'Провести продажу' }),
@@ -147,7 +151,10 @@ test('seller flow: receive, shift, lost response retry, return and close', async
   ).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Повторить исходный запрос' }).click();
-  await expect(page.getByRole('status')).toContainText('Документ проведён');
+  // The receipt and the checkout dialog both announce the result.
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Документ проведён' }).first(),
+  ).toBeVisible();
   await page.unroute('**/api/shops/*/pos/sales');
   await page.goto(root + '/sales');
   await page.getByRole('link', { name: 'Открыть продажу' }).first().click();
@@ -268,6 +275,9 @@ test('two windows post one ordinary draft exactly once before storage events arr
   await expect(other.getByLabel('Количество Рюкзак Concurrent')).toHaveValue(
     '1',
   );
+  // Checkout opens as a dialog on wide screens.
+  await page.getByRole('button', { name: /Оплатить —/ }).click();
+  await other.getByRole('button', { name: /Оплатить —/ }).click();
   await other
     .getByRole('radio', { name: /Безналичные|Банковская карта/ })
     .check();
@@ -291,8 +301,10 @@ test('two windows post one ordinary draft exactly once before storage events arr
     page.getByRole('button', { name: 'Провести продажу' }).click(),
     other.getByRole('button', { name: 'Провести продажу' }).click(),
   ]);
-  await expect(page.getByRole('status')).toContainText('Документ проведён');
-  await expect(other.getByRole('status')).toContainText('Документ проведён');
+  for (const p of [page, other])
+    await expect(
+      p.getByRole('status').filter({ hasText: 'Документ проведён' }).first(),
+    ).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   await page.goto(root + '/products');

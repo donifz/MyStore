@@ -197,6 +197,8 @@ function SaleWorkspace({
       shouldKeepScannerFocus(),
     ),
     [paymentSheetOpen, setPaymentSheetOpen] = useState(false),
+    // Phones show the catalogue; the receipt opens from the pay bar.
+    [mobileCartOpen, setMobileCartOpen] = useState(false),
     [customerCardOpen, setCustomerCardOpen] = useState(false),
     [shiftModalOpen, setShiftModalOpen] = useState(false),
     [lastReceipt, setLastReceipt] = useState<{
@@ -326,6 +328,12 @@ function SaleWorkspace({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [shiftModalOpen, paymentSheetOpen, camera]);
+
+  // A sale whose result is unknown must stay visible until it is retried:
+  // on wide screens checkout lives in a dialog, so open it for the retry.
+  useEffect(() => {
+    if (doc.draft.submission) setPaymentSheetOpen(true);
+  }, [doc.draft.submission]);
 
   const active = shift.current && 'id' in shift.current ? shift.current : null;
   const sum = doc.draft.lines.reduce(
@@ -557,7 +565,7 @@ function SaleWorkspace({
   const isCatalogOpen = query.trim().length > 0 || Boolean(category);
 
   return (
-    <div className="pos-page">
+    <div className={`pos-page${mobileCartOpen ? ' mobile-cart-open' : ''}`}>
       <header className="pos-header">
         <div className="pos-title">
           {shopName && <span className="pos-shop-badge">{shopName}</span>}
@@ -638,7 +646,7 @@ function SaleWorkspace({
                     scanOrSearch(event.currentTarget.value);
                   }
                 }}
-                placeholder="Штрихкод, артикул или название"
+                placeholder="Штрихкод или название"
               />
             </label>
             <button
@@ -941,12 +949,18 @@ function SaleWorkspace({
 
       {/* MOBILE STICKY BOTTOM PAYBAR */}
       <div className="pos-mobile-paybar">
-        <div className="pos-mobile-paybar-meta">
+        <button
+          type="button"
+          className="pos-mobile-paybar-meta"
+          aria-expanded={mobileCartOpen}
+          aria-label={mobileCartOpen ? 'Скрыть чек' : 'Показать чек'}
+          onClick={() => setMobileCartOpen((v) => !v)}
+        >
           <span className="pos-mobile-paybar-count">
-            {doc.draft.lines.length} поз. · {itemCount} ед.
+            Чек · {doc.draft.lines.length} поз. · {itemCount} ед.
           </span>
           <strong className="pos-mobile-paybar-total">{totalText}</strong>
-        </div>
+        </button>
         <div className="pos-mobile-paybar-actions">
           {loyaltyEnabled && (
             <button
