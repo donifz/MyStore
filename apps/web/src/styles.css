@@ -11549,7 +11549,7 @@ fieldset {
 @media (min-width: 821px) {
   .admin-kit-shell .pos-product-grid {
     grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-    grid-auto-rows: auto;
+    grid-auto-rows: max-content;
     align-content: start;
   }
   .admin-kit-shell .pos-product-card {
