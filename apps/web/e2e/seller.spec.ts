@@ -151,7 +151,10 @@ test('seller flow: receive, shift, lost response retry, return and close', async
   ).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Повторить исходный запрос' }).click();
-  await expect(page.getByRole('status')).toContainText('Документ проведён');
+  // The receipt and the checkout dialog both announce the result.
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Документ проведён' }).first(),
+  ).toBeVisible();
   await page.unroute('**/api/shops/*/pos/sales');
   await page.goto(root + '/sales');
   await page.getByRole('link', { name: 'Открыть продажу' }).first().click();
@@ -298,8 +301,10 @@ test('two windows post one ordinary draft exactly once before storage events arr
     page.getByRole('button', { name: 'Провести продажу' }).click(),
     other.getByRole('button', { name: 'Провести продажу' }).click(),
   ]);
-  await expect(page.getByRole('status')).toContainText('Документ проведён');
-  await expect(other.getByRole('status')).toContainText('Документ проведён');
+  for (const p of [page, other])
+    await expect(
+      p.getByRole('status').filter({ hasText: 'Документ проведён' }).first(),
+    ).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   await page.goto(root + '/products');
