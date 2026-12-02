@@ -11778,3 +11778,35 @@ fieldset {
   white-space: nowrap;
   letter-spacing: -0.02em;
 }
+
+/* Premium theme, phone register polish: room for the search text, a full-
+   width pay button and a visible show/hide hint on the receipt total. */
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-search-row {
+    gap: 6px;
+  }
+  .admin-kit-shell .pos-search-row .pos-tool {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-paybar-actions {
+    width: 100%;
+  }
+  .admin-kit-shell .pos-page .pos-mobile-pay-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .admin-kit-shell
+    button.pos-mobile-paybar-meta
+    .pos-mobile-paybar-count::after {
+    content: ' · показать ▴';
+    color: #4ade9f;
+  }
+  .admin-kit-shell
+    button.pos-mobile-paybar-meta[aria-expanded='true']
+    .pos-mobile-paybar-count::after {
+    content: ' · скрыть ▾';
+  }
+}
