@@ -11720,3 +11720,27 @@ fieldset {
     flex: 0 1 auto;
   }
 }
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-product-card {
+    grid-template-rows: 72px auto auto;
+    row-gap: 6px;
+    height: auto;
+    overflow: visible;
+    border-radius: 16px;
+  }
+  .admin-kit-shell .pos-product-photo {
+    grid-row: 1;
+    height: 72px;
+  }
+  .admin-kit-shell .pos-product-info {
+    grid-row: 2;
+  }
+  .admin-kit-shell .pos-product-foot {
+    grid-row: 3;
+  }
+  .admin-kit-shell .pos-product-qty {
+    top: 6px;
+    right: 6px;
+    left: auto;
+  }
+}
