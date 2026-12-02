@@ -1,0 +1,54 @@
+name: Redesign screenshots
+on:
+  push:
+    branches: [ci/screens-premium]
+permissions:
+  contents: write
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: mystore
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: mystore_browser_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U mystore -d mystore_browser_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://mystore:test-only@localhost:5432/mystore_browser_test
+      SESSION_SECRET: ci-only-randomness-not-production-secret-00001
+      WEB_ORIGINS: http://localhost:3001
+      E2E_BASE_URL: http://localhost:3001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: docker build -t mystore-api:screens .
+      - name: Start app
+        run: |
+          docker run -d --name app --network host -e DATABASE_URL="$TEST_DATABASE_URL" -e SESSION_SECRET="$SESSION_SECRET" -e WEB_ORIGINS="$WEB_ORIGINS" mystore-api:screens
+          node -e "(async()=>{for(let i=0;i<90;i++){try{const r=await fetch('http://localhost:3001/api/auth/me');if(r.status===401)return}catch{}await new Promise(r=>setTimeout(r,500))}throw new Error('API not ready')})().catch(e=>{console.error(e.message);process.exit(1)})"
+      - run: npx playwright install --with-deps chromium
+      - name: Capture
+        working-directory: apps/web
+        env:
+          SCREENS_DIR: ${{ github.workspace }}/screens
+        run: mkdir -p "$SCREENS_DIR" && npx playwright test -c playwright.screens.config.ts
+      - name: Logs
+        if: always()
+        run: docker logs app | tail -50 || true
+      - name: Publish screenshots to a branch
+        if: always()
+        run: |
+          cd screens && ls -la
+          git init -q && git checkout -q -b screens-out
+          git -c user.name=ci -c user.email=ci@example.test add . && git -c user.name=ci -c user.email=ci@example.test commit -qm "screens ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out:screens/premium-light-theme
