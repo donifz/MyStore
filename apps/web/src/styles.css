@@ -11744,3 +11744,37 @@ fieldset {
     left: auto;
   }
 }
+
+/* Premium theme, catalogue and reports polish. */
+.admin-kit-shell .catalog-status-tabs {
+  display: inline-flex;
+  gap: 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: #edece7;
+}
+.admin-kit-shell .catalog-status-tabs .button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--theme-ink-2);
+  box-shadow: none;
+  font-weight: 500;
+}
+.admin-kit-shell .catalog-status-tabs .button.primary {
+  background: #fff;
+  color: var(--theme-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+.admin-kit-shell .catalog-count-pill {
+  background: var(--theme-accent-soft);
+  color: var(--admin-accent);
+}
+.admin-kit-shell .reports-inventory-card strong,
+.admin-kit-shell .reports-inventory-card .metric-value {
+  font-size: clamp(20px, 1.9vw, 30px);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
