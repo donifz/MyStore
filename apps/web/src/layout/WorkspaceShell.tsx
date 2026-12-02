@@ -281,10 +281,47 @@ function NavIcon({ label }: { label: string }) {
           <polyline points="10 9 9 9 8 9" />
         </svg>
       );
-    default:
-      return null;
+    default: {
+      const path = extraNavIcons[label];
+      return path ? (
+        <svg
+          className="workspace-nav-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d={path} />
+        </svg>
+      ) : null;
+    }
   }
 }
+
+// Icons for sections that the grouped desktop menu shows at all times.
+const extraNavIcons: Record<string, string> = {
+  Смена: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  'Продажи и возвраты': 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+  Продажи: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+  Инвентаризация:
+    'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h3',
+  Категории: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  'Печать этикеток': 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',
+  Заказы: 'M5 7h14l-1 13H6zM9 7a3 3 0 0 1 6 0',
+  'Клиенты и долги':
+    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a6 6 0 0 1 12 0M16 3.5a4 4 0 0 1 0 7M21 21a6 6 0 0 0-3-5.2',
+  'Станция печати':
+    'M7 9V3h10v6M5 9h14a2 2 0 0 1 2 2v5h-4M7 16H3v-5a2 2 0 0 1 2-2M7 14h10v7H7z',
+  'Терминал и ККМ': 'M4 3h16v18l-3-2-3 2-2-2-2 2-3-2-3 2zM8 8h8M8 12h8',
+  Витрина:
+    'M3 9l1.5-5h15L21 9M3 9h18v11H3zM3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0',
+  Сотрудники:
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9',
+  'Telegram-бот': 'M21 4 3 11l6 2 2 6 3-4 5 4z',
+};
 
 export default function WorkspaceShell({
   children,

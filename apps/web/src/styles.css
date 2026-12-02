@@ -11704,3 +11704,19 @@ fieldset {
     min-height: 48px;
   }
 }
+
+/* Premium theme fixes: phone catalogue fills the screen while the receipt is
+   folded; the centred checkout dialog hugs its content. */
+@media (max-width: 820px) {
+  .admin-kit-shell .pos-page:not(.mobile-cart-open) .pos-side {
+    display: none;
+  }
+}
+@media (min-width: 1101px) {
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer {
+    height: auto;
+  }
+  .admin-kit-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-body {
+    flex: 0 1 auto;
+  }
+}
