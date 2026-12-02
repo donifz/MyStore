@@ -11836,3 +11836,21 @@ fieldset {
     grid-column: 1 / -1;
   }
 }
+
+/* Real product photos must never size the tile: the image fills the photo box
+   absolutely, so a large picture cannot widen the grid or the page. */
+.admin-kit-shell .pos-product-card,
+.admin-kit-shell .pos-product-photo {
+  min-width: 0;
+}
+.admin-kit-shell .pos-product-photo {
+  overflow: hidden;
+}
+.admin-kit-shell .pos-product-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
