@@ -12105,3 +12105,83 @@ fieldset {
 .admin-kit-shell .reports-export h2 {
   font-size: 16px;
 }
+
+/* Premium theme, shift page: closing the shift sits in a right-hand column on
+   wide screens; everything else (status, figures, cash operations, movements)
+   stays on the left, as in the mockup. */
+.admin-kit-shell .shift-open-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+@media (min-width: 1101px) {
+  .admin-kit-shell .shift-open-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 400px);
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 18px 20px;
+  }
+  .admin-kit-shell .shift-open-layout > * {
+    grid-column: 1;
+  }
+  .admin-kit-shell .shift-open-layout > .shift-close-panel {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    position: sticky;
+    top: 84px;
+  }
+}
+.admin-kit-shell .shift-open-layout > .panel,
+.admin-kit-shell .shift-open-layout .shift-kpis > div {
+  border-color: var(--admin-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--theme-shadow) !important;
+}
+.admin-kit-shell .shift-close-panel h3 {
+  font-family: inherit;
+  font-weight: 800;
+}
+
+/* Premium theme, shop home: segmented period, quiet monochrome icons. */
+.admin-kit-shell .shop-home-periods {
+  padding: 4px;
+  border-radius: 12px;
+  background: #edece7;
+  border: 0;
+}
+.admin-kit-shell .shop-home-periods button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--theme-ink-2);
+  box-shadow: none;
+}
+.admin-kit-shell .shop-home-periods button.active,
+.admin-kit-shell .shop-home-periods button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--theme-ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+.admin-kit-shell .shop-home-kpi-icon-badge,
+.admin-kit-shell .shop-home-action-tile-icon {
+  background: var(--theme-accent-soft) !important;
+  color: var(--admin-accent) !important;
+}
+.admin-kit-shell :is(.shop-home-card, .shop-home-kpi-card) {
+  border-color: var(--admin-border);
+  border-radius: 18px;
+  box-shadow: var(--theme-shadow);
+}
+.admin-kit-shell .shop-home-kpi-value {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-kit-shell .shop-home-action-tile {
+  border-radius: 16px;
+  border-color: var(--admin-border);
+}
+.admin-kit-shell .shop-home-action-tile:hover {
+  border-color: #b9d9c8;
+  background: #fbfaf8;
+}
