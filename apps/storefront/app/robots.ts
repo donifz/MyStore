@@ -8,7 +8,9 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: '/',
+      // Product photos live under /api; Google must be able to fetch them for
+      // merchant listings and image search. The longer Allow wins over /api.
+      allow: ['/', '/api/public/stores/*/products/*/photo'],
       disallow: [
         '/seller',
         '/api',

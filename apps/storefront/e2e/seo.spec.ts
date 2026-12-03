@@ -11,6 +11,7 @@ test.describe('SEO and structured data', () => {
     expect(body).toContain('Disallow: /checkout');
     expect(body).toContain('Disallow: /orders');
     expect(body).toContain('Disallow: /buyer');
+    expect(body).toContain('Allow: /api/public/stores/*/products/*/photo');
     expect(body).toContain('Sitemap:');
     expect(body).toContain('/sitemap.xml');
     expect(body).toContain('Host:');
