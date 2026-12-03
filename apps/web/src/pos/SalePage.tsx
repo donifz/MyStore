@@ -370,6 +370,12 @@ function SaleWorkspace({
   const payableMinor = afterCheckoutDiscount - bonusDiscountMinor;
   const totalText = safe ? formatSom(Number(payableMinor)) : 'Сумма превышена';
   const itemCount = doc.draft.lines.reduce((n, l) => n + l.quantity, 0);
+  // Receipt footer of the mockup: price before line discounts, then discounts.
+  const subtotalMinor = doc.draft.lines.reduce(
+    (n, l) => n + l.quantity * l.priceMinor,
+    0,
+  );
+  const discountsMinor = safe ? subtotalMinor - Number(payableMinor) : 0;
   const inCart = new Map(doc.draft.lines.map((l) => [l.id, l.quantity]));
 
   const handleLoyaltyProfile = useCallback(
@@ -492,7 +498,10 @@ function SaleWorkspace({
 
   function scanOrSearch(raw: string) {
     const value = raw.trim();
-    if (!value) return;
+    if (!value) {
+      if (doc.draft.lines.length && safe && !locked) setPaymentSheetOpen(true);
+      return;
+    }
     if (/[\sа-яё]/i.test(value)) {
       if (loadedQuery === raw && products.length === 1) {
         void doc.addVariant(products[0]);
@@ -648,8 +657,15 @@ function SaleWorkspace({
                     scanOrSearch(event.currentTarget.value);
                   }
                 }}
-                placeholder="Штрихкод или название"
+                placeholder="Штрихкод, артикул или название"
               />
+              <span
+                className={`pos-scanner-chip${scannerFocused ? ' on' : ''}`}
+                aria-hidden="true"
+              >
+                <span className="pos-scanner-chip-dot" />
+                {scannerFocused ? 'Сканер готов' : 'Сканер ждёт'}
+              </span>
             </label>
             <button
               type="button"
@@ -684,7 +700,7 @@ function SaleWorkspace({
               onClick={() => setShowCost((open) => !open)}
             >
               <Icon name="eye" />
-              <span>Закупка</span>
+              <span>Себестоимость</span>
             </button>
             <button
               type="button"
@@ -798,6 +814,14 @@ function SaleWorkspace({
                     <span className="pos-product-price">
                       {formatSom(product.salePriceMinor)}
                     </span>
+                    {product.available !== undefined && (
+                      <span
+                        className={`pos-product-stock${out ? ' out' : product.available <= 3 ? ' low' : ''}`}
+                        aria-hidden="true"
+                      >
+                        {out ? 'Нет в наличии' : `${product.available} шт`}
+                      </span>
+                    )}
                     <span className="pos-product-add" aria-hidden="true">
                       <svg
                         viewBox="0 0 16 16"
@@ -882,9 +906,14 @@ function SaleWorkspace({
           {/* CART / RECEIPT WORKSPACE (on mobile, takes full height and scrolls internally) */}
           <section className="pos-panel pos-cart" aria-label="Корзина">
             <div className="pos-cart-head">
-              <h2 className="pos-panel-title">
-                Чек <span className="pos-count">{itemCount}</span>
-              </h2>
+              <div className="pos-cart-title">
+                <h2 className="pos-panel-title">
+                  Чек <span className="pos-count">{itemCount}</span>
+                </h2>
+                <small className="pos-cart-summary">
+                  {doc.draft.lines.length} поз. · {itemCount} шт
+                </small>
+              </div>
               <div className="pos-cart-head-actions">
                 {loyaltyEnabled && (
                   <button
@@ -937,6 +966,28 @@ function SaleWorkspace({
                 )}
               </div>
             </div>
+            {loyaltyEnabled && (
+              <button
+                type="button"
+                className="pos-customer-prompt"
+                disabled={locked}
+                onClick={() => setCustomerCardOpen(true)}
+              >
+                <Icon name="qr" />
+                <span>
+                  {loyaltyCustomer ? (
+                    <>
+                      Покупатель: <b>{loyaltyCustomer.name}</b>
+                    </>
+                  ) : (
+                    <>
+                      Покупатель: <b>отсканируйте карту</b> или найдите по
+                      телефону
+                    </>
+                  )}
+                </span>
+              </button>
+            )}
             <DocumentEditor
               doc={doc}
               receiving={false}
@@ -961,8 +1012,21 @@ function SaleWorkspace({
           <span className="pos-mobile-paybar-count">
             Чек · {doc.draft.lines.length} поз. · {itemCount} ед.
           </span>
+          <span className="pos-paybar-label">К оплате</span>
           <strong className="pos-mobile-paybar-total">{totalText}</strong>
         </button>
+        {safe && discountsMinor > 0 && (
+          <dl className="pos-paybar-breakdown">
+            <div>
+              <dt>Подытог</dt>
+              <dd>{formatSom(subtotalMinor)}</dd>
+            </div>
+            <div>
+              <dt>Скидка</dt>
+              <dd className="discount">−{formatSom(discountsMinor)}</dd>
+            </div>
+          </dl>
+        )}
         <div className="pos-mobile-paybar-actions">
           {loyaltyEnabled && (
             <button
@@ -983,7 +1047,10 @@ function SaleWorkspace({
             onClick={() => setPaymentSheetOpen(true)}
           >
             <Icon name="card" />
-            <span>Оплатить — {totalText}</span>
+            <span className="pos-pay-label-mobile">Оплатить — {totalText}</span>
+            <span className="pos-pay-label-desktop">
+              Перейти к оплате<kbd>Enter</kbd>
+            </span>
           </button>
         </div>
       </div>
