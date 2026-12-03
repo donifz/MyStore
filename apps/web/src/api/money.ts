@@ -8,11 +8,13 @@ export function parseSom(input: string): number {
     throw new Error('Сумма слишком велика.');
   return Number(amount);
 }
+// Whole soms are shown without kopecks, as in the mockup: «1 285 сом».
 export function formatSom(amount: number) {
+  const fraction = amount % 100 === 0 ? 0 : 2;
   return (
     new Intl.NumberFormat('ru-KG', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: fraction,
+      maximumFractionDigits: fraction,
     }).format(amount / 100) + ' сом'
   );
 }

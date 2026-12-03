@@ -3,13 +3,47 @@ import { expect, Page, test } from '@playwright/test';
 const shop = '11111111-1111-4111-8111-111111111111';
 
 async function expectNoPageOverflow(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    )
-    .toBe(true);
+  try {
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      )
+      .toBe(true);
+  } catch (error) {
+    // Name the elements that stick out so a CI failure is actionable.
+    const offenders = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const describe = (e: Element) => {
+        const box = e.getBoundingClientRect();
+        const style = getComputedStyle(e);
+        return (
+          `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 60)} ` +
+          `left=${Math.round(box.left)} right=${Math.round(box.right)} ` +
+          `sw=${e.scrollWidth} pos=${style.position} ox=${style.overflowX} ` +
+          `"${(e.textContent ?? '').trim().slice(0, 30)}"`
+        );
+      };
+      const wide = [...document.querySelectorAll('body *')].filter(
+        (e) => e.getBoundingClientRect().right > vw + 1,
+      );
+      // Outermost offenders only: their children are listed implicitly.
+      const outer = wide.filter(
+        (e) => !wide.some((o) => o !== e && o.contains(e)),
+      );
+      return [
+        `html sw=${document.documentElement.scrollWidth} body sw=${document.body.scrollWidth} vw=${vw}`,
+        ...outer.slice(0, 10).map(describe),
+      ];
+    });
+    throw new Error(
+      `${page.url()} overflows at ${page.viewportSize()?.width}px:\n` +
+        offenders.join('\n') +
+        '\n' +
+        String(error),
+    );
+  }
 }
 
 test('core layouts stay inside the viewport at supported widths', async ({

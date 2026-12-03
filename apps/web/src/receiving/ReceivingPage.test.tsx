@@ -451,7 +451,7 @@ it('applies last purchase cost suggestion and opens receiving history details', 
     '460111{Enter}',
   );
   const applyLast = await screen.findByRole('button', {
-    name: 'Последняя закупка: 620,00 сом',
+    name: 'Последняя закупка: 620 сом',
   });
   await u.click(applyLast);
   expect(
@@ -464,8 +464,8 @@ it('applies last purchase cost suggestion and opens receiving history details', 
   await u.click(await screen.findByRole('button', { name: 'Состав' }));
   await screen.findByText('Накладная ТТН-101');
   expect(screen.getByText(/Утренняя поставка/)).toBeTruthy();
-  expect(screen.getAllByText('1 240,00 сом')).toHaveLength(2);
-  expect(screen.getByText('850,00 сом')).toBeTruthy();
+  expect(screen.getAllByText('1 240 сом')).toHaveLength(2);
+  expect(screen.getByText('850 сом')).toBeTruthy();
 
   await u.click(screen.getByRole('button', { name: 'Печать' }));
   const printDialog = await screen.findByRole('dialog', {

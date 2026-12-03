@@ -89,14 +89,14 @@ it('looks up customer profile by QR token and repays debt inline', async () => {
     expect(screen.getByText('Айгуль Токтосунова')).toBeTruthy();
   });
   expect(screen.getByText('150 б.')).toBeTruthy();
-  expect(screen.getByText('750,00 сом')).toBeTruthy();
+  expect(screen.getByText('750 сом')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: 'Весь долг' }));
   fireEvent.click(screen.getByRole('button', { name: 'Карта / QR' }));
   fireEvent.click(screen.getByRole('button', { name: 'Погасить' }));
 
   await waitFor(() => {
-    expect(screen.getByText(/Долг погашен на 750,00\s+сом/)).toBeTruthy();
+    expect(screen.getByText(/Долг погашен на 750\s+сом/)).toBeTruthy();
   });
   expect(onDebtRepaid).toHaveBeenCalledOnce();
   expect(screen.getByText('Нет долга')).toBeTruthy();

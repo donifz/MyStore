@@ -262,7 +262,10 @@ export default function PaymentBottomSheet({
               </span>{' '}
               Оплата чека
             </h2>
-            <strong className="pos-sheet-total">К оплате: {totalText}</strong>
+            <strong className="pos-sheet-total">
+              <span className="pos-sheet-total-label">К оплате: </span>
+              {totalText}
+            </strong>
           </div>
           {!embedded && (
             <button
@@ -738,6 +741,16 @@ export default function PaymentBottomSheet({
                 <p role="alert" className="error">
                   {error}
                 </p>
+              )}
+              {!embedded && (
+                <button
+                  type="button"
+                  className="pos-sheet-back"
+                  disabled={paymentPending}
+                  onClick={onClose}
+                >
+                  Назад к чеку
+                </button>
               )}
               <button
                 type="button"

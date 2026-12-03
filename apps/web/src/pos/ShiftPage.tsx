@@ -4,9 +4,8 @@ import { useSession } from '../auth/SessionProvider';
 import { parseSom, formatSom, formatDate } from '../api/money';
 import { api, errorText } from '../api/client';
 import { useDocument } from '../drafts/use-document';
-import { useCurrentShift } from './use-current-shift';
+import { notifyShiftChanged, useCurrentShift } from './use-current-shift';
 import { CashTransaction, Shift } from '../api/types';
-import TelegramOwnerSettings from '../operations/TelegramOwnerSettings';
 
 type DetailedExpense = {
   reason: string;
@@ -38,6 +37,23 @@ function storeTemplates(shopId: string, reasons: string[]) {
       );
     }
   } catch {}
+}
+
+function shiftTime(iso: string) {
+  return new Intl.DateTimeFormat('ru-RU', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Bishkek',
+  }).format(new Date(iso));
+}
+
+function shiftDuration(iso: string) {
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(iso).getTime()) / 60000),
+  );
+  const h = Math.floor(minutes / 60);
+  return h ? `${h} ч ${minutes % 60} мин` : `${minutes} мин`;
 }
 
 function ShiftWorkspace({
@@ -109,7 +125,7 @@ function ShiftWorkspace({
         const list = await api<CashTransaction[]>(
           `/shops/${shopId}/pos/shifts/${sId}/transactions`,
         );
-        setTransactions(list);
+        setTransactions(Array.isArray(list) ? list : []);
       } catch {
         // quiet
       } finally {
@@ -170,12 +186,13 @@ function ShiftWorkspace({
 
   async function open() {
     try {
-      await opening.send(
+      const opened = await opening.send(
         `/shops/${shopId}/pos/shifts`,
         opening.draft.submission?.body ?? {
           openingCashMinor: parseSom(openingCash),
         },
       );
+      if (opened) notifyShiftChanged();
     } catch (e) {
       opening.setError(errorText(e));
     }
@@ -203,6 +220,7 @@ function ShiftWorkspace({
         body,
       );
       if (result) {
+        notifyShiftChanged();
         setLastClosed(result as Shift);
         if (validExpenses.length > 0) {
           storeTemplates(
@@ -289,15 +307,17 @@ function ShiftWorkspace({
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">Контроль кассы</p>
-          <h1 style={{ margin: 0 }}>Смена</h1>
+      {!shift && (
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">Контроль кассы</p>
+            <h1 style={{ margin: 0 }}>Смена</h1>
+          </div>
+          <Link className="button" to={'/seller/' + shopId + '/pos'}>
+            Перейти к кассе
+          </Link>
         </div>
-        <Link className="button" to={'/seller/' + shopId + '/pos'}>
-          Перейти к кассе
-        </Link>
-      </div>
+      )}
 
       {s.error && (
         <p role="alert" className="error">
@@ -355,490 +375,308 @@ function ShiftWorkspace({
 
       {shift ? (
         /* ================= OPEN SHIFT VIEW ================= */
-        <div className="shift-open-layout">
-          <section
-            className="panel shift-status"
-            style={{
-              padding: '0.875rem 1.25rem',
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '10px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span
-                style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  background: '#10b981',
-                  display: 'inline-block',
-                }}
-              />
-              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Смена открыта</h2>
-            </div>
-            <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>
-              С {formatDate(shift.openedAt)}
-            </p>
-          </section>
-
-          {/* Key KPI Cards */}
-          <div
-            className="shift-kpis"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: '14px',
-            }}
-          >
-            {/* Card 1: Revenue */}
-            <div
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                padding: '16px 20px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  marginBottom: '6px',
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '0.85rem',
-                    color: '#64748b',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  Выручка за смену
-                </span>
-              </div>
-              <div
-                style={{
-                  fontSize: '2rem',
-                  fontWeight: 800,
-                  color: '#0f172a',
-                  lineHeight: 1.1,
-                  marginBottom: '10px',
-                }}
-              >
-                {formatSom(activeMetrics?.totalRevenue ?? 0)}
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                  fontSize: '0.825rem',
-                }}
-              >
-                <span
-                  style={{
-                    background: '#f0fdf4',
-                    color: '#166534',
-                    border: '1px solid #bbf7d0',
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    fontWeight: 600,
-                  }}
-                >
-                  Наличные: {formatSom(activeMetrics?.cashRevenue ?? 0)}
-                </span>
-                <span
-                  style={{
-                    background: '#eff6ff',
-                    color: '#1e40af',
-                    border: '1px solid #bfdbfe',
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    fontWeight: 600,
-                  }}
-                >
-                  Карта: {formatSom(activeMetrics?.cardRevenue ?? 0)}
-                </span>
-              </div>
-            </div>
-
-            {/* Card 2: Cash in Register */}
-            <div
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                padding: '16px 20px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  marginBottom: '6px',
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '0.85rem',
-                    color: '#64748b',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  В кассе (наличные)
-                </span>
-              </div>
-              <div
-                style={{
-                  fontSize: '2rem',
-                  fontWeight: 800,
-                  color: '#065f46',
-                  lineHeight: 1.1,
-                  marginBottom: '10px',
-                }}
-              >
-                {formatSom(shift.expectedCashMinor)}
-              </div>
-              <div
-                style={{
-                  fontSize: '0.8rem',
-                  color: '#64748b',
-                  lineHeight: 1.4,
-                }}
-              >
-                Начало: {formatSom(shift.openingCashMinor)}
-                {(shift.cashInMinor ?? 0) > 0 &&
-                  ` • Внесено: +${formatSom(shift.cashInMinor ?? 0)}`}
-                {(shift.cashOutMinor ?? 0) > 0 &&
-                  ` • Изъято: −${formatSom(shift.cashOutMinor ?? 0)}`}
-              </div>
-            </div>
-          </div>
-
-          {/* Secondary KPIs (if repayments or refunds happened) */}
-          {((activeMetrics?.repaymentsTotal ?? 0) > 0 ||
-            (activeMetrics?.refundsTotal ?? 0) > 0) && (
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '12px',
-                padding: '10px 14px',
-                background: '#f8fafc',
-                borderRadius: '10px',
-                fontSize: '0.85rem',
-                color: '#475569',
-              }}
-            >
-              {(activeMetrics?.repaymentsTotal ?? 0) > 0 && (
-                <span>
-                  🤝 Погашение долгов:{' '}
-                  <strong>
-                    {formatSom(activeMetrics?.repaymentsTotal ?? 0)}
-                  </strong>
-                </span>
-              )}
-              {(activeMetrics?.refundsTotal ?? 0) > 0 && (
-                <span>
-                  ↩️ Возвраты:{' '}
-                  <strong>{formatSom(activeMetrics?.refundsTotal ?? 0)}</strong>
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Fast Cash Drawer Actions */}
-          <div
-            className="shift-cash-actions"
-            style={{
-              display: 'flex',
-              gap: '10px',
-              flexWrap: 'wrap',
-              marginTop: '4px',
-            }}
-          >
-            <button
-              type="button"
-              className="button"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: '#f0fdf4',
-                borderColor: '#86efac',
-                color: '#166534',
-                fontWeight: 600,
-              }}
-              onClick={() => {
-                setCashModal('in');
-                setCashError('');
-                setCashAmount('');
-                setCashReason('');
-              }}
-            >
-              <span>+</span> Внесение наличных
-            </button>
-            <button
-              type="button"
-              className="button"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: '#fef2f2',
-                borderColor: '#fca5a5',
-                color: '#991b1b',
-                fontWeight: 600,
-              }}
-              onClick={() => {
-                setCashModal('out');
-                setCashError('');
-                setCashAmount('');
-                setCashReason('');
-              }}
-            >
-              <span>−</span> Изъятие / Расход
-            </button>
-          </div>
-
-          {/* Inline Cash Operation Form Modal */}
-          {cashModal && (
-            <section
-              className="panel form-panel"
-              style={{
-                border: '2px solid #94c9bc',
-                borderRadius: '12px',
-                background: '#ffffff',
-                padding: '1.25rem',
-              }}
-            >
-              <h3 style={{ marginTop: 0 }}>
-                {cashModal === 'in'
-                  ? '➕ Внесение наличных в кассу'
-                  : '➖ Изъятие наличных из кассы'}
-              </h3>
-              {cashError && (
-                <p role="alert" className="error">
-                  {cashError}
+        <div className="shift-open-layout shift-mock">
+          <div className="shift-main">
+            <header className="shift-head">
+              <div>
+                <div className="shift-title-row">
+                  <h1 className="shift-title">Смена</h1>
+                  <span className="shift-badge">
+                    <span aria-hidden="true" />
+                    Открыта
+                  </span>
+                </div>
+                <p className="shift-sub">
+                  С {formatDate(shift.openedAt)} ·{' '}
+                  {shiftDuration(shift.openedAt)}
                 </p>
-              )}
-              <label>
-                Сумма, сом
-                <input
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={cashAmount}
-                  onChange={(e) => setCashAmount(e.target.value)}
-                  disabled={cashBusy}
-                  autoFocus
-                />
-              </label>
-              <label>
-                Причина операции
-                <input
-                  type="text"
-                  maxLength={255}
-                  placeholder={
-                    cashModal === 'in'
-                      ? 'Например: Разменный фонд, довнесение'
-                      : 'Например: Инкассация, хоз. расходы'
-                  }
-                  value={cashReason}
-                  onChange={(e) => setCashReason(e.target.value)}
-                  disabled={cashBusy}
-                />
-              </label>
-              <div className="actions" style={{ marginTop: '0.75rem' }}>
+              </div>
+              <div className="shift-cash-actions">
                 <button
                   type="button"
-                  className="primary"
-                  disabled={cashBusy}
-                  onClick={() => void handleCashOperation(cashModal)}
+                  className="button"
+                  onClick={() => {
+                    setCashModal('in');
+                    setCashError('');
+                    setCashAmount('');
+                    setCashReason('');
+                  }}
                 >
-                  {cashBusy ? 'Проведение…' : 'Подтвердить операцию'}
+                  + Внесение
                 </button>
                 <button
                   type="button"
-                  disabled={cashBusy}
-                  onClick={() => setCashModal(null)}
+                  className="button"
+                  onClick={() => {
+                    setCashModal('out');
+                    setCashError('');
+                    setCashAmount('');
+                    setCashReason('');
+                  }}
                 >
-                  Отмена
+                  − Изъятие
                 </button>
+              </div>
+            </header>
+
+            {cashModal && (
+              <section className="shift-card shift-cash-form">
+                <h3>
+                  {cashModal === 'in'
+                    ? 'Внесение наличных в кассу'
+                    : 'Изъятие наличных из кассы'}
+                </h3>
+                {cashError && (
+                  <p role="alert" className="error">
+                    {cashError}
+                  </p>
+                )}
+                <div className="shift-cash-fields">
+                  <label>
+                    Сумма, сом
+                    <input
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={cashAmount}
+                      onChange={(e) => setCashAmount(e.target.value)}
+                      disabled={cashBusy}
+                      autoFocus
+                    />
+                  </label>
+                  <label>
+                    Причина операции
+                    <input
+                      type="text"
+                      maxLength={255}
+                      placeholder={
+                        cashModal === 'in'
+                          ? 'Например: Разменный фонд, довнесение'
+                          : 'Например: Инкассация, хоз. расходы'
+                      }
+                      value={cashReason}
+                      onChange={(e) => setCashReason(e.target.value)}
+                      disabled={cashBusy}
+                    />
+                  </label>
+                </div>
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={cashBusy}
+                    onClick={() => void handleCashOperation(cashModal)}
+                  >
+                    {cashBusy ? 'Проведение…' : 'Подтвердить операцию'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cashBusy}
+                    onClick={() => setCashModal(null)}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </section>
+            )}
+
+            <div className="shift-kpis">
+              <div className="shift-kpi">
+                <span>Выручка</span>
+                <strong>{formatSom(activeMetrics?.totalRevenue ?? 0)}</strong>
+                <small>Наличные, карта и QR</small>
+              </div>
+              <div className="shift-kpi">
+                <span>Наличные</span>
+                <strong>{formatSom(activeMetrics?.cashRevenue ?? 0)}</strong>
+                <small>
+                  В кассе сейчас {formatSom(shift.expectedCashMinor)}
+                </small>
+              </div>
+              <div className="shift-kpi">
+                <span>Карта и QR</span>
+                <strong>{formatSom(activeMetrics?.cardRevenue ?? 0)}</strong>
+                <small>Безналичные оплаты</small>
+              </div>
+              <div className="shift-kpi">
+                <span>Возвраты</span>
+                <strong>{formatSom(activeMetrics?.refundsTotal ?? 0)}</strong>
+                <small>
+                  {(activeMetrics?.repaymentsTotal ?? 0) > 0
+                    ? `Погашено долгов: ${formatSom(activeMetrics?.repaymentsTotal ?? 0)}`
+                    : 'Наличными и на карту'}
+                </small>
+              </div>
+            </div>
+
+            <section className="shift-card shift-moves">
+              <div className="shift-card-head">
+                <h2>Движение наличных</h2>
+                <span>Все операции смены</span>
+              </div>
+              {loadingTx && <p className="muted">Загрузка операций…</p>}
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Время</th>
+                      <th>Операция</th>
+                      <th>Комментарий</th>
+                      <th className="num">Сумма</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>{shiftTime(shift.openedAt)}</td>
+                      <td>Размен на начало</td>
+                      <td>Открытие смены</td>
+                      <td className="num">
+                        {formatSom(shift.openingCashMinor)}
+                      </td>
+                    </tr>
+                    {(shift.salesCashMinor || 0) > 0 && (
+                      <tr>
+                        <td>с {shiftTime(shift.openedAt)}</td>
+                        <td>Продажи наличными</td>
+                        <td>За смену</td>
+                        <td className="num plus">
+                          +{formatSom(shift.salesCashMinor)}
+                        </td>
+                      </tr>
+                    )}
+                    {(shift.repaymentsCashMinor || 0) > 0 && (
+                      <tr>
+                        <td>с {shiftTime(shift.openedAt)}</td>
+                        <td>Погашения долгов</td>
+                        <td>Наличными</td>
+                        <td className="num plus">
+                          +{formatSom(shift.repaymentsCashMinor ?? 0)}
+                        </td>
+                      </tr>
+                    )}
+                    {(shift.refundsCashMinor || 0) > 0 && (
+                      <tr>
+                        <td>с {shiftTime(shift.openedAt)}</td>
+                        <td>Возвраты</td>
+                        <td>Наличными</td>
+                        <td className="num minus">
+                          −{formatSom(shift.refundsCashMinor)}
+                        </td>
+                      </tr>
+                    )}
+                    {transactions.map((tx) => (
+                      <tr key={tx.id}>
+                        <td>{shiftTime(tx.createdAt)}</td>
+                        <td>{tx.type === 'in' ? 'Внесение' : 'Изъятие'}</td>
+                        <td>{tx.reason}</td>
+                        <td
+                          className={`num ${tx.type === 'in' ? 'plus' : 'minus'}`}
+                        >
+                          {tx.type === 'in' ? '+' : '−'}
+                          {formatSom(tx.amountMinor)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </section>
-          )}
+          </div>
 
-          {/* Shift Closing Section */}
-          <div
-            className="panel form-panel shift-close-panel"
-            style={{
-              background: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: '14px',
-              padding: '1.25rem',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                flexWrap: 'wrap',
-                gap: '8px',
-                marginBottom: '1rem',
-              }}
-            >
+          <aside className="shift-close" aria-label="Закрытие смены">
+            <h2>Закрытие смены</h2>
+            <dl className="shift-breakdown">
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem' }}>
-                  Закрытие смены
-                </h3>
-                <p
-                  className="muted"
-                  style={{ margin: '4px 0 0', fontSize: '0.85rem' }}
+                <dt>Размен</dt>
+                <dd>{formatSom(shift.openingCashMinor)}</dd>
+              </div>
+              <div>
+                <dt>+ Наличные продажи</dt>
+                <dd>{formatSom(shift.salesCashMinor || 0)}</dd>
+              </div>
+              {(shift.repaymentsCashMinor || 0) > 0 && (
+                <div>
+                  <dt>+ Погашения долгов</dt>
+                  <dd>{formatSom(shift.repaymentsCashMinor ?? 0)}</dd>
+                </div>
+              )}
+              {(shift.cashInMinor || 0) > 0 && (
+                <div>
+                  <dt>+ Внесения</dt>
+                  <dd>{formatSom(shift.cashInMinor ?? 0)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>− Возвраты</dt>
+                <dd>{formatSom(shift.refundsCashMinor || 0)}</dd>
+              </div>
+              <div>
+                <dt>− Изъятия и расходы</dt>
+                <dd>{formatSom(shift.cashOutMinor || 0)}</dd>
+              </div>
+              <div className="total">
+                <dt>Должно быть в кассе</dt>
+                <dd>{formatSom(shift.expectedCashMinor)}</dd>
+              </div>
+            </dl>
+
+            <div className="shift-count">
+              <div className="shift-count-label">
+                <label htmlFor="actual-cash-input">Пересчитали наличные</label>
+                <button
+                  type="button"
+                  className="pos-link-button"
+                  onClick={() =>
+                    setActual((shift.expectedCashMinor / 100).toFixed(2))
+                  }
                 >
-                  Пересчитайте наличные в ящике перед закрытием.
-                </p>
+                  Совпадает ({formatSom(shift.expectedCashMinor)})
+                </button>
+              </div>
+              <div className="shift-count-input">
+                <input
+                  id="actual-cash-input"
+                  aria-label="Фактические наличные, сом"
+                  inputMode="decimal"
+                  placeholder={(shift.expectedCashMinor / 100).toFixed(2)}
+                  value={
+                    closing.draft.submission
+                      ? (
+                          closing.draft.submission.body.actualCashMinor / 100
+                        ).toFixed(2)
+                      : actual
+                  }
+                  onChange={(e) => setActual(e.target.value)}
+                  disabled={!!closing.draft.submission}
+                />
+                <span>сом</span>
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                marginBottom: '6px',
-              }}
-            >
-              <label
-                htmlFor="actual-cash-input"
-                style={{ margin: 0, fontWeight: 600 }}
-              >
-                Фактические наличные, сом
-              </label>
-              <button
-                type="button"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#007659',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  padding: 0,
-                  textDecoration: 'underline',
-                }}
-                onClick={() =>
-                  setActual((shift.expectedCashMinor / 100).toFixed(2))
-                }
-              >
-                Совпадает ({formatSom(shift.expectedCashMinor)})
-              </button>
-            </div>
-            <input
-              id="actual-cash-input"
-              inputMode="decimal"
-              placeholder={(shift.expectedCashMinor / 100).toFixed(2)}
-              value={
-                closing.draft.submission
-                  ? (
-                      closing.draft.submission.body.actualCashMinor / 100
-                    ).toFixed(2)
-                  : actual
-              }
-              onChange={(e) => setActual(e.target.value)}
-              disabled={!!closing.draft.submission}
-              style={{ marginBottom: '14px' }}
-            />
-
-            {/* Live Discrepancy Helper */}
             {liveDiscrepancy !== null && (
               <div
-                style={{
-                  marginTop: '-10px',
-                  marginBottom: '14px',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  background:
-                    liveDiscrepancy === 0
-                      ? '#f0fdf4'
-                      : liveDiscrepancy > 0
-                        ? '#eff6ff'
-                        : '#fef2f2',
-                  color:
-                    liveDiscrepancy === 0
-                      ? '#166534'
-                      : liveDiscrepancy > 0
-                        ? '#1e40af'
-                        : '#991b1b',
-                  border: `1px solid ${
-                    liveDiscrepancy === 0
-                      ? '#bbf7d0'
-                      : liveDiscrepancy > 0
-                        ? '#bfdbfe'
-                        : '#fecaca'
-                  }`,
-                }}
+                className={`shift-verdict ${liveDiscrepancy === 0 ? 'ok' : liveDiscrepancy > 0 ? 'over' : 'short'}`}
+                role="status"
               >
                 {liveDiscrepancy === 0
-                  ? '✅ Наличные сходятся (расхождений нет)'
+                  ? 'Сходится, расхождений нет'
                   : liveDiscrepancy > 0
-                    ? `ℹ️ Излишек в кассе: +${formatSom(liveDiscrepancy)}`
-                    : `⚠️ Недостача в кассе: ${formatSom(liveDiscrepancy)}`}
+                    ? `Излишек в кассе: +${formatSom(liveDiscrepancy)}`
+                    : `Недостача в кассе: ${formatSom(liveDiscrepancy)}`}
               </div>
             )}
 
-            {/* Detailed Expenses Button and Modal */}
-            <div style={{ marginBottom: '14px' }}>
-              <button
-                type="button"
-                className="button"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '0.875rem',
-                  background:
-                    totalDetailedExpensesMinor > 0 ? '#f0fdf4' : '#f8fafc',
-                  borderColor:
-                    totalDetailedExpensesMinor > 0 ? '#86efac' : '#cbd5e1',
-                  color: totalDetailedExpensesMinor > 0 ? '#166534' : 'inherit',
-                  fontWeight: totalDetailedExpensesMinor > 0 ? 600 : 500,
-                }}
-                onClick={() => setExpenseModalOpen(true)}
-              >
-                <span>Детальный расход кассы</span>
-                {totalDetailedExpensesMinor > 0 && (
-                  <span
-                    style={{
-                      background: '#166534',
-                      color: '#fff',
-                      fontSize: '0.75rem',
-                      padding: '2px 6px',
-                      borderRadius: '10px',
-                    }}
-                  >
-                    {formatSom(totalDetailedExpensesMinor)} (
-                    {activeExpenseCount})
-                  </span>
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`button shift-expenses-btn${totalDetailedExpensesMinor > 0 ? ' filled' : ''}`}
+              onClick={() => setExpenseModalOpen(true)}
+            >
+              <span>Детальный расход кассы</span>
+              {totalDetailedExpensesMinor > 0 && (
+                <b>
+                  {formatSom(totalDetailedExpensesMinor)} ({activeExpenseCount})
+                </b>
+              )}
+            </button>
 
             {/* Detailed Expenses Modal */}
             {expenseModalOpen && (
@@ -1008,7 +846,7 @@ function ShiftWorkspace({
               </div>
             )}
 
-            <label>
+            <label className="shift-comment">
               Комментарий к закрытию
               <textarea
                 maxLength={500}
@@ -1019,10 +857,13 @@ function ShiftWorkspace({
                 rows={2}
               />
             </label>
+            <p className="shift-hint">
+              Если сумма не совпадёт, мы покажем разницу и попросим указать
+              причину. Закрытую смену изменить нельзя.
+            </p>
 
             <button
-              className="primary"
-              style={{ width: '100%', padding: '12px', fontSize: '1rem' }}
+              className="shift-close-btn"
               disabled={
                 closing.busy ||
                 closing.blocked ||
@@ -1035,56 +876,7 @@ function ShiftWorkspace({
                 ? 'Повторить закрытие'
                 : 'Закрыть смену'}
             </button>
-          </div>
-
-          {/* Cash Transactions Table (if any) */}
-          {transactions.length > 0 && (
-            <section
-              className="panel shift-moves"
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                padding: '1.25rem',
-              }}
-            >
-              <h3 style={{ marginTop: 0 }}>Движения наличных за смену</h3>
-              {loadingTx && <p className="muted">Загрузка операций…</p>}
-              <div className="table-wrap" style={{ marginTop: '0.5rem' }}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Время</th>
-                      <th>Тип</th>
-                      <th>Сумма</th>
-                      <th>Причина</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {transactions.map((tx) => (
-                      <tr key={tx.id}>
-                        <td>{formatDate(tx.createdAt)}</td>
-                        <td>
-                          <span
-                            style={{
-                              color: tx.type === 'in' ? '#007659' : '#b3261e',
-                              fontWeight: 'bold',
-                            }}
-                          >
-                            {tx.type === 'in' ? '+ Внесение' : '− Изъятие'}
-                          </span>
-                        </td>
-                        <td>
-                          <strong>{formatSom(tx.amountMinor)}</strong>
-                        </td>
-                        <td>{tx.reason}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
+          </aside>
         </div>
       ) : (
         /* ================= CLOSED SHIFT VIEW ================= */
@@ -1270,13 +1062,6 @@ function ShiftWorkspace({
             </section>
           )}
         </div>
-      )}
-
-      {/* Telegram Owner Settings Card (Always accessible for store owner) */}
-      {isOwner && (
-        <section style={{ marginTop: '1.5rem' }}>
-          <TelegramOwnerSettings shopId={shopId} owner={isOwner} />
-        </section>
       )}
 
       {[opening, closing].map((doc, i) => (

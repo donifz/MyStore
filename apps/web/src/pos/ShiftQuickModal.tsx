@@ -3,6 +3,7 @@ import { formatSom, parseSom } from '../api/money';
 import type { Shift } from '../api/types';
 import { useDocument } from '../drafts/use-document';
 import './shift-quick-modal.css';
+import { notifyShiftChanged } from './use-current-shift';
 
 type Props = {
   shopId: string;
@@ -205,13 +206,19 @@ export default function ShiftQuickModal({
         `/shops/${shopId}/pos/shifts/${shift.id}/close`,
         body,
       );
-      if (result) onCompleted();
+      if (result) {
+        notifyShiftChanged();
+        onCompleted();
+      }
     } else {
       const result = await opening.send(
         `/shops/${shopId}/pos/shifts`,
         opening.draft.submission?.body ?? {},
       );
-      if (result) onCompleted();
+      if (result) {
+        notifyShiftChanged();
+        onCompleted();
+      }
     }
   }
 

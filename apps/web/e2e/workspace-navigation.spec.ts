@@ -84,9 +84,8 @@ test('one account switches platform and shop while section survives refresh and 
   await selector().selectOption('shop:' + shop);
   await expect(page).toHaveURL(new RegExp(`/seller/${shop}/products$`));
   await expect(account).toContainText('owner@example.test');
-  await expect(
-    page.getByText('Рабочий кабинет', { exact: true }),
-  ).toBeVisible();
+  // Inside a shop the sidebar brand is the shop itself, as in the mockup.
+  await expect(page.locator('.workspace-shop-brand')).toBeVisible();
   await selector().selectOption('platform');
   await page.getByRole('link', { name: 'Аудит', exact: true }).click();
   await expect(page).toHaveURL(/section=audit/);
@@ -193,7 +192,10 @@ test('mixed-role shops switch safely on phone, tablet and desktop without reques
         .getByRole('navigation', { name: 'Разделы кабинета' })
         .getByText('Ещё', { exact: true })
         .click();
-      await page.getByRole('link', { name: 'Категории', exact: true }).click();
+      await page
+        .getByRole('navigation', { name: 'Разделы кабинета' })
+        .getByRole('link', { name: 'Категории', exact: true })
+        .click();
       await expect(
         page.getByRole('heading', { name: 'Категории магазина', exact: true }),
       ).toBeVisible();

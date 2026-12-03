@@ -22,7 +22,7 @@ it('renders a Code 128 barcode and the product details before printing', () => {
   expect(screen.getByText('Наушники белые')).toBeTruthy();
   expect(screen.getByText('MS0123456789ABCDEF01234567')).toBeTruthy();
   expect(
-    screen.getByText((_, node) => node?.textContent === '1 250,00 сом'),
+    screen.getByText((_, node) => node?.textContent === '1 250 сом'),
   ).toBeTruthy();
   expect(document.querySelector('svg[aria-label="Штрихкод"]')).toBeTruthy();
 });

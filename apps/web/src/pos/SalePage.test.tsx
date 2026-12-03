@@ -114,8 +114,8 @@ it('allows entering discount and reason on sale line and updates total', async (
   );
   fireEvent.change(reasonInput, { target: { value: 'Сезонная акция' } });
 
-  // Verify line discounted price, line sum, total tile and mobile paybar show 900 Som (1000 - 100)
-  expect(screen.getAllByText('900,00 сом').length).toBe(4);
+  // Verify line discounted price, line sum, total tile and mobile paybar show 900 Som (1000 - 100), plus the big «К оплате» amount of the payment dialog
+  expect(screen.getAllByText('900 сом').length).toBe(5);
 
   await waitFor(() => {
     const raw = localStorage.getItem('mystore:draft:cashier:' + shop + ':sale');
@@ -178,12 +178,12 @@ it('disables sale when entered cash is below total and calculates the correct ch
 
   fireEvent.change(cashInput, { target: { value: '2000' } });
   expect(screen.getByText('Сдача')).toBeTruthy();
-  expect(screen.getByText('500,00 сом')).toBeTruthy();
+  expect(screen.getByText('500 сом')).toBeTruthy();
   expect(pay).toHaveProperty('disabled', false);
 
   await user.click(screen.getByRole('button', { name: 'Без сдачи' }));
   expect((cashInput as HTMLInputElement).value).toBe('1500');
-  expect(screen.getByText('0,00 сом')).toBeTruthy();
+  expect(screen.getByText('0 сом')).toBeTruthy();
 
   await user.click(screen.getByRole('button', { name: '2 000' }));
   expect((cashInput as HTMLInputElement).value).toBe('2000');
@@ -284,7 +284,7 @@ it('supports New Receipt action and mobile payment bottom sheet', async () => {
   await screen.findByText('Конструктор');
 
   const payBarBtn = screen.getByRole('button', {
-    name: /Оплатить — 630,00 сом/,
+    name: /Оплатить — 630 сом/,
   });
   await user.click(payBarBtn);
   expect(screen.getByText('Оплата чека')).toBeTruthy();

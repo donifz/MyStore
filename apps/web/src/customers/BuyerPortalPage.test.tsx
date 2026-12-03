@@ -155,7 +155,7 @@ it('renders authenticated dashboard with embedded QR card, debts and repayments'
   expect(screen.getByText('+996 700 123 456')).toBeTruthy();
   expect(await screen.findByText('850 баллов')).toBeTruthy();
   expect(await screen.findAllByText('ТехноМир')).toHaveLength(3);
-  expect(screen.getAllByText('1 200,00 сом')).toHaveLength(3);
+  expect(screen.getAllByText('1 200 сом')).toHaveLength(3);
   expect(screen.getByText('Погасить до: 24.11.2026')).toBeTruthy();
   expect(screen.queryByText('MYSTORE CLUB')).toBeNull();
   expect(screen.queryByText('Подключено магазинов')).toBeNull();

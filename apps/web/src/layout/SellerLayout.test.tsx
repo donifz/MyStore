@@ -117,10 +117,14 @@ it('renders store dashboard with KPIs, low stock, recent sales and period select
     </MemoryRouter>,
   );
 
-  await screen.findByRole('heading', { name: 'Главная' });
+  await screen.findByRole('heading', {
+    level: 1,
+    name: /Добр(ое|ый|ой)/,
+  });
   await screen.findByText('Автотрек с машинками');
   await screen.findByText(/Чек #000427/);
-  expect(screen.getAllByText('12 480,00 сом').length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText('12 480 сом').length).toBeGreaterThanOrEqual(1);
+  expect(screen.getByText('Товары заканчиваются')).toBeTruthy();
   expect(screen.getByRole('link', { name: /Открыть кассу/ })).toBeTruthy();
   expect(screen.getByRole('link', { name: /Новая приёмка/ })).toBeTruthy();
   expect(screen.getByRole('link', { name: /Создать товар/ })).toBeTruthy();
@@ -168,7 +172,10 @@ it('does not request reports or show catalog creation actions for cashier on sto
     </MemoryRouter>,
   );
 
-  await screen.findByRole('heading', { name: 'Главная' });
+  await screen.findByRole('heading', {
+    level: 1,
+    name: /Добр(ое|ый|ой)/,
+  });
   expect(requestedUrls.some((u) => u.includes('/reports/'))).toBe(false);
   expect(screen.queryByRole('link', { name: /Новая приёмка/ })).toBeNull();
   expect(screen.queryByRole('link', { name: /Создать товар/ })).toBeNull();

@@ -257,6 +257,7 @@ export default function DocumentEditor({
                   +
                 </button>
               </div>
+              <span className="pos-cart-unit">× {formatSom(unit)}</span>
               <strong className="pos-cart-sum">
                 {lineTotal(l.quantity, unit)}
               </strong>

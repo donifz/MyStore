@@ -159,13 +159,14 @@ it('shows the source sale and exact financial controls of a recovered return eve
   expect(
     (screen.getByLabelText('Способ возврата денег') as HTMLSelectElement).value,
   ).toBe('card');
-  expect(screen.getByText('150,00 сом', { selector: 'p.total' })).toBeTruthy();
+  expect(screen.getByText('150 сом', { selector: 'p.total' })).toBeTruthy();
   expect(requests.some((url) => url.endsWith('/sales/sale-B'))).toBe(false);
 });
 it('reconciles an opening with a lost response while the committed shift is already open', async () => {
   pending('shift-open', { openingCashMinor: 10000 });
   const { posts } = start('/shift');
-  await screen.findByText('Смена открыта', { exact: true });
+  await screen.findByRole('heading', { level: 1, name: 'Смена' });
+  expect(await screen.findByText('Открыта')).toBeTruthy();
   await userEvent
     .setup()
     .click(await screen.findByRole('button', { name: 'Повторить открытие' }));

@@ -78,7 +78,9 @@ it('renders closed shift state with previous shift results and owner Telegram se
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Смена' }),
   ).toBeTruthy();
-  expect(await screen.findByText(/Смена закрыта/)).toBeTruthy();
+  expect(
+    await screen.findByRole('heading', { name: /Смена закрыта/ }),
+  ).toBeTruthy();
 
   // Previous shift results card
   expect(await screen.findByText('Итоги последней смены')).toBeTruthy();
@@ -90,16 +92,8 @@ it('renders closed shift state with previous shift results and owner Telegram se
   ).toBeTruthy();
   expect(await screen.findByDisplayValue('2500')).toBeTruthy();
 
-  // Telegram owner settings block is prominently rendered
-  expect(
-    await screen.findByText(/Telegram-сводка для владельца/i),
-  ).toBeTruthy();
-  expect(await screen.findByText(/Подключено к Telegram/i)).toBeTruthy();
-  expect(
-    await screen.findByRole('button', {
-      name: /Отправить тест/i,
-    }),
-  ).toBeTruthy();
+  // Telegram settings live under «Настройки → Журнал операций» now.
+  expect(screen.queryByText(/Telegram-сводка для владельца/i)).toBeNull();
 });
 
 it('renders open shift with KPI cards, cash action buttons, and closing form', async () => {
@@ -158,34 +152,34 @@ it('renders open shift with KPI cards, cash action buttons, and closing form', a
     </MemoryRouter>,
   );
 
-  // Revenue KPI
-  expect(await screen.findByText(/Выручка за смену/i)).toBeTruthy();
-  expect(await screen.findByText(/В кассе \(наличные\)/i)).toBeTruthy();
+  // Header with status and KPI cards as in the mockup
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Смена' }),
+  ).toBeTruthy();
+  expect(await screen.findByText('Открыта')).toBeTruthy();
+  for (const label of ['Выручка', 'Наличные', 'Карта и QR', 'Возвраты'])
+    expect(
+      screen.getByText(label, { selector: '.shift-kpi span' }),
+    ).toBeTruthy();
+  expect(
+    screen.getByRole('heading', { level: 2, name: 'Движение наличных' }),
+  ).toBeTruthy();
 
   // Fast cash actions
   expect(
-    await screen.findByRole('button', { name: /\+ Внесение наличных/i }),
+    await screen.findByRole('button', { name: '+ Внесение' }),
   ).toBeTruthy();
-  expect(
-    await screen.findByRole('button', { name: /− Изъятие \/ Расход/i }),
-  ).toBeTruthy();
+  expect(await screen.findByRole('button', { name: '− Изъятие' })).toBeTruthy();
 
-  // Closing section and detailed expenses button
+  // Closing panel and detailed expenses button
   expect(
-    await screen.findByRole('heading', { level: 3, name: 'Закрытие смены' }),
+    await screen.findByRole('heading', { level: 2, name: 'Закрытие смены' }),
   ).toBeTruthy();
+  expect(screen.getByText('Должно быть в кассе')).toBeTruthy();
   expect(
     await screen.findByRole('button', { name: /Детальный расход кассы/i }),
   ).toBeTruthy();
   expect(
     await screen.findByRole('button', { name: 'Закрыть смену' }),
-  ).toBeTruthy();
-
-  // Telegram owner settings with connect button visible even while open
-  expect(
-    await screen.findByText(/Telegram-сводка для владельца/i),
-  ).toBeTruthy();
-  expect(
-    await screen.findByRole('button', { name: /Подключить Telegram/i }),
   ).toBeTruthy();
 });
