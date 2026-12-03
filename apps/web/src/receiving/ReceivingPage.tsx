@@ -12,6 +12,12 @@ import { validateReceivingDraft } from './receiving-validation';
 import ProductThumb from '../catalog/ProductThumb';
 import BarcodeLabel from '../catalog/BarcodeLabel';
 
+/** «2026-12-03» or «2026-12-03T00:00:00.000Z» → «03.12.2026». */
+function receiptDay(value?: string | null) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : (value ?? '—');
+}
+
 function declinedPositions(n: number) {
   const mod10 = n % 10;
   const mod100 = n % 100;
@@ -435,13 +441,10 @@ function ReceivingWorkspace({
       />
 
       <details className="panel receiving-history" open>
-        <summary>История приёмок</summary>
-        <div className="page-heading">
-          <div>
-            <h2>История приёмок</h2>
-            <p className="muted">Последние 100 проведённых документов</p>
-          </div>
-        </div>
+        <summary>
+          <h2>История приёмок</h2>
+          <span className="muted">Последние 100 проведённых документов</span>
+        </summary>
         {detailError && (
           <p role="alert" className="error">
             {detailError}
@@ -457,7 +460,7 @@ function ReceivingWorkspace({
               <div>
                 <h3>Накладная {selectedReceipt.documentNumber}</h3>
                 <p className="muted">
-                  Дата: {selectedReceipt.receivedOn} · Поставщик:{' '}
+                  Дата: {receiptDay(selectedReceipt.receivedOn)} · Поставщик:{' '}
                   {selectedReceipt.supplier || '—'} · Создал:{' '}
                   {selectedReceipt.createdBy}
                 </p>
@@ -585,7 +588,7 @@ function ReceivingWorkspace({
                 {history.map((item) => (
                   <tr key={item.id}>
                     <td>{item.documentNumber}</td>
-                    <td>{item.receivedOn}</td>
+                    <td>{receiptDay(item.receivedOn)}</td>
                     <td>{item.supplier || '—'}</td>
                     <td>{formatSom(Number(item.totalMinor))}</td>
                     <td>{item.createdBy}</td>
