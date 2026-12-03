@@ -165,7 +165,8 @@ it('shows the source sale and exact financial controls of a recovered return eve
 it('reconciles an opening with a lost response while the committed shift is already open', async () => {
   pending('shift-open', { openingCashMinor: 10000 });
   const { posts } = start('/shift');
-  await screen.findByRole('heading', { name: 'Смена открыта' });
+  await screen.findByRole('heading', { level: 1, name: 'Смена' });
+  expect(await screen.findByText('Открыта')).toBeTruthy();
   await userEvent
     .setup()
     .click(await screen.findByRole('button', { name: 'Повторить открытие' }));

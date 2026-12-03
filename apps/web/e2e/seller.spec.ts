@@ -64,7 +64,7 @@ test('seller flow: receive, shift, lost response retry, return and close', async
     page.getByRole('button', { name: 'Повторить открытие' }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Смена открыта', { exact: true })).toBeVisible();
+  await expect(page.getByText('Открыта', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Повторить открытие' }).click();
   await expect(
     page.getByRole('button', { name: 'Повторить открытие' }),
@@ -306,7 +306,7 @@ test('two windows post one ordinary draft exactly once before storage events arr
   await expect(page.getByRole('status')).toContainText('Документ проведён');
   await page.goto(root + '/shift');
   await page.getByRole('button', { name: 'Открыть смену' }).click();
-  await expect(page.getByText('Смена открыта', { exact: true })).toBeVisible();
+  await expect(page.getByText('Открыта', { exact: true })).toBeVisible();
   await page.goto(root + '/pos');
   await scan(page, 1, '0012345678929');
   await expect(page.getByLabel('Количество Рюкзак Concurrent')).toHaveValue(
