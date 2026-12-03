@@ -3,13 +3,42 @@ import { expect, Page, test } from '@playwright/test';
 const shop = '11111111-1111-4111-8111-111111111111';
 
 async function expectNoPageOverflow(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    )
-    .toBe(true);
+  try {
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      )
+      .toBe(true);
+  } catch (error) {
+    // Name the elements that stick out so a CI failure is actionable.
+    const offenders = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const clipped = (e: Element) => {
+        for (let p = e.parentElement; p; p = p.parentElement) {
+          if (getComputedStyle(p).overflowX !== 'visible') return true;
+        }
+        return false;
+      };
+      return [...document.querySelectorAll('body *')]
+        .filter((e) => e.getBoundingClientRect().right > vw + 1)
+        .filter((e) => !clipped(e))
+        .slice(0, 8)
+        .map(
+          (e) =>
+            `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 60)} ` +
+            `right=${Math.round(e.getBoundingClientRect().right)} ` +
+            `"${(e.textContent ?? '').trim().slice(0, 40)}"`,
+        );
+    });
+    throw new Error(
+      `${page.url()} overflows at ${page.viewportSize()?.width}px:\n` +
+        offenders.join('\n') +
+        '\n' +
+        String(error),
+    );
+  }
 }
 
 test('core layouts stay inside the viewport at supported widths', async ({
