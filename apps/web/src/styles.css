@@ -14559,3 +14559,12 @@ fieldset {
     white-space: nowrap;
   }
 }
+
+/* The catalog heading has two actions now; let them wrap on tablets. */
+.catalog-page-heading {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.catalog-page-heading > :last-child {
+  flex-wrap: wrap;
+}
