@@ -15,22 +15,27 @@ async function expectNoPageOverflow(page: Page) {
     // Name the elements that stick out so a CI failure is actionable.
     const offenders = await page.evaluate(() => {
       const vw = window.innerWidth;
-      const clipped = (e: Element) => {
-        for (let p = e.parentElement; p; p = p.parentElement) {
-          if (getComputedStyle(p).overflowX !== 'visible') return true;
-        }
-        return false;
-      };
-      return [...document.querySelectorAll('body *')]
-        .filter((e) => e.getBoundingClientRect().right > vw + 1)
-        .filter((e) => !clipped(e))
-        .slice(0, 8)
-        .map(
-          (e) =>
-            `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 60)} ` +
-            `right=${Math.round(e.getBoundingClientRect().right)} ` +
-            `"${(e.textContent ?? '').trim().slice(0, 40)}"`,
+      const describe = (e: Element) => {
+        const box = e.getBoundingClientRect();
+        const style = getComputedStyle(e);
+        return (
+          `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 60)} ` +
+          `left=${Math.round(box.left)} right=${Math.round(box.right)} ` +
+          `sw=${e.scrollWidth} pos=${style.position} ox=${style.overflowX} ` +
+          `"${(e.textContent ?? '').trim().slice(0, 30)}"`
         );
+      };
+      const wide = [...document.querySelectorAll('body *')].filter(
+        (e) => e.getBoundingClientRect().right > vw + 1,
+      );
+      // Outermost offenders only: their children are listed implicitly.
+      const outer = wide.filter(
+        (e) => !wide.some((o) => o !== e && o.contains(e)),
+      );
+      return [
+        `html sw=${document.documentElement.scrollWidth} body sw=${document.body.scrollWidth} vw=${vw}`,
+        ...outer.slice(0, 10).map(describe),
+      ];
     });
     throw new Error(
       `${page.url()} overflows at ${page.viewportSize()?.width}px:\n` +
