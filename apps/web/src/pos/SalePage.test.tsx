@@ -114,8 +114,8 @@ it('allows entering discount and reason on sale line and updates total', async (
   );
   fireEvent.change(reasonInput, { target: { value: 'Сезонная акция' } });
 
-  // Verify line discounted price, line sum, total tile and mobile paybar show 900 Som (1000 - 100)
-  expect(screen.getAllByText('900 сом').length).toBe(4);
+  // Verify line discounted price, line sum, total tile and mobile paybar show 900 Som (1000 - 100), plus the big «К оплате» amount of the payment dialog
+  expect(screen.getAllByText('900 сом').length).toBe(5);
 
   await waitFor(() => {
     const raw = localStorage.getItem('mystore:draft:cashier:' + shop + ':sale');
