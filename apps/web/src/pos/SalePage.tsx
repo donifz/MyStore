@@ -1043,6 +1043,7 @@ function SaleWorkspace({
           <button
             type="button"
             className="button primary pos-mobile-pay-btn"
+            aria-label={`Оплатить — ${totalText}`}
             disabled={locked || !doc.draft.lines.length || !safe}
             onClick={() => setPaymentSheetOpen(true)}
           >

@@ -36,7 +36,7 @@ for (const width of [821, 1024, 1440]) {
       await content.evaluate((element) => {
         element.scrollTop = 0;
       });
-      const headerTop = (await page.locator('.topbar').boundingBox())!.y;
+      const headerTop = (await page.locator('.sidebar').boundingBox())!.y;
       await sidebar.hover();
       await page.mouse.wheel(0, 2000);
       await expect
@@ -54,7 +54,7 @@ for (const width of [821, 1024, 1440]) {
         .poll(() => content.evaluate((e) => e.scrollTop))
         .toBeGreaterThan(0);
       expect(await sidebar.evaluate((e) => e.scrollTop)).toBe(menuScroll);
-      expect((await page.locator('.topbar').boundingBox())!.y).toBe(headerTop);
+      expect((await page.locator('.sidebar').boundingBox())!.y).toBe(headerTop);
       expect(await page.evaluate(() => scrollY)).toBe(0);
       // Scrolling beyond either region's boundary must not move the document.
       await page.mouse.wheel(0, 10000);

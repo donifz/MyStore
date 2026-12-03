@@ -976,7 +976,7 @@ export default function CatalogPage() {
                               : undefined
                           }
                         >
-                          {available <= 0 ? 'Нет' : `${available} шт`}
+                          {available <= 0 ? 'Нет' : `${available} шт.`}
                         </span>
                       </td>
                       <td className={`catalog-web ${shop.tone}`}>

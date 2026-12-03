@@ -74,7 +74,7 @@ for (const width of [320, 360, 390, 768, 1440]) {
       await help.getByText('Установить MyStore', { exact: true }).click();
       await expect(help.getByText(/iPhone или iPad/)).toBeVisible();
       const header = await page
-        .locator('.sidebar .admin-kit-brand')
+        .locator('.sidebar :is(.admin-kit-brand, .workspace-shop-brand)')
         .boundingBox();
       expect(header!.width).toBeGreaterThan(100);
       const helpBox = await help.boundingBox();

@@ -438,8 +438,11 @@ export default function WorkspaceShell({
           <AdminBrand to={workspaceStart(user)} subtitle="Рабочий кабинет" />
         )}
         <div
-          className="workspace-context"
-          hidden={mockupShell && choices.length <= 1}
+          className={
+            mockupShell && choices.length <= 1
+              ? 'workspace-context visually-hidden'
+              : 'workspace-context'
+          }
         >
           <label htmlFor="workspace-context-select">Рабочий контекст</label>
           <select

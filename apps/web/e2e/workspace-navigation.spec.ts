@@ -192,7 +192,10 @@ test('mixed-role shops switch safely on phone, tablet and desktop without reques
         .getByRole('navigation', { name: 'Разделы кабинета' })
         .getByText('Ещё', { exact: true })
         .click();
-      await page.getByRole('link', { name: 'Категории', exact: true }).click();
+      await page
+        .getByRole('navigation', { name: 'Разделы кабинета' })
+        .getByRole('link', { name: 'Категории', exact: true })
+        .click();
       await expect(
         page.getByRole('heading', { name: 'Категории магазина', exact: true }),
       ).toBeVisible();

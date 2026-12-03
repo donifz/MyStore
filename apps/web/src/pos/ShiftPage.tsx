@@ -635,6 +635,7 @@ function ShiftWorkspace({
               <div className="shift-count-input">
                 <input
                   id="actual-cash-input"
+                  aria-label="Фактические наличные, сом"
                   inputMode="decimal"
                   placeholder={(shift.expectedCashMinor / 100).toFixed(2)}
                   value={

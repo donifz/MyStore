@@ -12314,9 +12314,6 @@ fieldset {
     height: 18px;
     flex: none;
   }
-  .mockup-shell .workspace-install {
-    display: none;
-  }
   .mockup-shell .workspace-shift-card {
     margin-top: auto;
     border: 1px solid var(--admin-border);
@@ -12461,7 +12458,6 @@ fieldset {
     justify-content: flex-end;
     min-height: 0;
   }
-  .mockup-shell .pos-page .pos-title,
   .mockup-shell .pos-page .pos-new-receipt-btn,
   .mockup-shell .pos-page .pos-shift-pill.ok {
     display: none;
@@ -12527,7 +12523,7 @@ fieldset {
   .mockup-shell .pos-scanner-chip.on .pos-scanner-chip-dot {
     background: #16a06f;
   }
-  .mockup-shell .pos-page .pos-tool-scanner {
+  .mockup-shell .pos-page .pos-tool-scanner > span:not(.pos-focus-dot) {
     display: none;
   }
   .mockup-shell .pos-page .pos-tool {
@@ -14248,10 +14244,17 @@ fieldset {
     font-weight: 600;
     box-shadow: 0 1px 3px rgb(20 24 27 / 10%);
   }
+  .mockup-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-method {
+    position: relative;
+  }
   .mockup-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-method input {
     position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
     opacity: 0;
-    pointer-events: none;
+    cursor: pointer;
   }
   .mockup-shell .pos-sheet-root:not(.pos-sheet-embedded) .pos-received {
     display: flex;
@@ -14543,4 +14546,16 @@ fieldset {
   display: inline;
   margin: 0;
   font-size: 16px;
+}
+
+/* The POS heading stays for screen readers; the mockup shows no title. */
+@media (min-width: 821px) {
+  .mockup-shell .pos-page .pos-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
