@@ -13562,3 +13562,226 @@ fieldset {
     padding: 28px 32px;
   }
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── «Товары» as in the mockup ────────────────────────────────────────── */
+.catalog-status-tabs {
+  display: inline-flex;
+  gap: 0;
+  background: #edece7;
+  padding: 4px;
+  border-radius: 12px;
+}
+.catalog-status-tabs button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #3b464d;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  min-height: 0;
+}
+.catalog-status-tabs button.active {
+  background: #fff;
+  color: #14181b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+.catalog-category-select {
+  height: 46px;
+  width: auto;
+  border-radius: 14px;
+  border: 1px solid #e8e6e1;
+  background-color: #fff;
+  padding: 0 34px 0 14px;
+  font-weight: 500;
+}
+.catalog-categories-btn {
+  height: 44px;
+  border-radius: 12px;
+}
+.catalog-bulk-bar__names {
+  display: none;
+}
+@media (min-width: 821px) {
+  .admin-kit-shell .catalog-panel {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .admin-kit-shell .catalog-toolbar {
+    align-items: center;
+  }
+  .catalog-desktop-total,
+  .catalog-desktop-refresh {
+    display: none !important;
+  }
+  .catalog-bulk-bar.catalog-bulk-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #14181b;
+    color: #fff;
+    border: 0;
+    border-radius: 14px;
+    padding: 8px 8px 8px 16px;
+    font-size: 13.5px;
+  }
+  .catalog-bulk-bar__names {
+    display: inline;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .catalog-bulk-bar .catalog-bulk-bar__actions {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+  }
+  .catalog-bulk-bar .catalog-bulk-bar__actions button {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 0;
+    background: rgb(255 255 255 / 12%);
+    color: #fff;
+    font-weight: 600;
+  }
+  .admin-kit-shell .catalog-table.table-wrap {
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 20px;
+    box-shadow: none;
+  }
+  .catalog-table table {
+    font-size: 13.5px;
+  }
+  .admin-kit-shell .catalog-table th {
+    background: transparent;
+    color: #5f6b72;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    padding: 12px 8px;
+  }
+  .admin-kit-shell .catalog-table td {
+    padding: 10px 8px;
+    border-top: 1px solid #f0eee9;
+    border-bottom: 0;
+  }
+  .catalog-table :is(th, td):first-child {
+    padding-left: 20px;
+  }
+  .catalog-table :is(th, td):last-child {
+    padding-right: 20px;
+  }
+  .catalog-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .catalog-table .catalog-price {
+    font-weight: 700;
+  }
+  .catalog-table .catalog-muted {
+    color: #5f6b72;
+  }
+  .catalog-table .catalog-margin,
+  .catalog-table .catalog-cat {
+    color: #3b464d;
+  }
+  .catalog-table .catalog-row--selected {
+    background: #f3f9f6;
+  }
+  .catalog-table .catalog-product-title strong {
+    font-weight: 600;
+  }
+  .catalog-table .catalog-product-title a {
+    color: #14181b;
+    text-decoration: none;
+  }
+  .catalog-table .status-pill {
+    margin-left: 6px;
+  }
+  .catalog-stock-chip {
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: #f3f2ee;
+    color: #14181b;
+  }
+  .catalog-stock-chip.low {
+    background: #fff1db;
+    color: #8a4b00;
+  }
+  .catalog-stock-chip.out {
+    background: #fdecea;
+    color: #9f1f15;
+  }
+  .catalog-web {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .catalog-web.live {
+    color: #0a5540;
+  }
+  .catalog-web.pending {
+    color: #8a4b00;
+  }
+  .catalog-web.off {
+    color: #5f6b72;
+  }
+  .catalog-table .catalog-barcode-btn {
+    font-size: 12px;
+    color: #5f6b72;
+    background: transparent;
+    border: 1px solid #e8e6e1;
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+}
+@media (min-width: 821px) {
+  /* Stock and category live in the tabs and the select above. */
+  .catalog-filters-fields > label:nth-child(-n + 2),
+  .catalog-search-wrap > .search-label,
+  .catalog-page-heading .catalog-count-pill {
+    display: none;
+  }
+  .catalog-filters-drawer .catalog-filters-fields {
+    display: flex;
+    gap: 10px;
+  }
+  .catalog-filters-drawer .catalog-filters-fields label {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #5f6b72;
+    font-weight: 500;
+  }
+  .catalog-filters-drawer .catalog-filters-fields select {
+    height: 38px;
+    border-radius: 10px;
+    width: auto;
+  }
+}
+@media (min-width: 821px) {
+  .catalog-table th.catalog-select-col,
+  .catalog-table td.catalog-select-col {
+    width: 44px;
+  }
+}

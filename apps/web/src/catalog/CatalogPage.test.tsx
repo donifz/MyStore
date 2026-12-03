@@ -68,7 +68,7 @@ it('cashier sees stock but cannot create or read procurement cost', async () => 
   await screen.findByText('Рюкзак');
   expect(screen.queryByRole('link', { name: 'Добавить товар' })).toBeNull();
   expect(screen.queryByText('Закупочная стоимость')).toBeNull();
-  expect(screen.queryByRole('columnheader', { name: 'Закупочная' })).toBeNull();
+  expect(screen.queryByRole('columnheader', { name: 'Закупка' })).toBeNull();
 });
 it('foreign shop URL never loads foreign catalog', async () => {
   const calls = server();
@@ -175,8 +175,10 @@ it('displays the product creation date returned by the catalog API', async () =>
     </MemoryRouter>,
   );
   await screen.findByText('Рюкзак');
-  expect(screen.getByRole('columnheader', { name: 'Добавлен' })).toBeTruthy();
-  expect(screen.getByText(/05\.11\.2026/)).toBeTruthy();
+  // Mockup columns; the creation date stays on hover of the product cell.
+  for (const name of ['Категория', 'Наценка', 'Остаток', 'Витрина'])
+    expect(screen.getByRole('columnheader', { name })).toBeTruthy();
+  expect(screen.getByTitle(/Добавлен 05\.11\.2026/)).toBeTruthy();
 });
 
 it('shows purchase price for non-cashiers and product photo with default fallback', async () => {
@@ -211,9 +213,10 @@ it('shows purchase price for non-cashiers and product photo with default fallbac
     </MemoryRouter>,
   );
   await screen.findByText('Рюкзак');
-  expect(screen.getByRole('columnheader', { name: 'Закупочная' })).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: 'Закупка' })).toBeTruthy();
   expect(screen.getByText('100 сом')).toBeTruthy();
-  expect(screen.getByText('—')).toBeTruthy();
+  // Пенал has no purchase cost: dash in Закупка (and in Наценка, Категория).
+  expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
 
   const img = screen.getByRole('img', { name: 'Рюкзак' }) as HTMLImageElement;
   expect(img.getAttribute('src')).toBe(

@@ -380,10 +380,18 @@ export default function CatalogPage() {
             <h1>Товары</h1>
             <span className="catalog-count-pill">{data?.total ?? 0}</span>
           </div>
-          <p className="muted">Цены и доступные остатки</p>
+          <p className="muted">
+            {data?.total ?? 0} товаров · цены и доступные остатки
+          </p>
         </div>
         {role !== 'cashier' && (
           <div className="order-actions">
+            <Link
+              className="button secondary catalog-categories-btn"
+              to="../categories"
+            >
+              Категории
+            </Link>
             <Link className="primary button catalog-add-btn" to="new">
               Добавить товар
             </Link>
@@ -512,33 +520,60 @@ export default function CatalogPage() {
               className="filter-group catalog-status-tabs"
               role="tablist"
               aria-label="Статус товаров"
-              style={{ display: 'inline-flex', gap: '0.5rem' }}
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!archived}
-                className={`button ${!archived ? 'primary' : 'secondary'}`}
-                onClick={() => {
-                  setArchived(false);
-                  setPage(1);
-                }}
-              >
-                Активные
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={archived}
-                className={`button ${archived ? 'primary' : 'secondary'}`}
-                onClick={() => {
-                  setArchived(true);
-                  setPage(1);
-                }}
-              >
-                В архиве
-              </button>
+              {(
+                [
+                  ['all', 'Все'],
+                  ['low', 'Мало'],
+                  ['out', 'Нет в наличии'],
+                  ['archived', 'Архив'],
+                ] as const
+              ).map(([key, label]) => {
+                const selected =
+                  key === 'archived'
+                    ? archived
+                    : !archived &&
+                      (key === 'all'
+                        ? stockFilter === 'all' || stockFilter === 'in_stock'
+                        : stockFilter === key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    className={selected ? 'active' : undefined}
+                    onClick={() => {
+                      setArchived(key === 'archived');
+                      setStockFilter(
+                        key === 'low' || key === 'out' ? key : 'all',
+                      );
+                      if ((key === 'low' || key === 'out') && sort === 'newest')
+                        setSort('stock-asc');
+                      setPage(1);
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
+            <select
+              className="catalog-category-select"
+              aria-label="Категория товаров"
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Все категории</option>
+              {categories.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name} ({c.count})
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               className={`catalog-filters-trigger${activeFilterCount > 0 ? ' has-active' : ''}`}
@@ -739,6 +774,13 @@ export default function CatalogPage() {
             <span className="catalog-bulk-bar__count">
               Выбрано: <strong>{selectedList.length}</strong>
             </span>
+            <span className="catalog-bulk-bar__names">
+              {selectedList
+                .slice(0, 3)
+                .map((v) => v.name)
+                .join(', ')}
+              {selectedList.length > 3 ? '…' : ''}
+            </span>
             <div className="catalog-bulk-bar__actions">
               <button
                 type="button"
@@ -818,7 +860,7 @@ export default function CatalogPage() {
             ))}
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap catalog-table">
             <table>
               <thead>
                 <tr>
@@ -833,105 +875,133 @@ export default function CatalogPage() {
                     />
                   </th>
                   <th>Товар</th>
-                  <th>Добавлен</th>
-                  {role !== 'cashier' && <th>Закупочная</th>}
-                  <th>Цена</th>
-                  <th>Доступно</th>
-                  <th>Резерв</th>
-                  <th className="no-print">Этикетка</th>
+                  <th>Категория</th>
+                  <th className="num">Цена</th>
+                  {role !== 'cashier' && <th className="num">Закупка</th>}
+                  {role !== 'cashier' && <th className="num">Наценка</th>}
+                  <th className="num">Остаток</th>
+                  <th>Витрина</th>
+                  <th className="no-print">
+                    <span className="visually-hidden">Этикетка</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {data?.items.map((v) => (
-                  <tr
-                    key={v.id}
-                    className={
-                      selectedProducts[v.id] ? 'catalog-row--selected' : ''
-                    }
-                  >
-                    <td className="catalog-select-col no-print">
-                      <input
-                        type="checkbox"
-                        className="catalog-select-checkbox"
-                        aria-label={`Выбрать ${v.name}`}
-                        checked={Boolean(selectedProducts[v.id])}
-                        onChange={() => toggleProductSelection(v)}
-                      />
-                    </td>
-                    <td>
-                      <div className="catalog-product-cell">
-                        <ProductThumb photoUrl={v.photoUrl} name={v.name} />
-                        <div className="catalog-product-info">
-                          <div className="catalog-product-title">
-                            {role !== 'cashier' ? (
-                              <Link to={v.id + '/edit'}>
-                                <strong>{v.name}</strong>
-                              </Link>
-                            ) : (
-                              <strong>{v.name}</strong>
-                            )}
-                            {(v.size || v.color) && (
-                              <span className="muted">
-                                {' '}
-                                ({[v.size, v.color].filter(Boolean).join(', ')})
-                              </span>
-                            )}
-                            {v.archived && (
-                              <span
-                                className="status-pill status-archived"
-                                style={{ marginLeft: '0.5rem' }}
-                              >
-                                В архиве
-                              </span>
-                            )}
-                          </div>
-                          <small className="code">{v.barcode}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{v.createdAt ? formatDate(v.createdAt) : '—'}</td>
-                    {role !== 'cashier' && (
-                      <td>
-                        {v.lastPurchaseMinor !== undefined
-                          ? formatSom(v.lastPurchaseMinor)
-                          : '—'}
+                {data?.items.map((v) => {
+                  const available = v.available ?? 0;
+                  const margin =
+                    v.lastPurchaseMinor && v.lastPurchaseMinor > 0
+                      ? Math.round(
+                          ((v.salePriceMinor - v.lastPurchaseMinor) /
+                            v.lastPurchaseMinor) *
+                            100,
+                        )
+                      : null;
+                  const shop = publicationLabel(v);
+                  return (
+                    <tr
+                      key={v.id}
+                      className={
+                        selectedProducts[v.id] ? 'catalog-row--selected' : ''
+                      }
+                    >
+                      <td className="catalog-select-col no-print">
+                        <input
+                          type="checkbox"
+                          className="catalog-select-checkbox"
+                          aria-label={`Выбрать ${v.name}`}
+                          checked={Boolean(selectedProducts[v.id])}
+                          onChange={() => toggleProductSelection(v)}
+                        />
                       </td>
-                    )}
-                    <td>{formatSom(v.salePriceMinor)}</td>
-                    <td>
-                      <span
-                        className={
-                          'stock ' +
-                          (v.available !== undefined && v.available > 0
-                            ? v.available <= 5
-                              ? 'low'
-                              : ''
-                            : 'empty')
-                        }
-                      >
-                        {v.available ?? 0} шт.
-                      </span>
-                    </td>
-                    <td>{v.reserved} шт.</td>
-                    <td className="no-print">
-                      <button
-                        type="button"
-                        className="catalog-barcode-btn"
-                        onClick={() => setBarcodeProduct(v)}
-                      >
-                        <span>Штрихкод</span>
-                        {(v.labelPrintCount ?? 0) > 0 && (
-                          <span
-                            className="catalog-barcode-count-badge"
-                            title={`Напечатано этикеток: ${v.labelPrintCount}`}
-                          >
-                            {v.labelPrintCount}
-                          </span>
-                        )}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      <td>
+                        <div
+                          className="catalog-product-cell"
+                          title={
+                            v.createdAt
+                              ? `Добавлен ${formatDate(v.createdAt)}`
+                              : undefined
+                          }
+                        >
+                          <ProductThumb photoUrl={v.photoUrl} name={v.name} />
+                          <div className="catalog-product-info">
+                            <div className="catalog-product-title">
+                              {role !== 'cashier' ? (
+                                <Link to={v.id + '/edit'}>
+                                  <strong>{v.name}</strong>
+                                </Link>
+                              ) : (
+                                <strong>{v.name}</strong>
+                              )}
+                              {(v.size || v.color) && (
+                                <span className="muted">
+                                  {' '}
+                                  (
+                                  {[v.size, v.color].filter(Boolean).join(', ')}
+                                  )
+                                </span>
+                              )}
+                              {v.archived && (
+                                <span className="status-pill status-archived">
+                                  В архиве
+                                </span>
+                              )}
+                            </div>
+                            <small className="code">{v.barcode}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="catalog-cat">{v.category || '—'}</td>
+                      <td className="num catalog-price">
+                        {formatSom(v.salePriceMinor)}
+                      </td>
+                      {role !== 'cashier' && (
+                        <td className="num catalog-muted">
+                          {v.lastPurchaseMinor !== undefined
+                            ? formatSom(v.lastPurchaseMinor)
+                            : '—'}
+                        </td>
+                      )}
+                      {role !== 'cashier' && (
+                        <td className="num catalog-margin">
+                          {margin === null ? '—' : `${margin}%`}
+                        </td>
+                      )}
+                      <td className="num">
+                        <span
+                          className={`catalog-stock-chip${available <= 0 ? ' out' : available <= 5 ? ' low' : ''}`}
+                          title={
+                            v.reserved
+                              ? `В резерве: ${v.reserved} шт.`
+                              : undefined
+                          }
+                        >
+                          {available <= 0 ? 'Нет' : `${available} шт`}
+                        </span>
+                      </td>
+                      <td className={`catalog-web ${shop.tone}`}>
+                        {shop.label}
+                      </td>
+                      <td className="no-print">
+                        <button
+                          type="button"
+                          className="catalog-barcode-btn"
+                          onClick={() => setBarcodeProduct(v)}
+                        >
+                          <span>Штрихкод</span>
+                          {(v.labelPrintCount ?? 0) > 0 && (
+                            <span
+                              className="catalog-barcode-count-badge"
+                              title={`Напечатано этикеток: ${v.labelPrintCount}`}
+                            >
+                              {v.labelPrintCount}
+                            </span>
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1290,4 +1360,12 @@ export default function CatalogPage() {
       )}
     </>
   );
+}
+
+function publicationLabel(v: Variant) {
+  if (v.publicationStatus === 'pending')
+    return { label: 'Ожидает проверки', tone: 'pending' };
+  if (v.published && v.publicationStatus !== 'unpublished')
+    return { label: 'На витрине', tone: 'live' };
+  return { label: 'Не опубликован', tone: 'off' };
 }
