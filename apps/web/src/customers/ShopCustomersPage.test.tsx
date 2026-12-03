@@ -184,7 +184,7 @@ it('renders unified Customers and Debts hub with KPIs and customer rows', async 
 
   // Metrics
   expect(screen.getByText('Общий долг магазину')).toBeTruthy();
-  expect(screen.getByText('1 500,00 сом')).toBeTruthy();
+  expect(screen.getByText('1 500 сом')).toBeTruthy();
   expect(screen.getByText('Должники')).toBeTruthy();
 
   // Table items
@@ -223,7 +223,7 @@ it('opens debt repayment drawer and accepts repayment with shift and idempotency
 
   // Expect success notice
   expect(
-    await screen.findByText(/Платёж принят! Остаток по продаже: 1 000,00 сом/),
+    await screen.findByText(/Платёж принят! Остаток по продаже: 1 000 сом/),
   ).toBeTruthy();
 });
 

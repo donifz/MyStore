@@ -38,7 +38,7 @@ function props(
     setMethod: vi.fn(),
     received: '',
     setReceived: vi.fn(),
-    totalText: '1 200,00 сом',
+    totalText: '1 200 сом',
     totalMinor: 120000,
     changeMinor: null,
     receivedMinor: null,
@@ -71,7 +71,7 @@ it('keeps payment, quick cash, change and submit in a permanent footer', () => {
   expect(scrollArea).toBeTruthy();
   expect(scrollArea?.contains(footer)).toBe(false);
   expect(footer?.textContent).toContain('Сдача');
-  expect(footer?.textContent).toContain('300,00 сом');
+  expect(footer?.textContent).toContain('300 сом');
   expect(footer?.textContent).toContain('Быстрые суммы');
   fireEvent.click(screen.getByRole('button', { name: '2 000' }));
   expect(setReceived).toHaveBeenCalledWith('2000');
@@ -130,7 +130,7 @@ it('opens credit modal and keeps checkout footer', () => {
   expect(screen.getByRole('dialog', { name: 'Продажа в долг' })).toBeTruthy();
   const footer = container.querySelector('.pos-sheet-footer');
   expect(footer?.textContent).toContain('В долг');
-  expect(footer?.textContent).toContain('700,00 сом');
+  expect(footer?.textContent).toContain('700 сом');
   expect(footer?.textContent).toContain('Оформить долг');
   expect(footer?.querySelector('input')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
@@ -173,7 +173,7 @@ it('shows money received and checkout discount beside each other without auto di
       {...props({
         checkoutOriginalMinor: 80000,
         totalMinor: 75000,
-        totalText: '750,00 сом',
+        totalText: '750 сом',
         checkoutDiscountMinor: 5000,
         checkoutDiscountText: '50',
         setCheckoutDiscountText: setDiscount,
@@ -195,9 +195,9 @@ it('shows money received and checkout discount beside each other without auto di
   expect(setMode).toHaveBeenCalledWith('percent');
   expect(
     container.querySelector('.pos-summary-discount')?.textContent,
-  ).toContain('50,00 сом');
+  ).toContain('50 сом');
   expect(container.querySelector('.pos-summary-due')?.textContent).toContain(
-    '750,00 сом',
+    '750 сом',
   );
 });
 

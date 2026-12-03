@@ -82,7 +82,7 @@ it('shows only granted contexts and routes into a mixed-role cashier shop correc
   expect(screen.queryByRole('link', { name: 'Сотрудники' })).toBeNull();
   expect(screen.getByText('Кассир')).toBeTruthy();
   expect(
-    screen.getByRole('link', { name: 'Касса', current: 'page' }),
+    screen.getByRole('link', { name: 'Продажа', current: 'page' }),
   ).toBeTruthy();
 });
 it('does not render protected content for a forbidden route and exposes a way out', async () => {
@@ -105,4 +105,24 @@ it('handles empty membership, long names as text, and logout errors', async () =
       .getByRole('combobox', { name: 'Рабочий контекст' })
       .hasAttribute('disabled'),
   ).toBe(true);
+});
+it('groups desktop shop sections as in the mockup and shows settings tabs', async () => {
+  open({ ...base, platformAdmin: false }, '/seller/own/terminal');
+  await screen.findByRole('link', { name: 'Настройки', current: 'page' });
+  for (const label of ['Касса', 'Товары', 'Магазин'])
+    expect(screen.getByText(label, { selector: 'p' })).toBeTruthy();
+  for (const label of ['Продажа', 'Долги', 'Этикетки', 'Клиенты'])
+    expect(screen.getByRole('link', { name: label })).toBeTruthy();
+  const tabs = screen.getByRole('navigation', { name: 'Разделы настроек' });
+  expect([...tabs.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
+    'Сотрудники',
+    'Терминал и ККМ',
+    'Витрина',
+    'Категории',
+    'Журнал операций',
+  ]);
+  expect(
+    screen.getByRole('link', { name: 'Терминал и ККМ', current: 'page' }),
+  ).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Содержимое' })).toBeTruthy();
 });

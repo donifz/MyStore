@@ -212,7 +212,7 @@ it('shows purchase price for non-cashiers and product photo with default fallbac
   );
   await screen.findByText('Рюкзак');
   expect(screen.getByRole('columnheader', { name: 'Закупочная' })).toBeTruthy();
-  expect(screen.getByText('100,00 сом')).toBeTruthy();
+  expect(screen.getByText('100 сом')).toBeTruthy();
   expect(screen.getByText('—')).toBeTruthy();
 
   const img = screen.getByRole('img', { name: 'Рюкзак' }) as HTMLImageElement;
@@ -476,7 +476,7 @@ it('renders compact mobile cards with price and stock and opens filter sheet on 
     expect(container.querySelector('.table-wrap')).toBeNull();
     const cards = container.querySelectorAll('.catalog-mobile-card');
     expect(cards).toHaveLength(2);
-    expect(cards[0].textContent).toContain('150,00 сом');
+    expect(cards[0].textContent).toContain('150 сом');
     expect(cards[0].textContent).toContain('12 шт.');
     expect(
       cards[1].querySelector('.catalog-mobile-stock.empty')?.textContent,

@@ -120,7 +120,7 @@ it('renders store dashboard with KPIs, low stock, recent sales and period select
   await screen.findByRole('heading', { name: 'Главная' });
   await screen.findByText('Автотрек с машинками');
   await screen.findByText(/Чек #000427/);
-  expect(screen.getAllByText('12 480,00 сом').length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText('12 480 сом').length).toBeGreaterThanOrEqual(1);
   expect(screen.getByRole('link', { name: /Открыть кассу/ })).toBeTruthy();
   expect(screen.getByRole('link', { name: /Новая приёмка/ })).toBeTruthy();
   expect(screen.getByRole('link', { name: /Создать товар/ })).toBeTruthy();

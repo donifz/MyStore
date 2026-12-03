@@ -60,9 +60,9 @@ it('renders sale details and allows previewing and printing receipt', async () =
   );
 
   // Check main sale detail elements
-  await screen.findByText('Продажа');
+  await screen.findByRole('heading', { name: 'Продажа' });
   await screen.findByText('Керамическая чашка');
-  expect(screen.getAllByText('450,00 сом').length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText('450 сом').length).toBeGreaterThanOrEqual(1);
   expect(
     screen.getAllByText(/Акция выходного дня/).length,
   ).toBeGreaterThanOrEqual(1);

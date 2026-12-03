@@ -4,44 +4,16 @@ import { useSession } from '../auth/SessionProvider';
 import { errorText } from '../api/client';
 import { AdminBrand, AdminIdentity } from '../platform/AdminKit';
 import { InstallApp } from '../pwa/InstallApp';
+import { useCurrentShift } from '../pos/use-current-shift';
 import {
+  desktopShopMenu,
+  settingsTabs,
   shopStart,
   workspaceContext,
   workspaceMenu,
   workspaceStart,
 } from './workspace-navigation';
-
-// Desktop shows every shop section at once, grouped by job. Phones keep the
-// bottom bar with the most used sections plus the "Ещё" sheet.
-const desktopShopGroups: { label: string; items: string[] }[] = [
-  {
-    label: 'Касса',
-    items: ['Главная', 'Касса', 'Смена', 'Продажи и возвраты', 'Продажи'],
-  },
-  {
-    label: 'Товары',
-    items: [
-      'Товары',
-      'Приёмка',
-      'Инвентаризация',
-      'Категории',
-      'Печать этикеток',
-    ],
-  },
-  {
-    label: 'Магазин',
-    items: [
-      'Заказы',
-      'Клиенты и долги',
-      'Отчёты',
-      'Станция печати',
-      'Терминал и ККМ',
-      'Витрина',
-      'Сотрудники',
-      'Telegram-бот',
-    ],
-  },
-];
+import type { Shop } from '../api/types';
 
 function useWideScreen() {
   const query = '(min-width: 821px)';
@@ -303,6 +275,14 @@ function NavIcon({ label }: { label: string }) {
 
 // Icons for sections that the grouped desktop menu shows at all times.
 const extraNavIcons: Record<string, string> = {
+  Продажа: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  Долги:
+    'M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18M16 14h2',
+  Этикетки: 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',
+  Клиенты:
+    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a6 6 0 0 1 12 0M16 3.5a4 4 0 0 1 0 7M21 21a6 6 0 0 0-3-5.2',
+  Настройки:
+    'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1',
   Смена: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   'Продажи и возвраты': 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
   Продажи: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
@@ -322,6 +302,40 @@ const extraNavIcons: Record<string, string> = {
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9',
   'Telegram-бот': 'M21 4 3 11l6 2 2 6 3-4 5 4z',
 };
+
+function shiftTime(iso: string) {
+  return new Intl.DateTimeFormat('ru-RU', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Bishkek',
+  }).format(new Date(iso));
+}
+
+// Bottom card of the mockup sidebar: is the till open right now.
+function ShiftStatusCard({ shop }: { shop: Shop }) {
+  const { current, loading } = useCurrentShift(shop.id);
+  if (loading) return null;
+  const open = !!current && 'status' in current && current.status === 'open';
+  const busy = !!current && 'occupied' in current;
+  return (
+    <Link
+      to={`/seller/${shop.id}/shift`}
+      className={`workspace-shift-card${open ? ' is-open' : ''}`}
+    >
+      <span className="workspace-shift-dot" aria-hidden="true" />
+      <span className="workspace-shift-text">
+        <b>
+          {open ? 'Смена открыта' : busy ? 'Касса занята' : 'Смена закрыта'}
+        </b>
+        {open && current && 'openedAt' in current
+          ? `с ${shiftTime(current.openedAt)}`
+          : busy
+            ? 'Смену ведёт другой сотрудник'
+            : 'Откройте смену, чтобы продавать'}
+      </span>
+    </Link>
+  );
+}
 
 export default function WorkspaceShell({
   children,
@@ -391,27 +405,42 @@ export default function WorkspaceShell({
             ? 'Доступ пока не выдан'
             : 'Выбор магазина';
   const menu = workspaceMenu(context, location.pathname, location.search);
-  const shopItems = menu.flatMap((group) => group.items);
+  const mockupShell = wide && context.kind === 'shop';
   const groups =
-    wide && menu.some((group) => group.label === 'Ещё')
-      ? desktopShopGroups
-          .map((group) => ({
-            label: group.label,
-            items: group.items.flatMap((label) =>
-              shopItems.filter((item) => item.label === label),
-            ),
-          }))
-          .filter((group) => group.items.length)
+    mockupShell && context.kind === 'shop'
+      ? desktopShopMenu(context.shop, location.pathname)
       : menu;
+  const tabs =
+    context.kind === 'shop'
+      ? settingsTabs(context.shop, location.pathname)
+      : [];
   const hasMoreGroup = groups.some((group) => group.label === 'Ещё');
   const avatarText = user.email.trim().slice(0, 2).toUpperCase() || 'MS';
   return (
     <div
-      className={`app-shell admin-kit-shell workspace-shell workspace-${context.kind}`}
+      className={`app-shell admin-kit-shell workspace-shell workspace-${context.kind}${mockupShell ? ' mockup-shell' : ''}`}
     >
       <aside className="sidebar admin-kit-sidebar">
-        <AdminBrand to={workspaceStart(user)} subtitle="Рабочий кабинет" />
-        <div className="workspace-context">
+        {mockupShell && context.kind === 'shop' ? (
+          <Link
+            to={`/seller/${context.shop.id}`}
+            className="workspace-shop-brand"
+          >
+            <span className="workspace-shop-logo" aria-hidden="true">
+              {context.shop.name.trim().charAt(0).toUpperCase() || 'M'}
+            </span>
+            <span className="workspace-shop-name">
+              <b>{context.shop.name}</b>
+              <small>{role}</small>
+            </span>
+          </Link>
+        ) : (
+          <AdminBrand to={workspaceStart(user)} subtitle="Рабочий кабинет" />
+        )}
+        <div
+          className="workspace-context"
+          hidden={mockupShell && choices.length <= 1}
+        >
           <label htmlFor="workspace-context-select">Рабочий контекст</label>
           <select
             id="workspace-context-select"
@@ -435,7 +464,7 @@ export default function WorkspaceShell({
               </option>
             ))}
           </select>
-          <small>{role}</small>
+          {!mockupShell && <small>{role}</small>}
         </div>
         <nav aria-label="Разделы кабинета">
           {groups.map((group) => (
@@ -471,7 +500,9 @@ export default function WorkspaceShell({
                 </details>
               ) : (
                 <>
-                  <p className="workspace-nav-label">{group.label}</p>
+                  {group.label && (
+                    <p className="workspace-nav-label">{group.label}</p>
+                  )}
                   {group.items.map((item) => (
                     <Link
                       key={item.href}
@@ -489,6 +520,9 @@ export default function WorkspaceShell({
           ))}
         </nav>
         {!hasMoreGroup && <InstallApp className="workspace-install" />}
+        {mockupShell && context.kind === 'shop' && (
+          <ShiftStatusCard shop={context.shop} />
+        )}
         <div className="sidebar-bottom admin-kit-sidebar-bottom">
           <span className="workspace-mobile-avatar" aria-hidden="true">
             {avatarText}
@@ -517,7 +551,29 @@ export default function WorkspaceShell({
               Нет доступа к этому разделу. Выберите доступный контекст.
             </p>
           ) : (
-            children
+            <>
+              {tabs.length > 0 && (
+                <div className="workspace-settings">
+                  <h1 className="workspace-settings-title">Настройки</h1>
+                  <nav
+                    className="workspace-settings-tabs"
+                    aria-label="Разделы настроек"
+                  >
+                    {tabs.map((tab) => (
+                      <Link
+                        key={tab.href}
+                        to={tab.href}
+                        className={tab.active ? 'active' : undefined}
+                        aria-current={tab.active ? 'page' : undefined}
+                      >
+                        {tab.label}
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+              )}
+              {children}
+            </>
           )}
         </main>
       </div>

@@ -199,3 +199,93 @@ export function workspaceMenu(
     { label: 'Ещё', items: more },
   ];
 }
+
+// Desktop sidebar as drawn in the «MyStore — редизайн кассы» mockup: Главная,
+// then Касса / Товары / Магазин. Settings pages share one «Настройки» entry
+// and are switched with settingsTabs() inside the page.
+const settingsPattern =
+  /^(?:staff|terminal|storefront|categories|operations|platform-access)$/;
+export function desktopShopMenu(
+  shop: Shop,
+  pathname: string,
+): WorkspaceMenuGroup[] {
+  const base = `/seller/${shop.id}`;
+  const relative = pathname.slice(base.length + 1).replace(/\/$/, '');
+  const item = (label: string, route: string, pattern: RegExp) => ({
+    label,
+    href: route ? `${base}/${route}` : base,
+    active: pattern.test(relative),
+  });
+  const notCashier = shop.role !== 'cashier';
+  const groups: WorkspaceMenuGroup[] = [
+    { label: '', items: [item('Главная', '', /^$/)] },
+    {
+      label: 'Касса',
+      items: [
+        item('Продажа', 'pos', /^pos$/),
+        item('Смена', 'shift', /^shift$/),
+        item(
+          hasShopPermission(shop, 'return') ? 'Продажи и возвраты' : 'Продажи',
+          'sales',
+          /^sales(?:\/.*)?$/,
+        ),
+        item('Долги', 'debts', /^debts$/),
+      ],
+    },
+    {
+      label: 'Товары',
+      items: [
+        item(
+          'Товары',
+          'products',
+          /^products(?:\/(?:new|capture|[^/]+\/edit))?$/,
+        ),
+        ...(notCashier
+          ? [
+              item('Приёмка', 'receiving', /^receiving$/),
+              item('Инвентаризация', 'inventory', /^inventory$/),
+            ]
+          : []),
+        item('Этикетки', 'labels', /^labels$/),
+      ],
+    },
+    {
+      label: 'Магазин',
+      items: [
+        ...(hasShopPermission(shop, 'reports')
+          ? [item('Отчёты', 'reports', /^reports$/)]
+          : []),
+        item('Заказы', 'orders', /^orders(?:\/.*)?$/),
+        item('Клиенты', 'customers', /^customers$/),
+        item('Станция печати', 'print-station', /^print-station$/),
+        item(
+          'Настройки',
+          shop.role === 'owner' ? 'staff' : 'terminal',
+          settingsPattern,
+        ),
+      ],
+    },
+  ];
+  return groups;
+}
+
+export function settingsTabs(shop: Shop, pathname: string) {
+  const base = `/seller/${shop.id}`;
+  const relative = pathname.slice(base.length + 1).replace(/\/$/, '');
+  if (!settingsPattern.test(relative)) return [];
+  const owner = shop.role === 'owner';
+  const tabs = [
+    ...(owner ? [{ label: 'Сотрудники', route: 'staff' }] : []),
+    { label: 'Терминал и ККМ', route: 'terminal' },
+    ...(owner ? [{ label: 'Витрина', route: 'storefront' }] : []),
+    ...(shop.role !== 'cashier'
+      ? [{ label: 'Категории', route: 'categories' }]
+      : []),
+    { label: 'Журнал операций', route: 'operations' },
+  ];
+  return tabs.map((tab) => ({
+    label: tab.label,
+    href: `${base}/${tab.route}`,
+    active: relative === tab.route,
+  }));
+}

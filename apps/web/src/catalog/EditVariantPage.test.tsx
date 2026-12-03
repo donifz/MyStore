@@ -137,9 +137,9 @@ it('renders hero KPI summary, cost margin calculation, and switches product deta
   expect(screen.getByRole('heading', { name: 'Снежколеп' })).toBeTruthy();
   expect(screen.getByText('Активен')).toBeTruthy();
   expect(screen.getByText('Одобрен на витрине')).toBeTruthy();
-  expect(screen.getAllByText('65,00 сом').length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText('65 сом').length).toBeGreaterThanOrEqual(1);
   expect(screen.getByText('+53,8%')).toBeTruthy();
-  expect(screen.getByText(/\+35,00 сом/)).toBeTruthy();
+  expect(screen.getByText(/\+35 сом/)).toBeTruthy();
   expect(screen.getByText('4 шт.')).toBeTruthy();
 
   await u.click(screen.getByRole('tab', { name: 'Фотографии (1)' }));
@@ -205,10 +205,10 @@ it('updates profit preview live when price changes and saves edits', async () =>
   const priceInput = await screen.findByLabelText('Цена продажи, сом');
   await u.clear(priceInput);
   await u.type(priceInput, '130');
-  expect(screen.getByText(/\+65,00 сом/)).toBeTruthy();
+  expect(screen.getByText(/\+65 сом/)).toBeTruthy();
 
   await u.click(screen.getByRole('button', { name: 'Сохранить изменения' }));
-  await screen.findByText('Товар обновлён. Цена: 130,00 сом');
+  await screen.findByText('Товар обновлён. Цена: 130 сом');
 });
 
 it('blocks cashier from editing product details', async () => {

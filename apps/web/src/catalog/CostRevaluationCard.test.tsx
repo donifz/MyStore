@@ -46,7 +46,7 @@ it('submits cost revaluation and updates unit cost and stock value', async () =>
   await u.type(priceInput, '150');
   await u.type(screen.getByLabelText('Причина переоценки'), 'Ошибка приёмки');
 
-  expect(screen.getByText(/600,00 сом/)).toBeTruthy();
+  expect(screen.getByText(/600 сом/)).toBeTruthy();
 
   await u.click(screen.getByRole('button', { name: 'Переоценить остаток' }));
 
