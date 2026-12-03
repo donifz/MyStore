@@ -168,7 +168,9 @@ test('seller flow: receive, shift, lost response retry, return and close', async
   await page.goto(root + '/shift');
   await page.getByLabel('Фактические наличные, сом').fill('250');
   await page.getByRole('button', { name: 'Закрыть смену' }).click();
-  await expect(page.getByText('Смена закрыта', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Смена закрыта', exact: true }),
+  ).toBeVisible();
   await expect(page.getByText('Расхождение: 0 сом')).toBeVisible();
   await page.goto(root + '/pos');
   await scan(page, 1);
