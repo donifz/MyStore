@@ -71,6 +71,10 @@ test('seller flow: receive, shift, lost response retry, return and close', async
   ).toHaveCount(0);
   await page.unroute('**/api/shops/*/pos/shifts');
   await page.goto(root + '/pos');
+  // The till keeps its quick «Завершить смену» action on desktop too.
+  await expect(
+    page.getByRole('button', { name: 'Завершить смену', exact: true }),
+  ).toBeVisible();
   await scan(page, 2);
   await expect(page.getByLabel('Количество Рюкзак City')).toHaveValue('2');
   await page.setViewportSize({ width: 1440, height: 1000 });
