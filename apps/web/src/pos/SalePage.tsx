@@ -785,7 +785,14 @@ function SaleWorkspace({
                   <ProductPhoto product={product} qty={qty} />
                   <span className="pos-product-info">
                     <strong>{product.name}</strong>
-                    <small>Арт. {product.sku || product.barcode}</small>
+                    {product.barcode && (
+                      <small className="pos-product-barcode">
+                        ШК {product.barcode}
+                      </small>
+                    )}
+                    {product.sku && product.sku !== product.barcode && (
+                      <small>Арт. {product.sku}</small>
+                    )}
                     <small
                       className={
                         out
