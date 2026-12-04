@@ -12449,21 +12449,14 @@ fieldset {
     column-gap: 0;
     row-gap: 0;
   }
-  /* No page title: the sidebar already says where we are. Only a closed
-     shift keeps its «Открыть смену» action above the catalogue. */
+  /* No page title: the sidebar already says where we are. The shift
+     action («Завершить смену» / «Открыть смену») and «Новый чек» stay. */
   .mockup-shell .pos-page > .pos-header {
     grid-column: 1;
     grid-row: 1;
     padding: 24px 28px 0;
     justify-content: flex-end;
     min-height: 0;
-  }
-  .mockup-shell .pos-page .pos-new-receipt-btn,
-  .mockup-shell .pos-page .pos-shift-pill.ok {
-    display: none;
-  }
-  .mockup-shell .pos-page > .pos-header:not(:has(.pos-shift-pill.warning)) {
-    padding: 0;
   }
   .mockup-shell .pos-page .pos-layout > .pos-catalog {
     grid-column: 1;
@@ -12610,8 +12603,20 @@ fieldset {
     line-height: 1.3;
     min-height: 35px;
   }
-  .mockup-shell .pos-page .pos-product-info small:not(.pos-card-cost) {
+  /* Stock is shown in the card foot; the article/barcode line stays. */
+  .mockup-shell .pos-page .pos-product-info small.pos-stock {
     display: none;
+  }
+  .mockup-shell
+    .pos-page
+    .pos-product-info
+    small:not(.pos-stock, .pos-card-cost) {
+    font-size: 11.5px;
+    color: #5f6b72;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .mockup-shell .pos-page .pos-product-foot {
     display: flex;
