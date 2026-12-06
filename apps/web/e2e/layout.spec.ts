@@ -25,8 +25,12 @@ async function expectNoPageOverflow(page: Page) {
           `"${(e.textContent ?? '').trim().slice(0, 30)}"`
         );
       };
+      // Content of a closed <details> is laid out but never scrollable,
+      // so it would only hide the element that really widens the page.
       const wide = [...document.querySelectorAll('body *')].filter(
-        (e) => e.getBoundingClientRect().right > vw + 1,
+        (e) =>
+          e.getBoundingClientRect().right > vw + 1 &&
+          !e.closest('details:not([open])'),
       );
       // Outermost offenders only: their children are listed implicitly.
       const outer = wide.filter(
