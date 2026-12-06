@@ -12925,8 +12925,24 @@ fieldset {
     padding: 0;
     height: 30px;
   }
+  /* Purchase price sits on its own row under the product name. */
+  .mockup-shell .pos-page .pos-cart-line:has(.pos-purchase-badge) {
+    grid-template-areas:
+      'name name name sum'
+      'cost cost cost cost'
+      'step unit act remove'
+      'disc disc disc disc';
+  }
+  .mockup-shell .pos-page .pos-cart-line-actions:has(.pos-purchase-badge) {
+    display: contents;
+  }
+  .mockup-shell .pos-page .pos-cart-line-actions .pos-link-button {
+    grid-area: act;
+    justify-self: end;
+  }
   .mockup-shell .pos-page .pos-cart-line .pos-purchase-badge {
-    display: none;
+    grid-area: cost;
+    justify-self: start;
   }
 }
 
