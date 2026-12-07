@@ -1,5 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// Header controls stream in behind Suspense; wait until the streamed copy
+// has replaced the fallback before interacting with them.
+const headerReady = async (page: Page) => {
+  await expect(page.locator('.sf-city-picker')).toHaveCount(1);
+  await expect(page.locator('.sf-search')).toHaveCount(1);
+};
+
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
@@ -124,6 +131,7 @@ test('search suggestions work with the keyboard and hide on API errors', async (
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await headerReady(page);
   const input = page.getByRole('combobox', { name: 'Поиск товаров' });
   await input.fill('П');
   await expect(page.getByRole('listbox')).toBeHidden();
@@ -151,6 +159,7 @@ test('search suggestions work with the keyboard and hide on API errors', async (
   await expect(page).toHaveURL(/category=/);
 
   await page.goto('/');
+  await headerReady(page);
   await input.fill('outage');
   await page.waitForTimeout(600);
   await expect(page.getByRole('listbox')).toBeHidden();
@@ -218,6 +227,7 @@ test('header city switch and orders are reachable by keyboard', async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await headerReady(page);
   const city = page.locator('header .sf-city-picker summary');
   await city.focus();
   await page.keyboard.press('Enter');
@@ -227,6 +237,7 @@ test('header city switch and orders are reachable by keyboard', async ({
   await expect(menu).toBeHidden();
   await expect(city).toBeFocused();
   await page.goto('/?city=%D0%9E%D1%88');
+  await headerReady(page);
   await expect(city).toContainText('Ош');
   await expect(
     page.locator('header').getByRole('link', { name: 'Заказы' }),
