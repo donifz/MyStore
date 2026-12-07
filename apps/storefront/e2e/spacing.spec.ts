@@ -8,11 +8,11 @@ for (const width of [320, 390, 768, 1440]) {
     const cards = page.locator('.sf-product-card');
     await expect(cards).toHaveCount(4);
     await expect(page.locator('.sf-hero-benefits')).toHaveCount(0);
-    await expect(page.locator('.sf-home-hero')).toBeVisible();
-    const stripPadding = await page
-      .locator('.sf-stores-strip')
-      .evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-    expect(stripPadding).toBeGreaterThanOrEqual(16);
+    await expect(page.locator('.sf-hero-slide--active')).toBeVisible();
+    const storeGap = await page
+      .locator('.sf-store-minis')
+      .evaluate((el) => parseFloat(getComputedStyle(el).rowGap));
+    expect(storeGap).toBeGreaterThanOrEqual(16);
     const gaps = await page.locator('.sf-product-grid').evaluate((el) => {
       const s = getComputedStyle(el);
       return { column: parseFloat(s.columnGap), row: parseFloat(s.rowGap) };
@@ -45,21 +45,16 @@ for (const width of [320, 390, 768, 1440]) {
       .nth(0)
       .getByRole('button', { name: 'В корзину', exact: true })
       .click();
-    await expect(
-      cards.nth(0).locator('.sf-icon-cart-btn--in-cart'),
-    ).toBeVisible();
-    await expect(cards.nth(0).locator('.sf-card-stepper')).toHaveCount(0);
-    const iconCenterDelta = await cards
-      .nth(0)
-      .locator('.sf-icon-cart-btn--in-cart')
-      .evaluate((el) => {
-        const btn = el.getBoundingClientRect();
-        const svg = el.querySelector('svg')!.getBoundingClientRect();
-        const btnCenterY = btn.top + btn.height / 2;
-        const svgCenterY = svg.top + svg.height / 2;
-        return Math.abs(btnCenterY - svgCenterY);
-      });
-    expect(iconCenterDelta).toBeLessThanOrEqual(1.5);
+    // Adding turns the button into a «− N в корзине +» stepper in place.
+    const stepper = cards.nth(0).locator('.sf-card-stepper');
+    await expect(stepper).toBeVisible();
+    await expect(stepper).toContainText('1 в корзине');
+    expect(
+      await stepper.evaluate((el) => el.getBoundingClientRect().height),
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+      await stepper.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
     expect(await topPositions()).toEqual(before);
     expect(
       await page.evaluate(

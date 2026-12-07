@@ -75,22 +75,18 @@ test('home shows stores showcase above available products', async ({
   await expect(
     page.getByRole('heading', { name: 'Товары в наличии' }),
   ).toBeVisible();
-  await expect(page.locator('.sf-home-hero')).toBeVisible();
+  await expect(page.locator('.sf-hero-slide--active')).toBeVisible();
   await expect(page.locator('.sf-product-card')).toHaveCount(1);
   await expect(
     page.getByRole('link', { name: 'Сбросить', exact: true }),
   ).toHaveAttribute('href', '/?inStock=false#catalog');
   await expect(
-    page.getByRole('heading', { name: 'Магазины рядом' }),
+    page.getByRole('heading', { name: 'Магазины', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.locator('.sf-stores-strip .sf-home-store-card'),
-  ).toHaveCount(1);
-  await expect(
-    page.locator('.sf-home-store-card__cover-img').first(),
-  ).toBeVisible();
+  await expect(page.locator('.sf-stores-strip .sf-store-mini')).toHaveCount(3);
+  await expect(page.locator('.sf-store-mini__mono').first()).toBeVisible();
   const storeCardBox = await page
-    .locator('.sf-home-store-card')
+    .locator('.sf-store-mini')
     .first()
     .boundingBox();
   expect(storeCardBox!.width).toBeLessThan(450);
@@ -115,7 +111,7 @@ test('mobile filters open by keyboard and retain active criteria', async ({
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Поиск', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Поиск', { exact: true })).toHaveValue('layout');
-  await expect(page.getByLabel('В наличии')).toBeChecked();
+  await expect(page.getByLabel('В наличии', { exact: true })).toBeChecked();
   await filters.locator('summary').click();
   await expect(filters).toHaveJSProperty('open', false);
 });
@@ -128,7 +124,7 @@ test('desktop-site viewport keeps tablet filters usable', async ({ page }) => {
   await filters.locator('summary').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Поиск', { exact: true })).toHaveValue('layout');
-  await expect(page.getByLabel('В наличии')).toBeChecked();
+  await expect(page.getByLabel('В наличии', { exact: true })).toBeChecked();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -191,7 +187,7 @@ test('navigation and cart survive mobile layout', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel('Ваше имя')).toBeVisible();
   await page.getByLabel('Количество Керамическая чашка').fill('2');
-  await expect(page.getByText(/480/).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText(/480/).first()).toBeVisible();
   await expect(page.getByText('Интерактивный робот')).toHaveCount(0);
   const cartLine = page.locator('.sf-cart-line').first();
   const imgBox = (await cartLine.locator('.sf-cart-image').boundingBox())!;
@@ -600,24 +596,27 @@ test('buyer can reach partner form through the footer', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('top navigation highlights the active section route and sort tab', async ({
+test('section navigation highlights the active section, sort and category', async ({
   page,
 }) => {
   const nav = page.getByRole('navigation', { name: 'Разделы витрины' });
   const cases = [
-    { url: '/', active: 'Главная' },
+    { url: '/?inStock=true#catalog', active: 'Забрать сегодня' },
     { url: '/shops', active: 'Магазины' },
-    { url: '/catalog', active: 'Каталог' },
-    { url: '/?sort=price-asc#catalog', active: 'Акции' },
     { url: '/?sort=newest#catalog', active: 'Новинки' },
+    { url: '/?category=Посуда#catalog', active: 'Посуда' },
   ];
   for (const c of cases) {
     await page.goto(c.url);
-    const activeLinks = nav.locator('.sf-top-nav__item--active');
+    const activeLinks = nav.locator('[aria-current="page"]');
     await expect(activeLinks).toHaveCount(1);
     await expect(activeLinks).toHaveText(c.active);
-    await expect(activeLinks).toHaveAttribute('aria-current', 'page');
   }
+  await page.goto('/');
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
+  await expect(
+    nav.getByRole('link', { name: 'Забрать сегодня' }),
+  ).toHaveAttribute('href', '/?inStock=true#catalog');
 });
 
 test('orders pages do not show hardcoded mock orders and link to buyer cabinet', async ({
@@ -652,12 +651,14 @@ test('catalog category strips scroll cleanly, avoid fake counts/ratings, and kee
   await page.setViewportSize({ width: 440, height: 956 });
   await page.goto('/');
   await expect(page.locator('.sf-filter-count')).toHaveCount(0);
-  const quickStrip = page.getByRole('navigation', {
-    name: 'Быстрый выбор категории',
-  });
-  await expect(quickStrip).toBeVisible();
-  await expect(quickStrip.locator('.sf-quick-chip--more')).toHaveCount(0);
-  await expect(quickStrip).not.toContainText('1 товаров');
+  const tiles = page.locator('.sf-category-tiles');
+  await expect(tiles).toBeVisible();
+  await expect(tiles.getByRole('link', { name: 'Посуда' })).toHaveAttribute(
+    'href',
+    '/?category=%D0%9F%D0%BE%D1%81%D1%83%D0%B4%D0%B0#catalog',
+  );
+  // Tiles never show product counts the API does not return.
+  await expect(tiles).not.toContainText('товар');
 
   const mobileNav = page.getByRole('navigation', {
     name: 'Мобильная навигация',
@@ -691,14 +692,20 @@ test('catalog category strips scroll cleanly, avoid fake counts/ratings, and kee
   );
   expect(phoneColor).toBe('rgb(71, 85, 105)');
 
-  const iconCartBtn = page
-    .locator('.sf-product-grid--store .sf-icon-cart-btn')
+  // Store cards use the same full-width, 44 px buy button as the home grid.
+  const storeBuy = page
+    .locator('.sf-product-grid--store')
+    .getByRole('button', { name: 'В корзину', exact: true })
     .first();
-  await expect(iconCartBtn).toBeVisible();
-  const btnWidth = await iconCartBtn.evaluate(
-    (el) => el.getBoundingClientRect().width,
-  );
-  expect(btnWidth).toBeLessThanOrEqual(52);
+  await expect(storeBuy).toBeVisible();
+  const buyBox = (await storeBuy.boundingBox())!;
+  const cardBox = (await page
+    .locator('.sf-product-grid--store .sf-product-card')
+    .first()
+    .boundingBox())!;
+  expect(buyBox.height).toBeGreaterThanOrEqual(44);
+  expect(buyBox.width).toBeGreaterThan(cardBox.width * 0.8);
+  expect(buyBox.width).toBeLessThanOrEqual(cardBox.width);
 
   await page.goto(
     '/shops/shop-a/products/11111111-1111-4111-8111-111111111111',
@@ -760,9 +767,16 @@ test('shops directory omits hero, collapses filters on mobile, shows store cards
         cardBox.y + cardBox.height + 1,
       );
     }
-    await expect(
-      page.locator('header').getByRole('link', { name: 'Заказы' }),
-    ).toHaveCount(0);
+    // Desktop header links to orders; phones use the bottom navigation.
+    const headerOrders = page
+      .locator('header')
+      .getByRole('link', { name: 'Заказы' });
+    if (width > 768) {
+      await expect(headerOrders).toBeVisible();
+      await expect(headerOrders).toHaveAttribute('href', '/orders');
+    } else {
+      await expect(headerOrders).toBeHidden();
+    }
 
     expect(
       await page.evaluate(
