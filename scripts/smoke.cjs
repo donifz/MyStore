@@ -39,8 +39,17 @@ async function main() {
     .trim();
   assert.match(
     heading || '',
-    /^Товары рядом$/,
+    /^Товары местных магазинов/,
     'The storefront must render the marketplace heading in its initial HTML',
+  );
+  assert.equal(
+    (html.match(/<h1\b/gi) || []).length,
+    1,
+    'The storefront home must have exactly one h1',
+  );
+  assert(
+    html.includes('aria-label="Промо-баннеры"'),
+    'The promo carousel must render in the initial HTML',
   );
   const shop = '/shops/11111111-1111-4111-8111-111111111111';
   const barcode = `SMOKE${randomUUID().replaceAll('-', '')}`;
