@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   cleanCatalogParams,
+  pluralizeProducts,
   query,
   CustomAttribute,
   Search,
+  type MainCategory,
 } from '../../lib/public-api';
+import { catalogHref } from '../../lib/catalog-links';
 import { Input, Select, Checkbox, Button } from '../ui';
 import Icon from './Icon';
 
@@ -32,12 +35,16 @@ const SLIDER_MAX = 10000;
 export default function CatalogFilters({
   filter: f,
   categories,
+  mainCategories = [],
+  activeMain,
   slug,
   customAttributes = [],
   search = {},
 }: {
   filter: ReturnType<typeof query>;
   categories: string[];
+  mainCategories?: MainCategory[];
+  activeMain?: MainCategory;
   slug?: string;
   customAttributes?: CustomAttribute[];
   search?: Search;
@@ -78,6 +85,8 @@ export default function CatalogFilters({
   const rightPercent =
     ((sliderMaxVal - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
 
+  const initialCategory = activeMain?.id ?? f.category;
+
   function toggleSection(key: string) {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   }
@@ -89,6 +98,9 @@ export default function CatalogFilters({
     for (const [key, val] of formData.entries()) {
       if (typeof val === 'string') raw.append(key, val);
     }
+    // Subcategories belong to one category; drop them when it changes.
+    if ((raw.get('category') || '') !== initialCategory)
+      raw.delete('subcategory');
     const clean = cleanCatalogParams(raw);
     if (!isStore && !clean.has('inStock') && clean.size === 0) {
       clean.set('inStock', 'false');
@@ -254,7 +266,7 @@ export default function CatalogFilters({
           </>
         )}
       </div>
-      {!isStore && categories.length > 0 && (
+      {!isStore && (mainCategories.length > 0 || categories.length > 0) && (
         <div className="sf-sidebar-categories">
           <button
             type="button"
@@ -270,32 +282,111 @@ export default function CatalogFilters({
               className={openSections.categories ? 'sf-chevron-up' : ''}
             />
           </button>
-          {openSections.categories && (
-            <div className="sf-sidebar-cat-list">
-              <Link
-                href="/#catalog"
-                className={`sf-sidebar-cat-item ${!f.category ? 'sf-sidebar-cat-item--active' : ''}`}
-              >
-                <span className="sf-sidebar-check" aria-hidden="true">
-                  {!f.category ? '✓' : ''}
-                </span>
-                <span className="sf-sidebar-cat-name">Все категории</span>
-              </Link>
-              {categories.map((c) => (
+          {!openSections.categories &&
+            f.subcategories.map((sub) => (
+              <input key={sub} type="hidden" name="subcategory" value={sub} />
+            ))}
+          {openSections.categories &&
+            (activeMain ? (
+              <div className="sf-sidebar-cat-list">
                 <Link
-                  key={c}
-                  href={`/?category=${encodeURIComponent(c)}#catalog`}
+                  href={catalogHref('/', search, {
+                    category: null,
+                    subcategory: null,
+                  })}
                   rel="nofollow"
-                  className={`sf-sidebar-cat-item ${f.category === c ? 'sf-sidebar-cat-item--active' : ''}`}
+                  className="sf-sidebar-back"
+                >
+                  <span aria-hidden="true">←</span> Все категории
+                </Link>
+                <p className="sf-sidebar-cat-current">{activeMain.name}</p>
+                {activeMain.subcategories.length > 0 && (
+                  <fieldset
+                    // Remount when the URL changes, so a chip removal unticks.
+                    key={f.subcategories.join('\u0000')}
+                    className="sf-sidebar-subcats"
+                  >
+                    <legend className="sf-sr-only">
+                      Подкатегории: {activeMain.name}
+                    </legend>
+                    {activeMain.subcategories.map((sub) => (
+                      <label key={sub.name} className="sf-sidebar-subcat">
+                        <input
+                          type="checkbox"
+                          name="subcategory"
+                          value={sub.name}
+                          defaultChecked={f.subcategories.includes(sub.name)}
+                          onChange={(e) =>
+                            e.currentTarget.form?.requestSubmit()
+                          }
+                        />
+                        <span className="sf-sidebar-cat-name">{sub.name}</span>
+                        <small
+                          className="sf-sidebar-cat-count"
+                          aria-hidden="true"
+                        >
+                          {sub.productCount}
+                        </small>
+                        <span className="sf-sr-only">
+                          , {pluralizeProducts(sub.productCount)}
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+              </div>
+            ) : mainCategories.length > 0 ? (
+              <ul className="sf-sidebar-cat-list sf-sidebar-main-cats">
+                {mainCategories.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={catalogHref('/', search, {
+                        category: c.id,
+                        subcategory: null,
+                      })}
+                      rel="nofollow"
+                      className="sf-sidebar-cat-item"
+                    >
+                      <span className="sf-sidebar-cat-name">{c.name}</span>
+                      <small
+                        className="sf-sidebar-cat-count"
+                        aria-hidden="true"
+                      >
+                        {c.productCount}
+                      </small>
+                      <span className="sf-sr-only">
+                        , {pluralizeProducts(c.productCount)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="sf-sidebar-cat-list">
+                <Link
+                  href="/#catalog"
+                  className={`sf-sidebar-cat-item ${!f.category ? 'sf-sidebar-cat-item--active' : ''}`}
                 >
                   <span className="sf-sidebar-check" aria-hidden="true">
-                    {f.category === c ? '✓' : ''}
+                    {!f.category ? '✓' : ''}
                   </span>
-                  <span className="sf-sidebar-cat-name">{c}</span>
+                  <span className="sf-sidebar-cat-name">Все категории</span>
                 </Link>
-              ))}
-            </div>
-          )}
+                {categories.map((c) => (
+                  <Link
+                    key={c}
+                    href={`/?category=${encodeURIComponent(c)}#catalog`}
+                    rel="nofollow"
+                    className={`sf-sidebar-cat-item ${f.category === c ? 'sf-sidebar-cat-item--active' : ''}`}
+                  >
+                    <span className="sf-sidebar-check" aria-hidden="true">
+                      {f.category === c ? '✓' : ''}
+                    </span>
+                    <span className="sf-sidebar-cat-name">{c}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
         </div>
       )}
       <div
@@ -489,15 +580,30 @@ export default function CatalogFilters({
           id="catalog-category"
           label="Категория"
           name="category"
-          defaultValue={f.category}
+          defaultValue={initialCategory}
         >
           <option value="">Все категории</option>
-          {f.category && !categories.includes(f.category) && (
-            <option>{f.category}</option>
+          {!isStore && mainCategories.length > 0 ? (
+            <>
+              {f.category && !activeMain && (
+                <option value={f.category}>{f.category}</option>
+              )}
+              {mainCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </>
+          ) : (
+            <>
+              {f.category && !categories.includes(f.category) && (
+                <option>{f.category}</option>
+              )}
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </>
           )}
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
         </Select>
         <Select
           id="catalog-sort"

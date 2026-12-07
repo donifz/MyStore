@@ -33,8 +33,9 @@ function filterChips(
   search: Search,
   basePath: string,
   isHome: boolean,
+  categoryName?: string,
 ): Chip[] {
-  const href = (changes: Record<string, string | null>) =>
+  const href = (changes: Record<string, string | string[] | null>) =>
     catalogHref(basePath, search, changes);
   const chips: Chip[] = [];
   if (filter.q)
@@ -42,8 +43,17 @@ function filterChips(
   if (filter.category)
     chips.push({
       key: 'category',
-      label: filter.category,
-      href: href({ category: null }),
+      label: categoryName || filter.category,
+      // Subcategories belong to the category, so they go with it.
+      href: href({ category: null, subcategory: null }),
+    });
+  for (const sub of filter.subcategories)
+    chips.push({
+      key: 'subcategory:' + sub,
+      label: sub,
+      href: href({
+        subcategory: filter.subcategories.filter((s) => s !== sub),
+      }),
     });
   if (filter.city)
     chips.push({ key: 'city', label: filter.city, href: href({ city: null }) });
@@ -87,6 +97,7 @@ export default function CatalogToolbar({
   title,
   total,
   isHome,
+  categoryName,
   children,
 }: {
   filter: ReturnType<typeof query>;
@@ -95,9 +106,10 @@ export default function CatalogToolbar({
   title: string;
   total: number;
   isHome: boolean;
+  categoryName?: string;
   children?: ReactNode;
 }) {
-  const chips = filterChips(filter, search, basePath, isHome);
+  const chips = filterChips(filter, search, basePath, isHome, categoryName);
   const resetHref = isHome ? '/?inStock=false#catalog' : `${basePath}#catalog`;
   return (
     <div className="sf-catalog-toolbar">

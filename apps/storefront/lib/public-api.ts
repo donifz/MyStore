@@ -87,6 +87,24 @@ export type Page<T> = {
   pageSize: number;
 };
 export type Products = Page<Product> & { categories: string[] };
+/** A shop's own category inside a main category, with its product count. */
+export type Subcategory = { name: string; productCount: number };
+/** Main (platform) category from `/categories`; only ones with products. */
+export type MainCategory = {
+  id: string;
+  name: string;
+  productCount: number;
+  subcategories: Subcategory[];
+  photos: string[];
+};
+/** The main category a `?category=` value names, by id or legacy name. */
+export function findMainCategory(
+  categories: MainCategory[],
+  value: string,
+): MainCategory | undefined {
+  if (!value) return undefined;
+  return categories.find((c) => c.id === value || c.name === value);
+}
 export type Search = Record<string, string | string[] | undefined>;
 export class PublicApiError extends Error {
   constructor(public status: number) {
@@ -141,6 +159,19 @@ export function query(search: Search, store?: string) {
   const city = first('city').trim().slice(0, 80);
   const category = first('category').trim().slice(0, 80);
   const inStock = first('inStock') === 'true';
+  const rawSub = search.subcategory;
+  const subcategories = [
+    ...new Set(
+      (typeof rawSub === 'string'
+        ? [rawSub]
+        : Array.isArray(rawSub)
+          ? rawSub
+          : []
+      )
+        .map((v) => v.trim().slice(0, 80))
+        .filter(Boolean),
+    ),
+  ].slice(0, 20);
   const params = new URLSearchParams({
     sort,
     page: String(page),
@@ -148,6 +179,8 @@ export function query(search: Search, store?: string) {
   if (q) params.set('q', q);
   if (city) params.set('city', city);
   if (category) params.set('category', category);
+  if (category)
+    for (const sub of subcategories) params.append('subcategory', sub);
   if (inStock) params.set('inStock', 'true');
   for (const key of ['minPrice', 'maxPrice']) {
     const v = first(key);
@@ -173,6 +206,7 @@ export function query(search: Search, store?: string) {
     minRating,
     q,
     category,
+    subcategories: category ? subcategories : [],
     sort,
     inStock,
   };
@@ -189,6 +223,9 @@ export function formatSom(minor: number) {
 export function priceDecimal(minor: number) {
   const n = BigInt(minor);
   return `${n / 100n}.${String(n % 100n).padStart(2, '0')}`;
+}
+export function pluralizeSubcategories(n: number): string {
+  return `${n} ${pluralForm(n, 'подкатегория', 'подкатегории', 'подкатегорий')}`;
 }
 export function pluralizeProducts(n: number): string {
   const abs = Math.abs(n) % 100;
