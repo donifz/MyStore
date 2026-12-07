@@ -198,6 +198,20 @@ export function pluralizeProducts(n: number): string {
   if (mod10 >= 2 && mod10 <= 4) return `${n} товара`;
   return `${n} товаров`;
 }
+function pluralForm(n: number, one: string, few: string, many: string) {
+  const abs = Math.abs(n) % 100;
+  const mod10 = abs % 10;
+  if (abs > 10 && abs < 20) return many;
+  if (mod10 === 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+}
+export function pluralizeReviews(n: number): string {
+  return `${n} ${pluralForm(n, 'отзыв', 'отзыва', 'отзывов')}`;
+}
+export function formatRating(value: number): string {
+  return value.toFixed(1).replace('.', ',');
+}
 export function pluralizeStores(n: number): string {
   const abs = Math.abs(n) % 100;
   const mod10 = abs % 10;

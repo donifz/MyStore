@@ -9,7 +9,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { Product } from '../lib/public-api';
+import { formatSom, type Product } from '../lib/public-api';
 import Icon from './storefront/Icon';
 export type CartItem = {
   id: string;
@@ -282,11 +282,55 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     </Context.Provider>
   );
 }
-export function CartLink() {
+export function cartTotals(items: CartItem[]) {
+  let count = 0;
+  let totalMinor = 0;
+  for (const line of items) {
+    count += line.quantity;
+    totalMinor += line.price * line.quantity;
+  }
+  return { count, totalMinor };
+}
+/**
+ * Cart entry point. `icon` is the compact round button; `labeled` (header)
+ * and `mobile` (bottom navigation) show the cart sum as the caption.
+ */
+export function CartLink({
+  variant = 'icon',
+}: {
+  variant?: 'icon' | 'labeled' | 'mobile';
+}) {
   const c = useCart();
   const pathname = usePathname() || '/';
-  const n = c.items.reduce((a, l) => a + l.quantity, 0);
+  const { count: n, totalMinor } = cartTotals(c.ready ? c.items : []);
   const isCart = pathname === '/cart' || pathname === '/checkout';
+  if (variant !== 'icon') {
+    const caption = n > 0 ? formatSom(totalMinor) : 'Корзина';
+    return (
+      <Link
+        href="/cart"
+        className={
+          variant === 'labeled'
+            ? 'sf-cart-link sf-header-action'
+            : 'sf-cart-link sf-mobile-nav-cart'
+        }
+        aria-label={n > 0 ? `Корзина: ${n} шт., ${caption}` : 'Корзина'}
+        aria-current={isCart ? 'page' : undefined}
+      >
+        <span className="sf-header-action__icon">
+          <Icon name="cart" />
+          {n > 0 && (
+            <b className="sf-cart-count" aria-hidden="true">
+              {n}
+            </b>
+          )}
+        </span>
+        <span className="sf-header-action__label" aria-hidden="true">
+          {caption}
+        </span>
+      </Link>
+    );
+  }
   return (
     <Link
       href="/cart"
