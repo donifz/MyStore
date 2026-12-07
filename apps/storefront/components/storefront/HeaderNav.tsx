@@ -5,49 +5,18 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { CartLink } from '../CartProvider';
 import Icon from './Icon';
+import { PICKUP_TODAY_HREF } from '../../lib/storefront-links';
 
-type NavKey = 'home' | 'shops' | 'catalog' | 'promo' | 'new';
+type NavKey = 'home' | 'shops' | 'catalog' | 'pickup' | 'new' | 'category';
 
-interface TopNavItem {
-  key: NavKey;
-  href: string;
-  label: string;
-  icon: 'home' | 'box' | 'grid' | 'star' | 'flame';
-  extraClass?: string;
-}
-
-const TOP_NAV_ITEMS: readonly TopNavItem[] = [
-  { key: 'home', href: '/', label: 'Главная', icon: 'home' },
-  {
-    key: 'shops',
-    href: '/shops',
-    label: 'Магазины',
-    icon: 'box',
-    extraClass: 'sf-shops-nav',
-  },
-  { key: 'catalog', href: '/catalog', label: 'Каталог', icon: 'grid' },
-  {
-    key: 'promo',
-    href: '/?sort=price-asc#catalog',
-    label: 'Акции',
-    icon: 'star',
-  },
-  {
-    key: 'new',
-    href: '/?sort=newest#catalog',
-    label: 'Новинки',
-    icon: 'flame',
-  },
-];
-
-function getActiveTopNavKey(pathname: string, sort: string): NavKey | null {
-  const isCatalogOrHome =
-    pathname === '/' ||
-    pathname === '/catalog' ||
-    pathname.startsWith('/catalog/');
-
-  if (isCatalogOrHome && sort === 'price-asc') return 'promo';
-  if (isCatalogOrHome && sort === 'newest') return 'new';
+function getActiveKey(
+  pathname: string,
+  params: { sort: string; inStock: string; category: string },
+): NavKey | null {
+  const isHome = pathname === '/';
+  if (isHome && params.category) return 'category';
+  if (isHome && params.sort === 'newest') return 'new';
+  if (isHome && params.inStock === 'true') return 'pickup';
   if (
     pathname === '/shops' ||
     pathname.startsWith('/shops/') ||
@@ -62,53 +31,111 @@ function getActiveTopNavKey(pathname: string, sort: string): NavKey | null {
   ) {
     return 'catalog';
   }
-  if (pathname === '/') return 'home';
+  if (isHome) return 'home';
   return null;
 }
 
-function TopNavLinks({ activeKey }: { activeKey: NavKey | null }) {
+type SectionItem = {
+  key: string;
+  href: string;
+  label: string;
+  active: boolean;
+  pickup?: boolean;
+};
+
+function SectionNavLinks({ items }: { items: SectionItem[] }) {
   return (
-    <nav className="sf-top-nav" aria-label="Разделы витрины">
-      {TOP_NAV_ITEMS.map((item) => {
-        const isActive = activeKey === item.key;
-        const classes = [
-          'sf-top-nav__item',
-          item.extraClass,
-          isActive ? 'sf-top-nav__item--active' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return (
-          <Link
-            key={item.key}
-            href={item.href}
-            className={classes}
-            aria-current={isActive ? 'page' : undefined}
-            rel={item.href.includes('?') ? 'nofollow' : undefined}
-          >
-            <Icon name={item.icon} width={16} height={16} />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+    <nav className="sf-section-nav" aria-label="Разделы витрины">
+      <ul className="sf-container sf-section-nav__list">
+        {items.map((item) => (
+          <li key={item.key}>
+            <Link
+              href={item.href}
+              className={[
+                'sf-section-nav__item',
+                item.pickup ? 'sf-section-nav__item--pickup' : '',
+                item.active ? 'sf-section-nav__item--active' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-current={item.active ? 'page' : undefined}
+              rel={item.href.includes('?') ? 'nofollow' : undefined}
+            >
+              {item.pickup && (
+                <span className="sf-section-nav__dot" aria-hidden="true" />
+              )}
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
 
-function TopNavDynamic() {
+function buildItems(
+  categories: string[],
+  activeKey: NavKey | null,
+  activeCategory: string,
+): SectionItem[] {
+  return [
+    {
+      key: 'pickup',
+      href: PICKUP_TODAY_HREF,
+      label: 'Забрать сегодня',
+      active: activeKey === 'pickup',
+      pickup: true,
+    },
+    {
+      key: 'shops',
+      href: '/shops',
+      label: 'Магазины',
+      active: activeKey === 'shops',
+    },
+    {
+      key: 'new',
+      href: '/?sort=newest#catalog',
+      label: 'Новинки',
+      active: activeKey === 'new',
+    },
+    ...categories.slice(0, 6).map((category) => ({
+      key: 'category:' + category,
+      href: `/?category=${encodeURIComponent(category)}#catalog`,
+      label: category,
+      active: activeKey === 'category' && activeCategory === category,
+    })),
+  ];
+}
+
+function SectionNavDynamic({ categories }: { categories: string[] }) {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
-  const sort = searchParams.get('sort') || '';
-  return <TopNavLinks activeKey={getActiveTopNavKey(pathname, sort)} />;
+  const params = {
+    sort: searchParams.get('sort') || '',
+    inStock: searchParams.get('inStock') || '',
+    category: searchParams.get('category') || '',
+  };
+  return (
+    <SectionNavLinks
+      items={buildItems(
+        categories,
+        getActiveKey(pathname, params),
+        params.category,
+      )}
+    />
+  );
 }
 
 /**
- * Top storefront section navigation with active highlight driven by current route and sort tab.
+ * Second header row: pickup today, shops, new arrivals and the first
+ * categories from the API, with aria-current on the active section.
  */
-export function TopNav() {
+export function SectionNav({ categories }: { categories: string[] }) {
   return (
-    <Suspense fallback={<TopNavLinks activeKey={null} />}>
-      <TopNavDynamic />
+    <Suspense
+      fallback={<SectionNavLinks items={buildItems(categories, null, '')} />}
+    >
+      <SectionNavDynamic categories={categories} />
     </Suspense>
   );
 }
@@ -118,7 +145,11 @@ export function TopNav() {
  */
 export function MobileNav() {
   const pathname = usePathname() || '/';
-  const activeSection = getActiveTopNavKey(pathname, '');
+  const activeSection = getActiveKey(pathname, {
+    sort: '',
+    inStock: '',
+    category: '',
+  });
 
   return (
     <nav className="sf-home-mobile-nav" aria-label="Мобильная навигация">
@@ -136,7 +167,7 @@ export function MobileNav() {
         <Icon name="grid" />
         <span>Каталог</span>
       </Link>
-      <CartLink />
+      <CartLink variant="mobile" />
       <Link
         href="/shops"
         aria-current={activeSection === 'shops' ? 'page' : undefined}

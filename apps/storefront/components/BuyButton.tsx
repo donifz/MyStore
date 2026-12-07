@@ -12,10 +12,13 @@ export default function BuyButton({
   product,
   compact = false,
   iconOnly = false,
+  card = false,
 }: {
   product: Product;
   compact?: boolean;
   iconOnly?: boolean;
+  /** Full-width card action that turns into a «− N в корзине +» stepper. */
+  card?: boolean;
 }) {
   const c = useCart(),
     router = useRouter(),
@@ -47,7 +50,11 @@ export default function BuyButton({
     return (
       <div
         className={
-          compact ? 'sf-buy-actions sf-buy-actions--compact' : 'sf-buy-actions'
+          card
+            ? 'sf-buy-actions sf-buy-actions--card'
+            : compact
+              ? 'sf-buy-actions sf-buy-actions--compact'
+              : 'sf-buy-actions'
         }
       >
         <Link className="sf-button sf-button--secondary" href="/cart">
@@ -69,6 +76,78 @@ export default function BuyButton({
     } else if (!compact && c.error) {
       setLocalError(c.error);
     }
+  }
+
+  if (card) {
+    if (product.available < 1) {
+      return (
+        <div className="sf-buy-actions sf-buy-actions--card">
+          <Button variant="secondary" className="sf-full" disabled>
+            Нет в наличии
+          </Button>
+        </div>
+      );
+    }
+    if (!inCart) {
+      return (
+        <div className="sf-buy-actions sf-buy-actions--card">
+          <Button
+            className="sf-full"
+            disabled={!c.ready}
+            onClick={() => {
+              setLocalError('');
+              if (!c.add(product, false, 1) && c.error) setLocalError(c.error);
+            }}
+          >
+            В корзину
+          </Button>
+          {localError && (
+            <small className="sf-card-buy-error" role="alert">
+              {localError}
+            </small>
+          )}
+        </div>
+      );
+    }
+    const atLimit = inCartQty >= product.available;
+    return (
+      <div className="sf-buy-actions sf-buy-actions--card">
+        <div className="sf-card-stepper sf-card-stepper--wide">
+          <button
+            type="button"
+            className="sf-card-stepper-btn"
+            aria-label={`Убрать одну штуку: ${product.name}`}
+            onClick={() =>
+              inCartQty <= 1
+                ? c.remove(product.id)
+                : c.quantity(product.id, inCartQty - 1)
+            }
+          >
+            <Icon name="minus" width={18} height={18} />
+          </button>
+          <Link
+            href="/cart"
+            className="sf-card-stepper-val"
+            aria-label={`В корзине ${inCartQty} шт. Перейти в корзину`}
+          >
+            <span aria-live="polite">{inCartQty}</span> в корзине
+          </Link>
+          <button
+            type="button"
+            className="sf-card-stepper-btn"
+            aria-label={
+              atLimit
+                ? `Больше нет в наличии: ${product.name}`
+                : `Добавить ещё одну: ${product.name}`
+            }
+            disabled={atLimit}
+            onClick={() => c.quantity(product.id, inCartQty + 1)}
+          >
+            <Icon name="plus" width={18} height={18} />
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (compact) {

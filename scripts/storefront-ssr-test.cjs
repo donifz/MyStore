@@ -112,8 +112,11 @@ const seen = [];
     assert.equal(hero.status, 200, 'Storefront public assets must be served');
     assert.equal(hero.headers.get('content-type'), 'image/webp');
     assert((await hero.arrayBuffer()).byteLength > 0);
+    // One page heading; promo slide titles are h2 inside the carousel.
+    assert.equal(root.doc.querySelectorAll('h1').length, 1);
     const heading = root.doc.querySelector('h1')?.textContent || '';
-    assert(heading.includes('Товары рядом'));
+    assert(heading.includes('Товары местных магазинов'));
+    assert(root.doc.body.textContent.includes('Товары рядом'));
     assert(
       root.doc.body.textContent.includes(
         'Смотрите наличие и забирайте в магазине',
@@ -129,11 +132,13 @@ const seen = [];
     );
     assert(root.doc.body.textContent.includes('Керамическая чашка'));
     assert(root.doc.body.textContent.includes('240'));
+    // The visible city switch lists each city as a plain ?city= link.
     assert(
-      root.doc.querySelector('select[name="city"] option[value="Ош"]') ||
-        [...root.doc.querySelectorAll('select[name="city"] option')].some(
-          (option) => option.textContent === 'Ош',
-        ),
+      [...root.doc.querySelectorAll('.sf-city-picker__menu a')].some(
+        (link) =>
+          link.textContent === 'Ош' &&
+          link.getAttribute('href') === '/?city=%D0%9E%D1%88#catalog',
+      ),
     );
     malformedFilters = true;
     for (const path of ['/', '/shops']) {

@@ -48,6 +48,11 @@ const paths: Record<string, string> = {
   sparkles:
     'm12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3Z',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2Z M9 8h6 M9 12h6',
+  pause: 'M8 5v14 M16 5v14',
+  play: 'm7 4 13 8-13 8Z',
+  minus: 'M5 12h14',
+  plus: 'M12 5v14 M5 12h14',
 };
 export function categoryIcon(category: string): string {
   const c = category.toLowerCase();

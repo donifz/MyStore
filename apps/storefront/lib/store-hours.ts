@@ -12,7 +12,22 @@ function parseMinute(value: unknown): number | null {
 export type StoreOpenStatus = {
   isOpen: boolean;
   label: string;
+  /** Next opening time (HH:MM) when the store is closed, if it opens today or tomorrow. */
+  opensAt?: string;
+  opensTomorrow?: boolean;
 };
+
+function firstOpening(day: unknown, afterMinute: number): string | null {
+  if (!Array.isArray(day)) return null;
+  let best: { minute: number; label: string } | null = null;
+  for (const slot of day as BusinessInterval[]) {
+    const open = parseMinute(slot?.open);
+    if (open === null || parseMinute(slot?.close) === null) continue;
+    if (open <= afterMinute) continue;
+    if (!best || open < best.minute) best = { minute: open, label: slot.open };
+  }
+  return best ? best.label : null;
+}
 
 /**
  * Computes whether a store is open right now from its structured 7-day schedule
@@ -79,5 +94,31 @@ export function getStoreOpenStatus(
     }
   }
 
+  const laterToday = firstOpening(today, currentMinute);
+  if (laterToday) {
+    return { isOpen: false, label: 'Сейчас закрыто', opensAt: laterToday };
+  }
+  const tomorrow = firstOpening(schedule[(dayIdx + 1) % 7], -1);
+  if (tomorrow) {
+    return {
+      isOpen: false,
+      label: 'Сейчас закрыто',
+      opensAt: tomorrow,
+      opensTomorrow: true,
+    };
+  }
   return { isOpen: false, label: 'Сейчас закрыто' };
+}
+
+/** Map of store slug → open status for stores that publish a schedule. */
+export function storeStatusMap(
+  stores: Pick<Store, 'slug' | 'businessSchedule' | 'timeZone'>[],
+  now = new Date(),
+): Map<string, StoreOpenStatus> {
+  const map = new Map<string, StoreOpenStatus>();
+  for (const store of stores) {
+    const status = getStoreOpenStatus(store, now);
+    if (status) map.set(store.slug, status);
+  }
+  return map;
 }

@@ -14,6 +14,7 @@
   --sf-primary-soft: #eaf2ff;
   --sf-success: #15803d;
   --sf-success-soft: #dcfce7;
+  --sf-success-strong: #14532d;
   --sf-danger: #b91c1c;
   --sf-danger-soft: #fef2f2;
   --sf-warning: #92400e;
@@ -32,16 +33,34 @@
   --sf-radius-card: 16px;
   --sf-radius-block: 22px;
   --sf-radius-pill: 999px;
+  --sf-radius-media: 12px;
   --sf-font:
     system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
+  --sf-text-2xs: 11px;
+  --sf-text-xs: 12px;
   --sf-text-sm: 14px;
+  --sf-text-md: 15px;
   --sf-text-base: 16px;
   --sf-text-lg: 20px;
   --sf-text-xl: 24px;
+  --sf-text-hero: clamp(26px, 3.4vw, 46px);
   --sf-heading: clamp(28px, 4vw, 48px);
   --sf-content: 1600px;
   --sf-control: 44px;
+  --sf-control-lg: 48px;
+  --sf-hero-min-height: 320px;
+  --sf-on-media: #ffffff;
+  --sf-on-media-muted: #e2e8f0;
+  --sf-media-control: rgb(255 255 255 / 22%);
+  --sf-media-control-hover: rgb(255 255 255 / 36%);
+  --sf-hero-grad-blue: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+  --sf-hero-grad-indigo: linear-gradient(135deg, #312e81 0%, #4f46e5 100%);
+  --sf-hero-grad-emerald: linear-gradient(135deg, #065f46 0%, #10b981 100%);
+  --sf-hero-grad-amber: linear-gradient(135deg, #92400e 0%, #f59e0b 100%);
+  --sf-hero-grad-rose: linear-gradient(135deg, #9f1239 0%, #f43f5e 100%);
+  --sf-hero-grad-purple: linear-gradient(135deg, #581c87 0%, #9333ea 100%);
+  --sf-unavailable-opacity: 0.5;
   --sf-shadow:
     0 2px 6px -1px rgba(15, 23, 42, 0.04), 0 1px 3px -1px rgba(15, 23, 42, 0.03);
   --sf-shadow-card:

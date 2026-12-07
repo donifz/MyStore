@@ -36,6 +36,29 @@ const product = {
   available: 3,
   store,
 };
+// Stores with a published schedule: one always open, one never open.
+const allDay = Array.from({ length: 7 }, () => [
+  { open: '00:00', close: '23:59' },
+]);
+const openStore = {
+  ...store,
+  slug: 'open-all-day',
+  name: 'Круглосуточный',
+  banner: null,
+  phone: undefined,
+  deliveryEnabled: true,
+  previewPhotos: [],
+  timeZone: 'Asia/Bishkek',
+  businessSchedule: allDay,
+};
+const closedStore = {
+  ...store,
+  slug: 'always-closed',
+  name: 'Закрытый магазин',
+  banner: null,
+  timeZone: 'Asia/Bishkek',
+  businessSchedule: Array.from({ length: 7 }, () => []),
+};
 app
   .prepare()
   .then(() =>
@@ -84,37 +107,52 @@ app
               url.searchParams.get('q') === 'empty' ||
               url.searchParams.get('page') === '2'
                 ? []
-                : url.searchParams.get('q') === 'layout'
+                : url.searchParams.get('q') === 'hours'
                   ? [
-                      item,
                       {
                         ...item,
-                        id: '22222222-2222-4222-8222-222222222222',
-                        name: 'Принтер с очень длинным названием для проверки карточки',
+                        id: '66666666-6666-4666-8666-666666666666',
+                        name: 'Товар открытого магазина',
+                        store: { ...openStore },
                       },
                       {
                         ...item,
-                        id: '33333333-3333-4333-8333-333333333333',
-                        name: 'Пульт',
-                        available: 0,
-                      },
-                      {
-                        ...item,
-                        id: '44444444-4444-4444-8444-444444444444',
-                        name: 'Розетка',
-                        category: 'Электроника',
+                        id: '77777777-7777-4777-8777-777777777777',
+                        name: 'Товар закрытого магазина',
+                        store: { ...closedStore },
                       },
                     ]
-                  : url.searchParams.get('category') === 'Посуда'
+                  : url.searchParams.get('q') === 'layout'
                     ? [
                         item,
                         {
                           ...item,
-                          id: '55555555-5555-4555-8555-555555555555',
-                          name: 'Чайник для проверки похожих товаров',
+                          id: '22222222-2222-4222-8222-222222222222',
+                          name: 'Принтер с очень длинным названием для проверки карточки',
+                        },
+                        {
+                          ...item,
+                          id: '33333333-3333-4333-8333-333333333333',
+                          name: 'Пульт',
+                          available: 0,
+                        },
+                        {
+                          ...item,
+                          id: '44444444-4444-4444-8444-444444444444',
+                          name: 'Розетка',
+                          category: 'Электроника',
                         },
                       ]
-                    : [item],
+                    : url.searchParams.get('category') === 'Посуда'
+                      ? [
+                          item,
+                          {
+                            ...item,
+                            id: '55555555-5555-4555-8555-555555555555',
+                            name: 'Чайник для проверки похожих товаров',
+                          },
+                        ]
+                      : [item],
             total: url.searchParams.get('q') === 'empty' ? 0 : 30,
             page: Number(url.searchParams.get('page') || 1),
             pageSize: 24,
@@ -124,8 +162,8 @@ app
       if (url.pathname === '/api/public/stores')
         return res.end(
           JSON.stringify({
-            items: [store],
-            total: 1,
+            items: [store, openStore, closedStore],
+            total: 3,
             page: 1,
             pageSize: 24,
           }),

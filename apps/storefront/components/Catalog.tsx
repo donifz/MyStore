@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import MarketplaceHero from './storefront/MarketplaceHero';
 import Icon, { CategoryIllustration } from './storefront/Icon';
 import { notFound } from 'next/navigation';
 import {
@@ -11,9 +10,10 @@ import {
   Search,
   Page,
   query,
-  pluralizeProducts,
+  pluralizeStores,
   CustomAttribute,
 } from '../lib/public-api';
+import { storeStatusMap, type StoreOpenStatus } from '../lib/store-hours';
 import Pagination from './Pagination';
 import Refresh from './Refresh';
 import { Alert, EmptyState, LinkButton } from './ui';
@@ -23,8 +23,13 @@ import CollapsibleFilters from './storefront/CollapsibleFilters';
 import StorefrontBanner from './storefront/StorefrontBanner';
 import StoreHeroSection from './storefront/StoreHeroSection';
 import HomeStoresShowcase from './storefront/HomeStoresShowcase';
+import HomeTop from './storefront/HomeTop';
+import HomeCategoryTiles from './storefront/HomeCategoryTiles';
+import PickupTodayRail, {
+  pickupTodayProducts,
+} from './storefront/PickupTodayRail';
+import CatalogToolbar from './storefront/CatalogToolbar';
 import ReviewsWidget from './storefront/ReviewsWidget';
-import { CartLink } from './CartProvider';
 
 export default async function Catalog({
   search,
@@ -64,22 +69,29 @@ export default async function Catalog({
   }
   let stores: Store[] = [];
   let heroSlides: HeroSlide[] = [];
+  let pickupCandidates: Products['items'] = [];
   if (!slug) {
-    try {
-      const [storesRes, slidesRes] = await Promise.all([
-        publicApi<Page<Store>>(
-          filter.city
-            ? '/stores?pageSize=6&city=' + encodeURIComponent(filter.city)
-            : '/stores?pageSize=6',
-        ).catch(() => ({ items: [] })),
-        publicApi<HeroSlide[]>('/hero-slides').catch(() => []),
-      ]);
-      stores = storesRes.items;
-      if (Array.isArray(slidesRes)) heroSlides = slidesRes;
-    } catch {
-      /* Catalogue remains usable. */
-    }
+    const cityParam = filter.city
+      ? '&city=' + encodeURIComponent(filter.city)
+      : '';
+    const [storesRes, slidesRes, pickupRes] = await Promise.all([
+      publicApi<Page<Store>>('/stores?pageSize=100' + cityParam).catch(
+        () => null,
+      ),
+      publicApi<HeroSlide[]>('/hero-slides').catch(() => null),
+      publicApi<Products>(
+        '/products?inStock=true&pageSize=24' + cityParam,
+      ).catch(() => null),
+    ]);
+    // Each block is optional: the catalogue stays usable without it.
+    if (Array.isArray(storesRes?.items)) stores = storesRes.items;
+    if (Array.isArray(slidesRes)) heroSlides = slidesRes;
+    if (Array.isArray(pickupRes?.items)) pickupCandidates = pickupRes.items;
   }
+  const statuses: Map<string, StoreOpenStatus> = storeStatusMap(stores);
+  const openStoreCount = stores.filter(
+    (s) => statuses.get(s.slug)?.isOpen,
+  ).length;
   const phone = store?.phone?.replace(/[^\d+]/g, '');
   const activeFilterCount = [
     filter.q,
@@ -90,13 +102,6 @@ export default async function Catalog({
     filter.minRating,
     !initialHome && filter.inStock,
   ].filter(Boolean).length;
-  const allLoadedInPage =
-    !filter.category &&
-    !filter.q &&
-    !filter.minPrice &&
-    !filter.maxPrice &&
-    !filter.minRating &&
-    products.total <= products.items.length;
   const filtersPanel = (
     <aside className="sf-catalog-sidebar">
       <CollapsibleFilters activeCount={activeFilterCount}>
@@ -123,11 +128,35 @@ export default async function Catalog({
         </nav>
       )}
       {!store ? (
-        <MarketplaceHero
-          products={products.items}
-          compact
-          slides={heroSlides}
-        />
+        <>
+          <h1 className="sf-sr-only">
+            Товары местных магазинов
+            {filter.city ? ` — ${filter.city}` : ''}
+          </h1>
+          {openStoreCount > 0 && (
+            <p className="sf-home-open-line">
+              <Icon name="pin" width={16} height={16} />
+              <strong>{filter.city || 'Все города'}</strong>
+              <span>
+                · {pluralizeStores(openStoreCount)}{' '}
+                {openStoreCount % 10 === 1 && openStoreCount % 100 !== 11
+                  ? 'открыт'
+                  : 'открыто'}{' '}
+                сейчас
+              </span>
+            </p>
+          )}
+          <HomeTop slides={heroSlides} stores={stores} statuses={statuses} />
+          <HomeCategoryTiles
+            categories={products.categories}
+            active={filter.category}
+          />
+          <PickupTodayRail
+            products={pickupTodayProducts(pickupCandidates, statuses)}
+            statuses={statuses}
+          />
+          <HomeStoresShowcase stores={stores.slice(0, 6)} statuses={statuses} />
+        </>
       ) : (
         <StoreHeroSection
           store={store}
@@ -136,136 +165,46 @@ export default async function Catalog({
           <StorefrontBanner banner={store.banner} />
         </StoreHeroSection>
       )}
-      {!store && stores.length > 0 && <HomeStoresShowcase stores={stores} />}
       <section id="catalog" className="sf-stack">
-        {!store && products.categories.length > 0 && (
-          <div
-            className="sf-quick-categories"
-            role="navigation"
-            aria-label="Быстрый выбор категории"
-          >
-            <Link
-              href={slug ? `/shop/${slug}#catalog` : '/#catalog'}
-              className={`sf-quick-chip ${!filter.category ? 'sf-quick-chip--active' : ''}`}
-            >
-              <span className="sf-quick-chip__icon" aria-hidden="true">
-                <Icon name="grid" width={22} height={22} />
-              </span>
-              <span className="sf-quick-chip__text">
-                <strong>Все товары</strong>
-                <small>
-                  {!filter.category
-                    ? pluralizeProducts(products.total)
-                    : 'Весь каталог'}
-                </small>
-              </span>
-            </Link>
-            {products.categories.map((c) => {
-              const catCount =
-                filter.category === c
-                  ? products.total
-                  : allLoadedInPage
-                    ? products.items.filter((item) => item.category === c)
-                        .length
-                    : null;
-              return (
-                <Link
-                  key={c}
-                  href={
-                    slug
-                      ? `/shop/${slug}?category=${encodeURIComponent(c)}#catalog`
-                      : `/?category=${encodeURIComponent(c)}#catalog`
-                  }
-                  rel="nofollow"
-                  className={`sf-quick-chip ${filter.category === c ? 'sf-quick-chip--active' : ''}`}
-                >
-                  <span className="sf-quick-chip__icon" aria-hidden="true">
-                    <CategoryIllustration category={c} />
-                  </span>
-                  <span className="sf-quick-chip__text">
-                    <strong>{c}</strong>
-                    <small>
-                      {catCount !== null
-                        ? pluralizeProducts(catCount)
-                        : 'Открыть категорию'}
-                    </small>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
         <div className="sf-catalog-layout">
           {filtersPanel}
           <div className="sf-catalog-results">
-            <div className="sf-results-header">
-              <div className="sf-results-title">
-                <h2>
-                  {store
-                    ? filter.category || 'Все товары'
-                    : filter.inStock
-                      ? 'Товары в наличии'
-                      : 'Все товары'}
-                </h2>
-                <span className="sf-count-pill">
-                  Найдено {pluralizeProducts(products.total)}
-                </span>
-              </div>
-              <div className="sf-results-toolbar">
-                {!store && (
-                  <nav
-                    aria-label="Наличие товаров"
-                    className="sf-home-availability"
-                  >
-                    <Link
-                      href="/?inStock=true#catalog"
-                      rel="nofollow"
-                      aria-current={filter.inStock ? 'page' : undefined}
-                    >
-                      В наличии
-                    </Link>
-                    <Link
-                      href="/?inStock=false#catalog"
-                      rel="nofollow"
-                      aria-current={!filter.inStock ? 'page' : undefined}
-                    >
-                      Все товары
-                    </Link>
-                  </nav>
-                )}
-                <Link
-                  href={
-                    slug
-                      ? `/shop/${slug}?sort=${filter.sort === 'newest' ? 'price-asc' : 'newest'}#catalog`
-                      : `/?sort=${filter.sort === 'newest' ? 'price-asc' : 'newest'}#catalog`
-                  }
-                  rel="nofollow"
-                  className="sf-sort-pill"
+            <CatalogToolbar
+              filter={filter}
+              search={initialHome ? { inStock: 'true' } : search}
+              basePath={slug ? '/shop/' + slug : '/'}
+              title={
+                store
+                  ? filter.category || 'Все товары'
+                  : filter.inStock
+                    ? 'Товары в наличии'
+                    : 'Все товары'
+              }
+              total={products.total}
+              isHome={!store}
+            >
+              {!store && (
+                <nav
+                  aria-label="Наличие товаров"
+                  className="sf-home-availability"
                 >
-                  {store ? (
-                    <span className="sf-sort-pill__prefix">Сортировка:</span>
-                  ) : (
-                    <Icon name="sort" width={15} height={15} />
-                  )}
-                  <span>
-                    {filter.sort === 'price-asc'
-                      ? 'Сначала дешевле'
-                      : filter.sort === 'price-desc'
-                        ? 'Сначала дороже'
-                        : 'Сначала новые'}
-                  </span>
-                  <Icon name="chevronDown" width={15} height={15} />
-                </Link>
-                <div className="sf-view-toggle" aria-hidden="true">
-                  <span className="sf-view-btn sf-view-btn--active">
-                    <Icon name="grid" width={16} height={16} />
-                  </span>
-                  <span className="sf-view-btn">
-                    <Icon name="list" width={16} height={16} />
-                  </span>
-                </div>
-              </div>
-            </div>
+                  <Link
+                    href="/?inStock=true#catalog"
+                    rel="nofollow"
+                    aria-current={filter.inStock ? 'page' : undefined}
+                  >
+                    В наличии
+                  </Link>
+                  <Link
+                    href="/?inStock=false#catalog"
+                    rel="nofollow"
+                    aria-current={!filter.inStock ? 'page' : undefined}
+                  >
+                    Все товары
+                  </Link>
+                </nav>
+              )}
+            </CatalogToolbar>
             {store && products.categories.length > 0 && (
               <div
                 className="sf-store-category-tiles"
@@ -312,6 +251,7 @@ export default async function Catalog({
                     key={p.id}
                     product={p}
                     storeView={Boolean(store)}
+                    openStatus={statuses.get(p.store.slug)}
                   />
                 ))}
               </div>
