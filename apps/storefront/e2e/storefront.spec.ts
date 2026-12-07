@@ -653,10 +653,9 @@ test('catalog category strips scroll cleanly, avoid fake counts/ratings, and kee
   await expect(page.locator('.sf-filter-count')).toHaveCount(0);
   const tiles = page.locator('.sf-category-tiles');
   await expect(tiles).toBeVisible();
-  await expect(tiles.getByRole('link', { name: 'Посуда' })).toHaveAttribute(
-    'href',
-    '/?category=%D0%9F%D0%BE%D1%81%D1%83%D0%B4%D0%B0#catalog',
-  );
+  await expect(
+    tiles.getByRole('link', { name: /Товары для дома/ }),
+  ).toHaveAttribute('href', '/?inStock=true&category=home#catalog');
   // Tiles never show product counts the API does not return.
   await expect(tiles).not.toContainText('товар');
 

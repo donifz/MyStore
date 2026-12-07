@@ -12,6 +12,8 @@ import {
   query,
   pluralizeStores,
   CustomAttribute,
+  findMainCategory,
+  type MainCategory,
 } from '../lib/public-api';
 import { storeStatusMap, type StoreOpenStatus } from '../lib/store-hours';
 import Pagination from './Pagination';
@@ -70,11 +72,12 @@ export default async function Catalog({
   let stores: Store[] = [];
   let heroSlides: HeroSlide[] = [];
   let pickupCandidates: Products['items'] = [];
+  let mainCategories: MainCategory[] = [];
   if (!slug) {
     const cityParam = filter.city
       ? '&city=' + encodeURIComponent(filter.city)
       : '';
-    const [storesRes, slidesRes, pickupRes] = await Promise.all([
+    const [storesRes, slidesRes, pickupRes, categoriesRes] = await Promise.all([
       publicApi<Page<Store>>('/stores?pageSize=100' + cityParam).catch(
         () => null,
       ),
@@ -82,12 +85,21 @@ export default async function Catalog({
       publicApi<Products>(
         '/products?inStock=true&pageSize=24' + cityParam,
       ).catch(() => null),
+      publicApi<{ items: MainCategory[] }>(
+        '/categories?inStock=' + filter.inStock + cityParam,
+      ).catch(() => null),
     ]);
     // Each block is optional: the catalogue stays usable without it.
     if (Array.isArray(storesRes?.items)) stores = storesRes.items;
     if (Array.isArray(slidesRes)) heroSlides = slidesRes;
     if (Array.isArray(pickupRes?.items)) pickupCandidates = pickupRes.items;
+    if (Array.isArray(categoriesRes?.items))
+      mainCategories = categoriesRes.items.filter(
+        (c) => c && typeof c.id === 'string' && Array.isArray(c.subcategories),
+      );
   }
+  const activeMain = findMainCategory(mainCategories, filter.category);
+  const toolbarSearch = initialHome ? { inStock: 'true' } : search;
   const statuses: Map<string, StoreOpenStatus> = storeStatusMap(stores);
   const openStoreCount = stores.filter(
     (s) => statuses.get(s.slug)?.isOpen,
@@ -96,6 +108,7 @@ export default async function Catalog({
   const activeFilterCount = [
     filter.q,
     filter.category,
+    filter.subcategories.length > 0,
     filter.sort !== 'name',
     filter.minPrice,
     filter.maxPrice,
@@ -106,11 +119,16 @@ export default async function Catalog({
     <aside className="sf-catalog-sidebar">
       <CollapsibleFilters activeCount={activeFilterCount}>
         <CatalogFilters
+          // Uncontrolled fields keep stale values on client navigation;
+          // remount the form whenever the URL filters change.
+          key={filter.params.toString()}
           filter={filter}
           categories={products.categories}
+          mainCategories={mainCategories}
+          activeMain={activeMain}
           slug={slug}
           customAttributes={customAttributes}
-          search={search}
+          search={toolbarSearch}
         />
       </CollapsibleFilters>
     </aside>
@@ -148,8 +166,9 @@ export default async function Catalog({
           )}
           <HomeTop slides={heroSlides} stores={stores} statuses={statuses} />
           <HomeCategoryTiles
-            categories={products.categories}
-            active={filter.category}
+            categories={mainCategories}
+            active={activeMain}
+            search={toolbarSearch}
           />
           <PickupTodayRail
             products={pickupTodayProducts(pickupCandidates, statuses)}
@@ -171,14 +190,17 @@ export default async function Catalog({
           <div className="sf-catalog-results">
             <CatalogToolbar
               filter={filter}
-              search={initialHome ? { inStock: 'true' } : search}
+              search={toolbarSearch}
               basePath={slug ? '/shop/' + slug : '/'}
+              categoryName={activeMain?.name}
               title={
                 store
                   ? filter.category || 'Все товары'
-                  : filter.inStock
-                    ? 'Товары в наличии'
-                    : 'Все товары'
+                  : activeMain
+                    ? activeMain.name
+                    : filter.inStock
+                      ? 'Товары в наличии'
+                      : 'Все товары'
               }
               total={products.total}
               isHome={!store}

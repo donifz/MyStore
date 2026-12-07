@@ -13,18 +13,20 @@ export function searchToParams(search: Search): URLSearchParams {
 
 /**
  * Catalog link that applies `changes` to the current search: a string sets a
- * key, null removes it. The page is always reset.
+ * key, a list sets a repeated key, null removes it. The page is always reset.
  */
 export function catalogHref(
   basePath: string,
   search: Search,
-  changes: Record<string, string | null>,
+  changes: Record<string, string | string[] | null>,
 ): string {
   const params = searchToParams(search);
   params.delete('page');
   for (const [key, value] of Object.entries(changes)) {
-    if (value === null) params.delete(key);
-    else params.set(key, value);
+    params.delete(key);
+    if (typeof value === 'string') params.set(key, value);
+    else if (Array.isArray(value))
+      for (const item of value) params.append(key, item);
   }
   const qs = params.toString();
   return `${basePath}${qs ? '?' + qs : ''}#catalog`;

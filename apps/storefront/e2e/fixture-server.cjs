@@ -143,20 +143,58 @@ app
                           category: 'Электроника',
                         },
                       ]
-                    : url.searchParams.get('category') === 'Посуда'
-                      ? [
-                          item,
-                          {
-                            ...item,
-                            id: '55555555-5555-4555-8555-555555555555',
-                            name: 'Чайник для проверки похожих товаров',
-                          },
-                        ]
-                      : [item],
+                    : url.searchParams.getAll('subcategory').length > 0 &&
+                        !url.searchParams
+                          .getAll('subcategory')
+                          .includes('Посуда')
+                      ? []
+                      : ['Посуда', 'home'].includes(
+                            url.searchParams.get('category'),
+                          )
+                        ? [
+                            item,
+                            {
+                              ...item,
+                              id: '55555555-5555-4555-8555-555555555555',
+                              name: 'Чайник для проверки похожих товаров',
+                            },
+                          ]
+                        : [item],
             total: url.searchParams.get('q') === 'empty' ? 0 : 30,
             page: Number(url.searchParams.get('page') || 1),
             pageSize: 24,
             categories: ['Посуда'],
+          }),
+        );
+      if (url.pathname === '/api/public/categories')
+        return res.end(
+          JSON.stringify({
+            items: [
+              {
+                id: 'home',
+                name: 'Товары для дома',
+                productCount: 3,
+                subcategories: [
+                  { name: 'Посуда', productCount: 2 },
+                  { name: 'Текстиль', productCount: 1 },
+                ],
+                photos: [1, 2, 3].map(() => store.banner.imageDataUrl),
+              },
+              {
+                id: 'toys',
+                name: 'Игрушки',
+                productCount: 1,
+                subcategories: [],
+                photos: [],
+              },
+              {
+                id: 'empty',
+                name: 'Пустая категория',
+                productCount: 0,
+                subcategories: [],
+                photos: [],
+              },
+            ],
           }),
         );
       if (url.pathname === '/api/public/stores')

@@ -11888,3 +11888,184 @@ button.sf-sidebar-more-link {
     transition: none;
   }
 }
+
+/* --- Плитки категорий: коллаж, буква, выбранная плитка --- */
+.sf-page .sf-category-tile__frame {
+  position: relative;
+  display: block;
+  border-radius: var(--sf-radius-media);
+}
+.sf-page .sf-category-tile--active {
+  border-color: var(--sf-primary);
+  box-shadow: inset 0 0 0 1px var(--sf-primary);
+}
+.sf-page .sf-category-collage {
+  display: grid;
+  place-items: stretch;
+  gap: var(--sf-collage-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.sf-page .sf-category-collage img {
+  min-width: 0;
+  min-height: 0;
+}
+.sf-page .sf-category-collage--1 {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sf-page .sf-category-collage--2 {
+  grid-template-rows: minmax(0, 1fr);
+}
+.sf-page .sf-category-collage--3 img:first-child {
+  grid-row: span 2;
+}
+.sf-page .sf-category-letter {
+  font-size: var(--sf-text-letter-tile);
+  font-weight: 800;
+  line-height: 1;
+}
+.sf-page .sf-category-letter--tone-1 {
+  background: var(--sf-cat-tone-1-bg);
+  color: var(--sf-cat-tone-1-fg);
+}
+.sf-page .sf-category-letter--tone-2 {
+  background: var(--sf-cat-tone-2-bg);
+  color: var(--sf-cat-tone-2-fg);
+}
+.sf-page .sf-category-letter--tone-3 {
+  background: var(--sf-cat-tone-3-bg);
+  color: var(--sf-cat-tone-3-fg);
+}
+.sf-page .sf-category-letter--tone-4 {
+  background: var(--sf-cat-tone-4-bg);
+  color: var(--sf-cat-tone-4-fg);
+}
+.sf-page .sf-category-letter--tone-5 {
+  background: var(--sf-cat-tone-5-bg);
+  color: var(--sf-cat-tone-5-fg);
+}
+.sf-page .sf-category-letter--tone-6 {
+  background: var(--sf-cat-tone-6-bg);
+  color: var(--sf-cat-tone-6-fg);
+}
+.sf-page .sf-category-letter--tone-7 {
+  background: var(--sf-cat-tone-7-bg);
+  color: var(--sf-cat-tone-7-fg);
+}
+.sf-page .sf-category-letter--tone-8 {
+  background: var(--sf-cat-tone-8-bg);
+  color: var(--sf-cat-tone-8-fg);
+}
+.sf-page .sf-category-tile__check {
+  position: absolute;
+  top: var(--sf-space-2);
+  right: var(--sf-space-2);
+  display: grid;
+  place-items: center;
+  width: var(--sf-space-6);
+  height: var(--sf-space-6);
+  border-radius: 50%;
+  background: var(--sf-primary);
+  color: var(--sf-on-media);
+  box-shadow: var(--sf-shadow-card);
+}
+.sf-page .sf-category-tile__subs {
+  margin-top: calc(-1 * var(--sf-space-1));
+  padding: 0 var(--sf-space-1);
+  color: var(--sf-muted);
+  font-size: var(--sf-text-xs);
+}
+
+/* --- Сайдбар: выбранная категория и подкатегории --- */
+.sf-page .sf-sidebar-main-cats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-page .sf-sidebar-main-cats .sf-sidebar-cat-item {
+  justify-content: space-between;
+}
+.sf-page .sf-sidebar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-height: var(--sf-control);
+  color: var(--sf-primary);
+  font-size: var(--sf-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sf-page .sf-sidebar-back:hover {
+  text-decoration: underline;
+}
+.sf-page .sf-sidebar-cat-current {
+  margin: 0;
+  color: var(--sf-text);
+  font-size: var(--sf-text-md);
+  font-weight: 700;
+}
+.sf-page .sf-sidebar-subcats {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sf-page .sf-sidebar-subcat {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-height: var(--sf-control);
+  color: var(--sf-text);
+  font-size: var(--sf-text-sm);
+  cursor: pointer;
+}
+.sf-page .sf-sidebar-subcat input {
+  flex: none;
+  width: var(--sf-check-size);
+  height: var(--sf-check-size);
+  margin: 0;
+  accent-color: var(--sf-primary);
+}
+.sf-page .sf-sidebar-subcat .sf-sidebar-cat-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sf-page .sf-sidebar-subcat:has(input:focus-visible) {
+  outline: 2px solid var(--sf-primary);
+  outline-offset: 2px;
+  border-radius: var(--sf-radius-input);
+}
+
+@media (max-width: 768px) {
+  .sf-page .sf-category-tile--active,
+  .sf-page .sf-category-tile--active:hover {
+    box-shadow: none;
+  }
+  .sf-page .sf-category-tile--active .sf-category-tile__media {
+    box-shadow: none;
+  }
+  .sf-page .sf-category-tile__frame {
+    width: 100%;
+    border-radius: var(--sf-radius-card);
+  }
+  .sf-page .sf-category-tile--active .sf-category-tile__frame {
+    outline: 2px solid var(--sf-primary);
+    outline-offset: 0;
+  }
+  .sf-page .sf-category-tile__check {
+    top: var(--sf-space-1);
+    right: var(--sf-space-1);
+    width: var(--sf-space-5);
+    height: var(--sf-space-5);
+  }
+  .sf-page .sf-category-letter {
+    font-size: var(--sf-text-xl);
+  }
+  .sf-page .sf-category-tile__subs {
+    margin-top: 0;
+    padding: 0;
+    font-size: var(--sf-text-2xs);
+  }
+}

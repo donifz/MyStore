@@ -82,6 +82,36 @@ describe('public storefront', () => {
     expect(local.body.items.some((item: any) => item.id === product.id)).toBe(
       true,
     );
+    const tiles = await request(http()).get('/public/categories').expect(200);
+    const toys = tiles.body.items.find((item: any) => item.id === 'toys');
+    expect(toys).toMatchObject({ name: 'Игрушки', productCount: 1 });
+    expect(toys.subcategories).toEqual([
+      { name: 'Робототехника', productCount: 1 },
+    ]);
+    expect(Array.isArray(toys.photos)).toBe(true);
+    expect(tiles.body.items.every((item: any) => item.productCount > 0)).toBe(
+      true,
+    );
+    const inOtherCity = await request(http())
+      .get('/public/categories')
+      .query({ city: 'Нигде' })
+      .expect(200);
+    expect(inOtherCity.body.items).toEqual([]);
+    const byId = await request(http())
+      .get('/public/products')
+      .query({ category: 'toys' })
+      .expect(200);
+    expect(byId.body.items.map((item: any) => item.id)).toContain(product.id);
+    const sub = await request(http())
+      .get('/public/products')
+      .query({ category: 'toys', subcategory: ['Робототехника', 'Пазлы'] })
+      .expect(200);
+    expect(sub.body.items.map((item: any) => item.id)).toContain(product.id);
+    const otherSub = await request(http())
+      .get('/public/products')
+      .query({ category: 'toys', subcategory: 'Пазлы' })
+      .expect(200);
+    expect(otherSub.body.items).toEqual([]);
   });
 
   it('keeps existing shops hidden, restricts profile to owner and validates publication', async () => {

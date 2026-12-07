@@ -61,6 +61,26 @@
   --sf-hero-grad-rose: linear-gradient(135deg, #9f1239 0%, #f43f5e 100%);
   --sf-hero-grad-purple: linear-gradient(135deg, #581c87 0%, #9333ea 100%);
   --sf-unavailable-opacity: 0.5;
+  /* Category letter tiles: bg/fg pairs, picked by category id (AA ≥ 4.5:1). */
+  --sf-cat-tone-1-bg: #dbeafe;
+  --sf-cat-tone-1-fg: #1e3a8a;
+  --sf-cat-tone-2-bg: #dcfce7;
+  --sf-cat-tone-2-fg: #14532d;
+  --sf-cat-tone-3-bg: #fef3c7;
+  --sf-cat-tone-3-fg: #78350f;
+  --sf-cat-tone-4-bg: #fce7f3;
+  --sf-cat-tone-4-fg: #831843;
+  --sf-cat-tone-5-bg: #ede9fe;
+  --sf-cat-tone-5-fg: #4c1d95;
+  --sf-cat-tone-6-bg: #ccfbf1;
+  --sf-cat-tone-6-fg: #134e4a;
+  --sf-cat-tone-7-bg: #ffedd5;
+  --sf-cat-tone-7-fg: #7c2d12;
+  --sf-cat-tone-8-bg: #e0e7ff;
+  --sf-cat-tone-8-fg: #312e81;
+  --sf-text-letter-tile: clamp(32px, 4vw, 44px);
+  --sf-collage-gap: 2px;
+  --sf-check-size: 18px;
   --sf-shadow:
     0 2px 6px -1px rgba(15, 23, 42, 0.04), 0 1px 3px -1px rgba(15, 23, 42, 0.03);
   --sf-shadow-card:

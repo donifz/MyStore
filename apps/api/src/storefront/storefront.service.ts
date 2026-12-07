@@ -42,6 +42,7 @@ export type PublicQuery = {
   pageSize: number;
   store: string;
   category: string;
+  subcategory?: string[];
   inStock: string;
   sort: string;
   attributes?: Record<string, string | string[]>;
@@ -326,6 +327,64 @@ export class StorefrontService {
     );
     return { locations, categories: categories.map((r: any) => r.category) };
   }
+  /**
+   * Main (platform) categories that have published products, with the shops'
+   * own categories inside them as subcategories and up to four photos for a
+   * tile collage. Counts follow the given city and stock filters.
+   */
+  async categories(filters: { city?: string; inStock?: boolean } = {}) {
+    const params = [filters.city || '', filters.inStock === true];
+    const where =
+      "s.published AND (NOT s.marketplace_blocked) AND v.published AND NOT v.archived AND p.category<>'' AND pc.code IS NOT NULL AND ($1='' OR s.city=$1) AND ($2=false OR COALESCE(b.physical,0)-COALESCE(b.reserved,0)>0)";
+    const rows = await this.db.query(
+      `SELECT pc.code AS id, pc.name, p.category AS subcategory, count(*)::int AS "productCount"` +
+        this.from +
+        ' WHERE ' +
+        where +
+        ' GROUP BY pc.code, pc.name, p.category ORDER BY pc.name, p.category',
+      params,
+    );
+    const photos = await this.db.query(
+      `SELECT id, url FROM (SELECT pc.code AS id, '/api/public/stores/' || s.slug || '/products/' || v.id || '/photo' AS url, row_number() OVER (PARTITION BY pc.code ORDER BY (COALESCE(b.physical,0)-COALESCE(b.reserved,0) > 0) DESC, p.approved_at DESC NULLS LAST, v.id) AS n` +
+        this.from +
+        ' WHERE ' +
+        where +
+        ' AND p.photo_data IS NOT NULL) ranked WHERE n <= 4 ORDER BY id, n',
+      params,
+    );
+    const byId = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        productCount: number;
+        subcategories: { name: string; productCount: number }[];
+        photos: string[];
+      }
+    >();
+    for (const r of rows) {
+      let item = byId.get(r.id);
+      if (!item) {
+        item = {
+          id: r.id,
+          name: r.name,
+          productCount: 0,
+          subcategories: [],
+          photos: [],
+        };
+        byId.set(r.id, item);
+      }
+      item.productCount += r.productCount;
+      // A shop category named like the main one is not a subcategory.
+      if (r.subcategory.trim().toLowerCase() !== r.name.trim().toLowerCase())
+        item.subcategories.push({
+          name: r.subcategory,
+          productCount: r.productCount,
+        });
+    }
+    for (const r of photos) byId.get(r.id)?.photos.push(r.url);
+    return { items: [...byId.values()] };
+  }
   async stores(
     q: string,
     page: number,
@@ -430,7 +489,7 @@ export class StorefrontService {
     const canonicalStore = store ? await this.canonicalSlug(store) : '';
     const minRating =
       query.minRating && query.minRating > 0 ? query.minRating : 0;
-    const where = `s.published AND (NOT s.marketplace_blocked) AND v.published AND NOT v.archived AND (p.name ILIKE $1 OR s.name ILIKE $1 OR v.barcode ILIKE $1 OR v.sku ILIKE $1) AND ($2='' OR s.slug=$2) AND ($3='' OR (CASE WHEN $2='' THEN COALESCE(pc.name,p.category) ELSE p.category END)=$3) AND ($4=false OR COALESCE(b.physical,0)-COALESCE(b.reserved,0)>0) AND ($5='' OR s.city=$5) AND v.sale_price_minor BETWEEN $6 AND $7 AND ($8=0 OR COALESCE((SELECT avg(sr.rating)::numeric FROM storefront_reviews sr WHERE sr.variant_id=v.id),0)>=$8)`;
+    const where = `s.published AND (NOT s.marketplace_blocked) AND v.published AND NOT v.archived AND (p.name ILIKE $1 OR s.name ILIKE $1 OR v.barcode ILIKE $1 OR v.sku ILIKE $1) AND ($2='' OR s.slug=$2) AND ($3='' OR (CASE WHEN $2='' THEN COALESCE(pc.name,p.category) ELSE p.category END)=$3 OR ($2='' AND pc.code=$3)) AND ($4=false OR COALESCE(b.physical,0)-COALESCE(b.reserved,0)>0) AND ($5='' OR s.city=$5) AND v.sale_price_minor BETWEEN $6 AND $7 AND ($8=0 OR COALESCE((SELECT avg(sr.rating)::numeric FROM storefront_reviews sr WHERE sr.variant_id=v.id),0)>=$8)`;
     if (
       query.minPrice !== undefined &&
       query.maxPrice !== undefined &&
@@ -448,6 +507,12 @@ export class StorefrontService {
       minRating,
     ];
     let extraWhere = '';
+    const subcategories = (query.subcategory ?? []).filter(Boolean);
+    if (subcategories.length) {
+      // Subcategories of a main category are the shops' own root categories.
+      params.push(subcategories);
+      extraWhere += ` AND p.category = ANY($${params.length}::text[])`;
+    }
     if (query.attributes && typeof query.attributes === 'object') {
       for (const [k, v] of Object.entries(query.attributes)) {
         if (!k || v === undefined || v === '') continue;

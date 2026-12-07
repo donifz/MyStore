@@ -11,9 +11,11 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   Allow,
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -61,8 +63,21 @@ class ProductQuery extends StoreQuery {
   @Max(5)
   minRating?: number;
   @IsOptional() @IsString() @MaxLength(80) store = '';
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === undefined ? undefined : Array.isArray(value) ? value : [value],
+  )
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  subcategory?: string[];
   @IsIn(['true', 'false']) inStock = 'false';
   @IsIn(['name', 'price-asc', 'price-desc', 'newest']) sort = 'newest';
+}
+class CategoriesQuery {
+  @IsOptional() @IsString() @MaxLength(80) city = '';
+  @IsOptional() @IsIn(['true', 'false']) inStock = 'false';
 }
 class CreateReviewDto {
   @IsString()
@@ -120,6 +135,16 @@ export class PublicStorefrontController {
   }
   @Get('filters') filters() {
     return this.service.filters();
+  }
+  @Get('categories') categories(
+    @Query() q: CategoriesQuery,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.service.categories({
+      city: q.city,
+      inStock: q.inStock === 'true',
+    });
   }
   @Get('stores') stores(
     @Query() q: StoreQuery,
