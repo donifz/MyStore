@@ -21,7 +21,7 @@ import {
 } from '../../components/ui';
 import Pagination from '../../components/Pagination';
 import Refresh from '../../components/Refresh';
-import { metadata, breadcrumbsJson } from '../../lib/seo';
+import { metadata, listingSeo, breadcrumbsJson } from '../../lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,14 +30,12 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Search>;
 }) {
+  const seo = listingSeo('/shops', await searchParams);
   return metadata(
-    'Магазины рядом — MyStore',
+    'Магазины рядом' + (seo.page > 1 ? ` — страница ${seo.page}` : ''),
     'Магазины вашего города и их товары: актуальное наличие из кассы, быстрая выдача и контакты продавцов.',
-    '/shops',
-    {
-      noindex: Object.keys(await searchParams).length > 0,
-      image: '/osh-hero.webp',
-    },
+    seo.path,
+    { noindex: seo.noindex, image: '/osh-hero.webp' },
   );
 }
 

@@ -7,7 +7,7 @@ import UiKitExamples from '../../components/UiKitExamples';
 // The production HTTP wrapper provides a per-request CSP nonce.
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'UI-kit MyStore',
+  title: 'UI-kit',
   robots: { index: false, follow: false },
 };
 const colors = [

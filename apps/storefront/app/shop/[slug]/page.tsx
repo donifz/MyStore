@@ -7,7 +7,12 @@ import {
   Store,
   Search,
 } from '../../../lib/public-api';
-import { metadata, storeJson, breadcrumbsJson } from '../../../lib/seo';
+import {
+  metadata,
+  listingSeo,
+  storeJson,
+  breadcrumbsJson,
+} from '../../../lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,14 +28,12 @@ export async function generateMetadata({ params, searchParams }: Props) {
     const preview =
       s.previewPhotos?.[0] ||
       (s.banner?.imageDataUrl ? s.banner.imageDataUrl : undefined);
+    const seo = listingSeo('/shop/' + s.slug, await searchParams);
     return metadata(
-      s.name + ' — MyStore',
+      s.name + (seo.page > 1 ? ` — страница ${seo.page}` : ''),
       s.description || `Каталог магазина ${s.name}, ${s.city}. Цены и наличие.`,
-      '/shop/' + s.slug,
-      {
-        noindex: Object.keys(await searchParams).length > 0,
-        image: preview,
-      },
+      seo.path,
+      { noindex: seo.noindex, image: preview },
     );
   } catch (e) {
     if (e instanceof PublicApiError && e.status === 404) notFound();

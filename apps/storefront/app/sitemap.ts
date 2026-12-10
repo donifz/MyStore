@@ -6,42 +6,37 @@ export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = publicBase();
-  const now = new Date();
+  // No lastModified: the API exposes no real change date, and a sitemap where
+  // every URL claims "modified now" teaches Google to ignore lastmod.
 
   const urls: MetadataRoute.Sitemap = [
     {
       url: `${base}/`,
-      lastModified: now,
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
       url: `${base}/catalog`,
-      lastModified: now,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${base}/shops`,
-      lastModified: now,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${base}/terms`,
-      lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.3,
     },
     {
       url: `${base}/privacy`,
-      lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.3,
     },
     {
       url: `${base}/site-map`,
-      lastModified: now,
       changeFrequency: 'daily',
       priority: 0.5,
     },
@@ -63,7 +58,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (!s.slug) continue;
         addUrl({
           url: `${base}/shop/${encodeURIComponent(s.slug)}`,
-          lastModified: now,
           changeFrequency: 'daily',
           priority: 0.8,
         });
@@ -85,7 +79,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (p.store?.slug && p.id) {
           addUrl({
             url: `${base}/shop/${encodeURIComponent(p.store.slug)}/products/${encodeURIComponent(p.id)}`,
-            lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.7,
           });

@@ -1,7 +1,12 @@
 import { headers } from 'next/headers';
 import Catalog from '../components/Catalog';
 import { Search } from '../lib/public-api';
-import { metadata, websiteJson, organizationJson } from '../lib/seo';
+import {
+  metadata,
+  listingSeo,
+  websiteJson,
+  organizationJson,
+} from '../lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,14 +15,13 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Search>;
 }) {
+  const seo = listingSeo('/', await searchParams);
   return metadata(
-    'Товары местных магазинов — MyStore',
+    'Товары местных магазинов' +
+      (seo.page > 1 ? ` — страница ${seo.page}` : ''),
     'Товары магазинов Кыргызстана: цены, актуальное наличие и контакты продавцов.',
-    '/',
-    {
-      noindex: Object.keys(await searchParams).length > 0,
-      image: '/osh-hero.webp',
-    },
+    seo.path,
+    { noindex: seo.noindex, image: '/osh-hero.webp' },
   );
 }
 
