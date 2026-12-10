@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import Catalog from '../components/Catalog';
-import { Search } from '../lib/public-api';
+import { Search, catalogPageHasProducts } from '../lib/public-api';
 import {
   metadata,
   listingSeo,
@@ -15,7 +15,11 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Search>;
 }) {
-  const seo = listingSeo('/', await searchParams);
+  const search = await searchParams;
+  const seo = listingSeo('/', search);
+  if (seo.page > 1 && !(await catalogPageHasProducts(search))) {
+    seo.noindex = true;
+  }
   return metadata(
     'Товары местных магазинов' +
       (seo.page > 1 ? ` — страница ${seo.page}` : ''),

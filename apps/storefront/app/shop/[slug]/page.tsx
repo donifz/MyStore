@@ -6,6 +6,7 @@ import {
   PublicApiError,
   Store,
   Search,
+  catalogPageHasProducts,
 } from '../../../lib/public-api';
 import {
   metadata,
@@ -28,7 +29,11 @@ export async function generateMetadata({ params, searchParams }: Props) {
     const preview =
       s.previewPhotos?.[0] ||
       (s.banner?.imageDataUrl ? s.banner.imageDataUrl : undefined);
-    const seo = listingSeo('/shop/' + s.slug, await searchParams);
+    const search = await searchParams;
+    const seo = listingSeo('/shop/' + s.slug, search);
+    if (seo.page > 1 && !(await catalogPageHasProducts(search, s.slug))) {
+      seo.noindex = true;
+    }
     return metadata(
       s.name + (seo.page > 1 ? ` — страница ${seo.page}` : ''),
       s.description || `Каталог магазина ${s.name}, ${s.city}. Цены и наличие.`,

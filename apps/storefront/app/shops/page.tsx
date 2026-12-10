@@ -31,6 +31,13 @@ export async function generateMetadata({
   searchParams: Promise<Search>;
 }) {
   const seo = listingSeo('/shops', await searchParams);
+  if (seo.page > 1) {
+    // Same request as the page body (React cache); empty pages stay noindex.
+    const stores = await publicApi<Page<Store>>(
+      '/stores?page=' + seo.page,
+    ).catch(() => null);
+    if (!stores?.items.length) seo.noindex = true;
+  }
   return metadata(
     'Магазины рядом' + (seo.page > 1 ? ` — страница ${seo.page}` : ''),
     'Магазины вашего города и их товары: актуальное наличие из кассы, быстрая выдача и контакты продавцов.',
