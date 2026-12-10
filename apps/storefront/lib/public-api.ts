@@ -294,3 +294,20 @@ export const publicFilters = cache(async (): Promise<PublicFilters> => {
       : [],
   };
 });
+/**
+ * Whether a paginated catalogue page (home or a shop) actually lists
+ * products. Uses the same request as components/Catalog, so React's
+ * per-request cache serves it without a second API call. Pages past the last
+ * one render "На этой странице товаров нет" and must stay noindex.
+ */
+export async function catalogPageHasProducts(search: Search, slug?: string) {
+  const filter = query(search, slug);
+  try {
+    const products = await publicApi<Products>(
+      filter.params.size ? '/products?' + filter.params : '/products',
+    );
+    return products.items.length > 0;
+  } catch {
+    return false;
+  }
+}

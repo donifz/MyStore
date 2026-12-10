@@ -18,8 +18,44 @@ export type SeoOptions = {
   keywords?: string[];
 };
 
+const SITE_NAME = 'MyStore';
+
+/**
+ * Page titles end with exactly one "| MyStore". Callers may pass a title with
+ * or without the brand; any trailing "— MyStore" / "| MyStore" is dropped and
+ * the suffix is added once. Returned as an absolute title so the root
+ * layout's template cannot append the brand a second time.
+ */
+export function pageTitle(title: string) {
+  const clean = title.replace(/\s*[—|-]\s*MyStore\s*$/u, '').trim();
+  return clean ? `${clean} | ${SITE_NAME}` : SITE_NAME;
+}
+
+/**
+ * Indexing rules for paginated listings (home, shop, shops). Plain pages
+ * (?page=N, N > 1) are indexable and self-canonical so Google can follow the
+ * product links on them; any filter, search or sort stays noindex and points
+ * at the unfiltered listing.
+ */
+export function listingSeo(
+  path: string,
+  search: Record<string, string | string[] | undefined>,
+) {
+  const keys = Object.keys(search).filter((k) => search[k] !== undefined);
+  const raw = search.page;
+  const page =
+    typeof raw === 'string' && /^\d{1,4}$/.test(raw) ? Number(raw) : NaN;
+  if (keys.length === 0 || (keys.length === 1 && page === 1)) {
+    return { path, noindex: false, page: 1 };
+  }
+  if (keys.length === 1 && page > 1) {
+    return { path: `${path}?page=${page}`, noindex: false, page };
+  }
+  return { path, noindex: true, page: 1 };
+}
+
 export function metadata(
-  title: string,
+  rawTitle: string,
   description: string,
   path: string,
   noindexOrOptions: boolean | SeoOptions = false,
@@ -29,15 +65,18 @@ export function metadata(
       ? { noindex: noindexOrOptions }
       : (noindexOrOptions ?? {});
 
+  const title = pageTitle(rawTitle);
   const url = path.startsWith('http') ? path : publicBase() + path;
-  const imageUrl = options.image
-    ? options.image.startsWith('http')
-      ? options.image
-      : publicBase() + options.image
-    : undefined;
+  // Inline data: banners cannot be fetched by social/search crawlers.
+  const imageUrl =
+    options.image && !options.image.startsWith('data:')
+      ? options.image.startsWith('http')
+        ? options.image
+        : publicBase() + options.image
+      : undefined;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords: options.keywords,
     alternates: { canonical: url },
