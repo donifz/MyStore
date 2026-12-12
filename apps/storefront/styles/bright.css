@@ -602,6 +602,13 @@
   position: relative;
   min-height: var(--sf-control);
 }
+/* Текст карточки сохраняет ширину, чтобы не менялись переносы и высота. */
+.sf-page
+  .sf-product-card
+  .sf-card-body:has(> .sf-buy-actions--in-cart)
+  > .sf-product-copy {
+  margin-right: calc(var(--sf-control) + 8px);
+}
 .sf-page .sf-product-card .sf-buy-actions--in-cart {
   position: absolute;
   right: 8px;
