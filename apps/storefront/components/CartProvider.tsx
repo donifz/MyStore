@@ -293,8 +293,7 @@ export function cartTotals(items: CartItem[]) {
 }
 /**
  * Cart entry point. `icon` is the compact round button; `labeled` (header)
- * and `mobile` (bottom navigation) show «Корзина» with a count badge; the
- * cart sum stays in the accessible name.
+ * and `mobile` (bottom navigation) show the cart sum as the caption.
  */
 export function CartLink({
   variant = 'icon',
@@ -327,7 +326,7 @@ export function CartLink({
           )}
         </span>
         <span className="sf-header-action__label" aria-hidden="true">
-          Корзина
+          {caption}
         </span>
       </Link>
     );

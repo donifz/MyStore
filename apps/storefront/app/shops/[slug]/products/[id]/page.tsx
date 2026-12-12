@@ -175,7 +175,7 @@ export default async function ProductPage({ params }: Props) {
               </span>
             )}
           </Link>
-          <h1 className="sf-detail-heading">{v.name}</h1>
+          <h1>{v.name}</h1>
           <Price minor={v.salePriceMinor} className="sf-detail-price" />
           <p
             className={

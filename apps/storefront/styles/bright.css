@@ -586,10 +586,34 @@
   width: auto;
   margin: 0;
 }
-.sf-page .sf-buy-actions--in-cart,
+/* Восстановление заказа: кнопка на всю ширину под текстом. */
 .sf-page .sf-buy-actions--card:has(> .sf-button) {
   flex-basis: 100%;
   width: 100%;
+}
+.sf-page .sf-buy-actions--card > .sf-button {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: normal;
+}
+/* Товар в корзине: «− N +» ложится на низ фото, карточка не меняет высоту. */
+.sf-page .sf-product-card .sf-card-body {
+  position: relative;
+}
+.sf-page .sf-product-card .sf-buy-actions--in-cart {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 16px);
+  left: 8px;
+  z-index: 2;
+  width: auto;
+}
+.sf-page .sf-product-card .sf-buy-actions--in-cart .sf-card-stepper {
+  width: 100%;
+  box-shadow:
+    inset 0 0 0 1.5px var(--sf-border),
+    0 6px 18px rgb(20 33 61 / 18%);
 }
 .sf-page .sf-card-add {
   display: grid;
@@ -803,12 +827,19 @@
 }
 
 /* --- Адаптивность: планшет --- */
+@media (max-width: 1379px) {
+  .sf-page .sf-catalog-results .sf-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1199px) {
   .sf-page .sf-product-grid--rail {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+@media (max-width: 1099px) {
   .sf-page .sf-catalog-results .sf-product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 1099px) {
@@ -851,9 +882,6 @@
   .sf-page .sf-category-tile__name {
     font-size: var(--sf-text-xs);
     line-height: 1.2;
-  }
-  .sf-page .sf-catalog-results .sf-product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -951,7 +979,7 @@
   .sf-page .sf-product-grid--rail,
   .sf-page .sf-catalog-results .sf-product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 10px;
+    gap: 16px;
   }
   .sf-page .sf-card-price {
     font-size: 16px;
@@ -985,7 +1013,7 @@
   .sf-page .sf-product-grid,
   .sf-page .sf-product-grid--rail,
   .sf-page .sf-catalog-results .sf-product-grid {
-    gap: 12px 8px;
+    gap: 16px 8px;
   }
   .sf-page .sf-card-body {
     padding: 0 2px;
@@ -1158,7 +1186,7 @@
 .sf-page .sf-detail-store__status--open {
   color: var(--sf-success);
 }
-.sf-page .sf-detail-heading {
+.sf-page .sf-purchase-panel h1 {
   margin: 0;
   font-size: clamp(24px, 2.6vw, 34px);
   overflow-wrap: anywhere;
@@ -1361,7 +1389,7 @@
   }
   /* Нижняя панель покупки вместо меню: степпер 52 px и «В корзину». */
   .sf-page:has(.sf-product-page) .sf-home-mobile-nav {
-    display: none;
+    display: none !important;
   }
   .sf-page .sf-product-page {
     padding-bottom: 88px;
@@ -2100,5 +2128,22 @@
   .sf-page .sf-store-hero,
   .sf-page .sf-store-header-container {
     border-radius: var(--sf-radius-block);
+  }
+}
+
+/* Узкие карточки: подпись «в корзине» остаётся только для экранного диктора. */
+@media (max-width: 600px) {
+  .sf-page .sf-product-card .sf-card-stepper-unit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 350px) {
+  .sf-page .sf-catalog-results .sf-product-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
