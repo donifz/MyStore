@@ -10,21 +10,11 @@ const headerReady = async (page: Page) => {
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test('home shows open stores, pickup promo and store open status', async ({
-  page,
-}) => {
+test('home shows hero panels and store open status', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const openNow = page.getByRole('region', { name: 'Открыто сейчас' });
-  await expect(openNow).toBeVisible();
-  await expect(openNow).toContainText('Круглосуточный');
-  await expect(openNow).toContainText('Открыто до 23:59');
-  await expect(openNow).not.toContainText('Закрытый магазин');
-  await expect(
-    page.getByRole('link', { name: /Забрать сегодня.*Товары в наличии/ }),
-  ).toHaveAttribute('href', '/?inStock=true#catalog');
-  // The phone-only «open now» line is hidden on desktop.
-  await expect(page.locator('.sf-home-open-line')).toBeHidden();
+  // Two colored panels next to the carousel, as in the mockup.
+  await expect(page.locator('.sf-hero-panel')).toHaveCount(2);
 
   const minis = page.locator('.sf-store-mini');
   await expect(minis.filter({ hasText: 'Круглосуточный' })).toContainText(
@@ -102,7 +92,7 @@ test('carousel has pause, counter and respects reduced motion', async ({
   ).toBeVisible();
 });
 
-test('phone carousel is a scroll-snap strip and the open line is shown', async ({
+test('phone carousel is a scroll-snap strip and categories scroll sideways', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -114,15 +104,15 @@ test('phone carousel is a scroll-snap strip and the open line is shown', async (
   await expect(page.locator('.sf-hero-slide')).toHaveCount(2);
   await expect(page.locator('.sf-hero-slide').nth(1)).toBeVisible();
   await expect(page.locator('.sf-hero-controls')).toBeHidden();
-  await expect(page.locator('.sf-home-open-line')).toContainText(
-    '1 магазин открыт сейчас',
-  );
-  const tileColumns = await page
+  // Round category tiles scroll sideways on phones.
+  const tilesLayout = await page
     .locator('.sf-category-tiles')
-    .evaluate(
-      (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
-    );
-  expect(tileColumns).toBe(4);
+    .evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { display: cs.display, overflowX: cs.overflowX };
+    });
+  expect(tilesLayout.display).toBe('flex');
+  expect(['auto', 'scroll']).toContain(tilesLayout.overflowX);
   expect(await noOverflow(page)).toBe(true);
 });
 

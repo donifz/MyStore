@@ -1,9 +1,5 @@
 import Link from 'next/link';
-import {
-  formatRating,
-  pluralizeReviews,
-  type Product,
-} from '../../lib/public-api';
+import type { Product } from '../../lib/public-api';
 import type { StoreOpenStatus } from '../../lib/store-hours';
 import Price from './Price';
 import BuyButton from '../BuyButton';
@@ -11,33 +7,46 @@ import FavoriteButton from './FavoriteButton';
 import ProductPhoto from './ProductPhoto';
 
 type Availability = {
+  /** Short label for the chip on the photo. */
+  chip: string;
+  /** Full wording for screen readers and the chip title. */
   text: string;
   tone: 'success' | 'warning' | 'muted';
 };
 
 /**
- * Availability line from real stock and, when the store publishes a
- * schedule, whether it is open now. `status === undefined` means unknown.
+ * Availability from real stock and, when the store publishes a schedule,
+ * whether it is open now. `status === undefined` means unknown.
  */
 export function productAvailability(
   available: number,
   status?: StoreOpenStatus | null,
 ): Availability {
-  if (available < 1) return { text: 'Нет в наличии', tone: 'muted' };
-  if (!status) return { text: 'В наличии', tone: 'success' };
+  if (available < 1)
+    return { chip: 'Нет в наличии', text: 'Нет в наличии', tone: 'muted' };
+  if (!status) return { chip: 'В наличии', text: 'В наличии', tone: 'success' };
   if (status.isOpen)
     return {
+      chip: 'Сегодня',
       text: 'Забрать сегодня · отложат после заказа',
       tone: 'success',
     };
-  if (status.opensAt)
+  if (status.opensAt) {
+    const when = `${status.opensTomorrow ? 'завтра ' : ''}в ${status.opensAt}`;
     return {
-      text: `В наличии · магазин откроется ${status.opensTomorrow ? 'завтра ' : ''}в ${status.opensAt}`,
+      chip: `Откроется ${when}`,
+      text: `В наличии · магазин откроется ${when}`,
       tone: 'warning',
     };
-  return { text: 'В наличии · магазин сейчас закрыт', tone: 'warning' };
+  }
+  return {
+    chip: 'Магазин закрыт',
+    text: 'В наличии · магазин сейчас закрыт',
+    tone: 'warning',
+  };
 }
 
+/** Product card from the mockup: photo with status chip, price, name, store, «+». */
 export default function ProductCard({
   product: p,
   storeView = false,
@@ -48,9 +57,6 @@ export default function ProductCard({
   openStatus?: StoreOpenStatus | null;
 }) {
   const href = `/shop/${p.store.slug}/products/${p.id}`;
-  const hasRating = Boolean(
-    p.ratingCount && p.ratingCount > 0 && p.ratingAverage,
-  );
   const photoCount = Math.min(p.photoUrls?.length ?? 0, 5);
   const unavailable = p.available < 1;
   const availability = productAvailability(p.available, openStatus);
@@ -71,11 +77,13 @@ export default function ProductCard({
             <ProductPhoto src={p.photoUrl} alt={p.name} category={p.category} />
           </div>
         </Link>
-        {!storeView && p.category && (
-          <span className="sf-card-category-tag sf-card-category-tag--default">
-            {p.category}
-          </span>
-        )}
+        <span
+          className={`sf-card-chip sf-card-availability sf-card-availability--${availability.tone}`}
+          title={availability.text}
+        >
+          <span aria-hidden="true">{availability.chip}</span>
+          <span className="sf-sr-only">{availability.text}</span>
+        </span>
         <FavoriteButton product={p} />
         {photoCount > 1 && (
           <span className="sf-card-dots" aria-hidden="true">
@@ -92,38 +100,22 @@ export default function ProductCard({
           </span>
         )}
       </div>
-      <div className="sf-product-copy">
-        <Price minor={p.salePriceMinor} className="sf-card-price" />
-        <h3 className="sf-card-title">
-          <Link href={href}>{p.name}</Link>
-        </h3>
-        {(hasRating || !storeView) && (
-          <p className="sf-card-meta">
-            {hasRating && (
-              <span className="sf-card-rating">
-                <span className="sf-star-glyph" aria-hidden="true">
-                  ★
-                </span>{' '}
-                <span className="sf-sr-only">Рейтинг</span>
-                {formatRating(p.ratingAverage!)} ·{' '}
-                {pluralizeReviews(p.ratingCount!)}
-                {!storeView && ' · '}
-              </span>
-            )}
-            {!storeView && (
+      <div className="sf-card-body">
+        <div className="sf-product-copy">
+          <Price minor={p.salePriceMinor} className="sf-card-price" />
+          <h3 className="sf-card-title">
+            <Link href={href}>{p.name}</Link>
+          </h3>
+          {!storeView && (
+            <p className="sf-card-meta">
               <Link className="sf-card-seller" href={'/shop/' + p.store.slug}>
                 {p.store.name}
               </Link>
-            )}
-          </p>
-        )}
-        <p
-          className={`sf-card-availability sf-card-availability--${availability.tone}`}
-        >
-          {availability.text}
-        </p>
+            </p>
+          )}
+        </div>
+        <BuyButton product={p} card />
       </div>
-      <BuyButton product={p} card />
     </article>
   );
 }

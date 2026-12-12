@@ -50,11 +50,11 @@ test('a selected category shows subcategories, chips and works with JS', async (
     .getByRole('link', { name: /Товары для дома/ });
   await expect(tile).toHaveAttribute('aria-current', 'true');
   await expect(tile.locator('.sf-category-tile__check')).toBeVisible();
-  const border = await tile.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { color: cs.borderTopColor, shadow: cs.boxShadow };
-  });
-  expect(border.shadow).toContain('inset');
+  // The selected round tile gets a blue ring.
+  const ring = await tile
+    .locator('.sf-category-tile__media')
+    .evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(ring).toContain('rgb(29, 107, 243)');
 
   const sidebar = page.locator('.sf-catalog-sidebar');
   await expect(

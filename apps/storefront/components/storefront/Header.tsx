@@ -23,33 +23,21 @@ export default async function Header() {
         <div className="sf-container sf-masthead__row">
           <Link href="/" className="sf-brand sf-masthead__brand">
             <span className="sf-brand__mark" aria-hidden="true">
-              <Icon name="bag" width={20} height={20} />
+              M
             </span>
-            <span>
-              <strong>MyStore</strong>
-            </span>
+            <span className="sf-brand__name">MyStore</span>
           </Link>
-          <Link href="/catalog" className="sf-masthead__catalog">
-            <Icon name="menu" width={18} height={18} />
-            Каталог
-          </Link>
-          <SearchSuggest categories={categories} />
           <div className="sf-masthead__city">
             <CityPicker cities={cities} />
           </div>
+          <SearchSuggest categories={categories} />
           <nav className="sf-masthead__actions" aria-label="Личное">
-            <a href="/buyer" className="sf-header-action sf-masthead__desktop">
-              <span className="sf-header-action__icon">
-                <Icon name="user" />
-              </span>
-              <span className="sf-header-action__label">Профиль</span>
-            </a>
             <Link
               href="/orders"
               className="sf-header-action sf-masthead__desktop"
             >
               <span className="sf-header-action__icon">
-                <Icon name="receipt" />
+                <Icon name="bag" />
               </span>
               <span className="sf-header-action__label">Заказы</span>
             </Link>
@@ -68,6 +56,12 @@ export default async function Header() {
             <span className="sf-masthead__desktop sf-masthead__cart">
               <CartLink variant="labeled" />
             </span>
+            <a href="/buyer" className="sf-header-action sf-masthead__desktop">
+              <span className="sf-header-action__icon">
+                <Icon name="user" />
+              </span>
+              <span className="sf-header-action__label">Профиль</span>
+            </a>
           </nav>
         </div>
         <SectionNav categories={categories} />

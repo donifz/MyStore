@@ -2,9 +2,8 @@ import Link from 'next/link';
 import type { Product } from '../../lib/public-api';
 import type { StoreOpenStatus } from '../../lib/store-hours';
 import { PICKUP_TODAY_HREF } from '../../lib/storefront-links';
-import BuyButton from '../BuyButton';
-import Price from './Price';
-import ProductPhoto from './ProductPhoto';
+import Icon from './Icon';
+import ProductCard from './ProductCard';
 
 const MAX_ITEMS = 6;
 
@@ -33,51 +32,20 @@ export default function PickupTodayRail({
   return (
     <section className="sf-home-section" aria-labelledby="pickup-today-title">
       <div className="sf-home-section__head">
-        <div className="sf-home-section__title">
-          <h2 id="pickup-today-title">
-            <span className="sf-section-nav__dot" aria-hidden="true" />
-            Забрать сегодня
-          </h2>
-          <p>Магазин открыт, товар на полке — отложат после заказа</p>
-        </div>
+        <h2 id="pickup-today-title">Забрать сегодня</h2>
         <Link href={PICKUP_TODAY_HREF} className="sf-text-link" rel="nofollow">
-          Смотреть все <span aria-hidden="true">→</span>
+          Все <Icon name="arrow" width={18} height={18} />
         </Link>
       </div>
-      <ul className="sf-pickup-rail">
-        {products.map((p) => {
-          const href = `/shop/${p.store.slug}/products/${p.id}`;
-          const open = statuses.get(p.store.slug)?.isOpen;
-          return (
-            <li key={p.id}>
-              <article className="sf-pickup-card">
-                <Link
-                  href={href}
-                  className="sf-pickup-card__media"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  <ProductPhoto
-                    src={p.photoUrl}
-                    alt={p.name}
-                    category={p.category}
-                  />
-                </Link>
-                <div className="sf-pickup-card__copy">
-                  <Price minor={p.salePriceMinor} className="sf-card-price" />
-                  <h3 className="sf-card-title">
-                    <Link href={href}>{p.name}</Link>
-                  </h3>
-                  <p className="sf-card-availability sf-card-availability--success">
-                    {open ? 'Забрать сегодня' : 'В наличии'} · {p.store.name}
-                  </p>
-                </div>
-                <BuyButton product={p} card />
-              </article>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="sf-product-grid sf-product-grid--rail">
+        {products.map((p) => (
+          <ProductCard
+            key={p.id}
+            product={p}
+            openStatus={statuses.get(p.store.slug)}
+          />
+        ))}
+      </div>
     </section>
   );
 }
