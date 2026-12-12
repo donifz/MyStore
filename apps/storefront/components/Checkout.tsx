@@ -1,6 +1,7 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { getStoreOpenStatus } from '../lib/store-hours';
 import { useCart, Receipt, CartItem } from './CartProvider';
 import LegacyCheckout from './LegacyCheckout';
 import { Button, Alert, EmptyState, LinkButton } from './ui';
@@ -278,6 +279,7 @@ function MarketplaceCheckout({
   const primarySlug = slugs[0] || 'mir-igrushek';
   const primaryStore = stores[primarySlug];
 
+  const isDelivery = method(primarySlug) === 'delivery';
   return (
     <div className="sf-stack">
       {c.error && <Alert variant="error">{c.error}</Alert>}
@@ -504,11 +506,11 @@ function MarketplaceCheckout({
             <div className="sf-cart-left-col">
               <div className="sf-cart-page-header">
                 <div className="sf-cart-title-group">
-                  <span className="sf-cart-title-icon" aria-hidden="true">
-                    <Icon name="cart" width={22} height={22} />
-                  </span>
                   <h1 aria-label="Корзина">
-                    Корзина <span aria-hidden="true">({totalQuantity})</span>
+                    Корзина{' '}
+                    <span className="sf-cart-title-count" aria-hidden="true">
+                      {totalQuantity}
+                    </span>
                   </h1>
                 </div>
                 <button
@@ -526,6 +528,7 @@ function MarketplaceCheckout({
                 const lines = c.items.filter((l) => l.storeSlug === slug),
                   pending = c.state.attempts[slug];
                 const store = stores[slug];
+                const openStatus = store ? getStoreOpenStatus(store) : null;
                 return (
                   <section key={slug} className="sf-cart-shop">
                     <div className="sf-cart-shop-head">
@@ -534,23 +537,24 @@ function MarketplaceCheckout({
                         className="sf-cart-shop-link"
                       >
                         <span className="sf-cart-shop-logo" aria-hidden="true">
-                          <Icon name="shop" width={20} height={20} />
+                          {lines[0].storeName.slice(0, 1).toUpperCase()}
                         </span>
                         <span className="sf-cart-shop-meta">
-                          <strong>
-                            {lines[0].storeName}
-                            <span
-                              className="sf-verified-badge"
-                              aria-hidden="true"
-                            >
-                              <Icon name="check" width={11} height={11} />
-                            </span>
-                          </strong>
-                          <small>
-                            {lines.length} товара • {store?.city || 'Ош'}
-                          </small>
+                          <strong>{lines[0].storeName}</strong>
+                          <small>{store?.city || 'Ош'}</small>
                         </span>
                       </Link>
+                      {openStatus && (
+                        <span
+                          className={
+                            openStatus.isOpen
+                              ? 'sf-cart-shop-status sf-cart-shop-status--open'
+                              : 'sf-cart-shop-status'
+                          }
+                        >
+                          {openStatus.isOpen ? 'Открыто' : 'Закрыто'}
+                        </span>
+                      )}
                     </div>
 
                     <fieldset disabled={busy || !!pending}>
@@ -559,12 +563,6 @@ function MarketplaceCheckout({
                       </legend>
                       {lines.map((l) => (
                         <div className="sf-cart-line" key={l.id}>
-                          <span
-                            className="sf-cart-item-check"
-                            aria-hidden="true"
-                          >
-                            <Icon name="check" width={13} height={13} />
-                          </span>
                           <Link
                             className="sf-cart-image"
                             href={`/shop/${slug}/products/${l.id}`}
@@ -579,7 +577,9 @@ function MarketplaceCheckout({
                               {l.name}
                             </Link>
                             <span className="sf-cart-stock-pill">
-                              В наличии
+                              {openStatus?.isOpen
+                                ? 'Можно забрать сегодня'
+                                : 'В наличии'}
                             </span>
                           </div>
                           <div className="sf-quantity">
@@ -670,25 +670,29 @@ function MarketplaceCheckout({
             <aside className="sf-cart-sidebar">
               <section className="sf-cart-order-card">
                 <div className="sf-summary-card-head">
-                  <Icon name="tag" width={20} height={20} />
                   <h2>Ваш заказ</h2>
                 </div>
                 <div className="sf-total-row">
                   <span>Товары ({totalQuantity})</span>
                   <Price minor={total} />
                 </div>
+                {slugs.every((s) => method(s) === 'pickup') && (
+                  <div className="sf-total-row">
+                    <span>Самовывоз</span>
+                    <strong>бесплатно</strong>
+                  </div>
+                )}
                 <div className="sf-total-row sf-grand-total">
-                  <strong>Итого к оплате:</strong>
+                  <strong>Итого</strong>
                   <Price minor={total} />
                 </div>
                 <button
                   type="button"
-                  className="sf-button sf-button--primary sf-full sf-cart-checkout-btn"
+                  className="sf-button sf-button--ink sf-full sf-cart-checkout-btn"
                   onClick={() => setStep('checkout')}
                 >
-                  <Icon name="card" width={18} height={18} />
                   <span>Оформить заказ</span>
-                  <Icon name="arrow" width={16} height={16} />
+                  <Icon name="arrow" width={18} height={18} />
                 </button>
               </section>
 
@@ -818,125 +822,13 @@ function MarketplaceCheckout({
           <h1 className="sf-co-page-title">Оформление заказа</h1>
 
           <form className="sf-co-3col-grid" onSubmit={submit}>
-            {/* Column 1: Buyer & Address */}
-            <div className="sf-co-col">
+            {/* Steps: получение, контакты, адрес (для доставки), оплата */}
+            <div className="sf-co-col sf-co-steps">
               <section className="sf-co-card">
                 <div className="sf-co-card-head">
-                  <Icon name="user" width={20} height={20} />
-                  <h2>Покупатель</h2>
-                </div>
-                <div className="sf-co-fields">
-                  <label className="sf-co-field">
-                    <span className="sf-co-label">
-                      Имя и фамилия <em>*</em>
-                    </span>
-                    <span className="sf-co-input-wrap">
-                      <Icon name="user" width={17} height={17} />
-                      <input
-                        aria-label="Ваше имя"
-                        placeholder="Азамат Эркинбеков"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                        maxLength={120}
-                      />
-                    </span>
-                  </label>
-
-                  <label className="sf-co-field">
-                    <span className="sf-co-label">
-                      Телефон <em>*</em>
-                    </span>
-                    <span className="sf-co-input-wrap">
-                      <Icon name="phone" width={17} height={17} />
-                      <input
-                        aria-label="Телефон"
-                        type="tel"
-                        placeholder="+996 555 12 34 56"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        required
-                        maxLength={30}
-                      />
-                    </span>
-                  </label>
-
-                  <label className="sf-co-field">
-                    <span className="sf-co-label">Email (необязательно)</span>
-                    <span className="sf-co-input-wrap">
-                      <Icon name="mail" width={17} height={17} />
-                      <input
-                        type="email"
-                        placeholder="example@gmail.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        maxLength={254}
-                      />
-                    </span>
-                  </label>
-                </div>
-              </section>
-
-              <section className="sf-co-card">
-                <div className="sf-co-card-head">
-                  <Icon name="pin" width={20} height={20} />
-                  <h2>Адрес доставки</h2>
-                </div>
-                <div className="sf-co-fields">
-                  <label className="sf-co-field">
-                    <span className="sf-co-label">
-                      Город <em>*</em>
-                    </span>
-                    <span className="sf-co-input-wrap">
-                      <Icon name="shop" width={17} height={17} />
-                      <select
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                      >
-                        <option value="Ош">Ош</option>
-                        <option value="Бишкек">Бишкек</option>
-                      </select>
-                    </span>
-                  </label>
-
-                  <label className="sf-co-field">
-                    <span className="sf-co-label">
-                      Адрес <em>*</em>
-                    </span>
-                    <span className="sf-co-input-wrap">
-                      <Icon name="pin" width={17} height={17} />
-                      <input
-                        placeholder="ул. Курманжан Датка, 120"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        maxLength={250}
-                      />
-                    </span>
-                  </label>
-
-                  <label className="sf-co-field">
-                    <span className="sf-co-label">
-                      Комментарий к адресу (необязательно)
-                    </span>
-                    <span className="sf-co-input-wrap">
-                      <Icon name="message" width={17} height={17} />
-                      <input
-                        placeholder="Например: дом, подъезд, этаж..."
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        maxLength={500}
-                      />
-                    </span>
-                  </label>
-                </div>
-              </section>
-            </div>
-
-            {/* Column 2: Fulfillment & Payment */}
-            <div className="sf-co-col">
-              <section className="sf-co-card">
-                <div className="sf-co-card-head">
-                  <Icon name="truck" width={20} height={20} />
+                  <span className="sf-co-step" aria-hidden="true">
+                    1
+                  </span>
                   <h2>Способ получения</h2>
                 </div>
                 <div className="sf-co-options">
@@ -993,11 +885,146 @@ function MarketplaceCheckout({
                     <span className="sf-co-pill">от 150 сом</span>
                   </label>
                 </div>
+                {!isDelivery && (
+                  <div className="sf-co-pickup-info">
+                    <Icon name="pin" width={20} height={20} />
+                    <span>
+                      <strong>Заберите в магазине</strong>
+                      <small>
+                        {primaryStore?.name || c.items[0]?.storeName}
+                        {primaryStore?.address
+                          ? ', ' + primaryStore.address
+                          : ''}
+                      </small>
+                    </span>
+                  </div>
+                )}
               </section>
 
               <section className="sf-co-card">
                 <div className="sf-co-card-head">
-                  <Icon name="card" width={20} height={20} />
+                  <span className="sf-co-step" aria-hidden="true">
+                    2
+                  </span>
+                  <h2>Контакты</h2>
+                </div>
+                <div className="sf-co-fields">
+                  <label className="sf-co-field">
+                    <span className="sf-co-label">
+                      Имя и фамилия <em>*</em>
+                    </span>
+                    <span className="sf-co-input-wrap">
+                      <Icon name="user" width={17} height={17} />
+                      <input
+                        aria-label="Ваше имя"
+                        placeholder="Азамат Эркинбеков"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                        maxLength={120}
+                      />
+                    </span>
+                  </label>
+
+                  <label className="sf-co-field">
+                    <span className="sf-co-label">
+                      Телефон <em>*</em>
+                    </span>
+                    <span className="sf-co-input-wrap">
+                      <Icon name="phone" width={17} height={17} />
+                      <input
+                        aria-label="Телефон"
+                        type="tel"
+                        placeholder="+996 555 12 34 56"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        required
+                        maxLength={30}
+                      />
+                    </span>
+                  </label>
+
+                  <label className="sf-co-field">
+                    <span className="sf-co-label">Email (необязательно)</span>
+                    <span className="sf-co-input-wrap">
+                      <Icon name="mail" width={17} height={17} />
+                      <input
+                        type="email"
+                        placeholder="example@gmail.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        maxLength={254}
+                      />
+                    </span>
+                  </label>
+                </div>
+              </section>
+
+              {isDelivery && (
+                <>
+                  <section className="sf-co-card">
+                    <div className="sf-co-card-head">
+                      <span className="sf-co-step" aria-hidden="true">
+                        3
+                      </span>
+                      <h2>Адрес доставки</h2>
+                    </div>
+                    <div className="sf-co-fields">
+                      <label className="sf-co-field">
+                        <span className="sf-co-label">
+                          Город <em>*</em>
+                        </span>
+                        <span className="sf-co-input-wrap">
+                          <Icon name="shop" width={17} height={17} />
+                          <select
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                          >
+                            <option value="Ош">Ош</option>
+                            <option value="Бишкек">Бишкек</option>
+                          </select>
+                        </span>
+                      </label>
+
+                      <label className="sf-co-field">
+                        <span className="sf-co-label">
+                          Адрес <em>*</em>
+                        </span>
+                        <span className="sf-co-input-wrap">
+                          <Icon name="pin" width={17} height={17} />
+                          <input
+                            placeholder="ул. Курманжан Датка, 120"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            maxLength={250}
+                          />
+                        </span>
+                      </label>
+
+                      <label className="sf-co-field">
+                        <span className="sf-co-label">
+                          Комментарий к адресу (необязательно)
+                        </span>
+                        <span className="sf-co-input-wrap">
+                          <Icon name="message" width={17} height={17} />
+                          <input
+                            placeholder="Например: дом, подъезд, этаж..."
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            maxLength={500}
+                          />
+                        </span>
+                      </label>
+                    </div>
+                  </section>
+                </>
+              )}
+
+              <section className="sf-co-card">
+                <div className="sf-co-card-head">
+                  <span className="sf-co-step" aria-hidden="true">
+                    {isDelivery ? 4 : 3}
+                  </span>
                   <h2>Способ оплаты</h2>
                 </div>
                 <div className="sf-co-options">
@@ -1066,7 +1093,6 @@ function MarketplaceCheckout({
               <section className="sf-co-card sf-co-summary-card">
                 <div className="sf-co-summary-head">
                   <span className="sf-co-summary-title">
-                    <Icon name="cart" width={20} height={20} />
                     <h2>Ваш заказ ({totalQuantity})</h2>
                   </span>
                   <button
@@ -1124,13 +1150,15 @@ function MarketplaceCheckout({
                     <Price minor={total} />
                   </div>
                   <div className="sf-co-total-line">
-                    <span>Доставка</span>
-                    <span className="sf-co-free-text">Бесплатно</span>
+                    <span>{isDelivery ? 'Доставка' : 'Самовывоз'}</span>
+                    <span className="sf-co-free-text">
+                      {isDelivery ? 'от 150 сом' : 'Бесплатно'}
+                    </span>
                   </div>
                 </div>
 
                 <div className="sf-co-total-banner">
-                  <strong>Итого к оплате:</strong>
+                  <strong>Итого</strong>
                   <Price minor={total} />
                 </div>
 
@@ -1143,50 +1171,19 @@ function MarketplaceCheckout({
                     slugs.every((s) => Boolean(c.state.attempts[s]))
                   }
                 >
-                  <Icon name="bag" width={18} height={18} />
-                  <span>Оформить заказ</span>
+                  <span>Заказать</span>
                 </Button>
 
                 <p className="sf-co-legal">
                   <Icon name="shield" width={15} height={15} />
                   <span>
-                    Нажимая «Оформить заказ», вы соглашаетесь с{' '}
+                    Нажимая «Заказать», вы соглашаетесь с{' '}
                     <Link href="/terms">условиями использования</Link> MyStore
                   </span>
                 </p>
               </section>
             </div>
           </form>
-
-          <div className="sf-co-trust-bar">
-            <div className="sf-co-trust-item">
-              <span className="sf-co-trust-icon">
-                <Icon name="shield" width={22} height={22} />
-              </span>
-              <div>
-                <strong>Безопасная покупка</strong>
-                <small>Ваши данные защищены</small>
-              </div>
-            </div>
-            <div className="sf-co-trust-item">
-              <span className="sf-co-trust-icon">
-                <Icon name="award" width={22} height={22} />
-              </span>
-              <div>
-                <strong>Проверенные магазины</strong>
-                <small>Надёжные продавцы</small>
-              </div>
-            </div>
-            <div className="sf-co-trust-item">
-              <span className="sf-co-trust-icon">
-                <Icon name="headset" width={22} height={22} />
-              </span>
-              <div>
-                <strong>Поддержка</strong>
-                <small>Помощь в любых вопросах</small>
-              </div>
-            </div>
-          </div>
         </div>
       )}
     </div>
