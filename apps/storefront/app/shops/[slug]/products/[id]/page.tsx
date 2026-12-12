@@ -185,7 +185,9 @@ export default async function ProductPage({ params }: Props) {
             }
           >
             <span className="sf-detail-stock__dot" aria-hidden="true" />
-            {v.available > 0 ? 'В наличии' : 'Нет в наличии'}
+            {v.available > 0
+              ? `В наличии: ${v.available} шт.`
+              : 'Нет в наличии'}
           </p>
           <BuyButton product={v} />
           <VariantSelector
