@@ -600,6 +600,7 @@
 /* Товар в корзине: «− N +» ложится на низ фото, карточка не меняет высоту. */
 .sf-page .sf-product-card .sf-card-body {
   position: relative;
+  min-height: var(--sf-control);
 }
 .sf-page .sf-product-card .sf-buy-actions--in-cart {
   position: absolute;
