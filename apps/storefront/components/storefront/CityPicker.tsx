@@ -38,9 +38,8 @@ function CityPickerView({
   return (
     <details className="sf-city-picker" ref={details}>
       <summary aria-label={`Город: ${current || 'все города'}. Изменить`}>
-        <Icon name="pin" width={20} height={20} />
+        <Icon name="pin" width={16} height={16} />
         <span className="sf-city-picker__text" aria-hidden="true">
-          <small>Город</small>
           <strong>{current || 'Все города'}</strong>
         </span>
       </summary>

@@ -167,14 +167,14 @@ export function MobileNav() {
         <Icon name="grid" />
         <span>Каталог</span>
       </Link>
-      <CartLink variant="mobile" />
       <Link
-        href="/shops"
-        aria-current={activeSection === 'shops' ? 'page' : undefined}
+        href="/orders"
+        aria-current={pathname.startsWith('/orders') ? 'page' : undefined}
       >
-        <Icon name="shop" />
-        <span>Магазины</span>
+        <Icon name="bag" />
+        <span>Заказы</span>
       </Link>
+      <CartLink variant="mobile" />
       <a href="/buyer">
         <Icon name="user" />
         <span>Профиль</span>

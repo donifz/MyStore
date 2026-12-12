@@ -1,19 +1,19 @@
 :root {
-  --sf-background: #f4f7fb;
+  --sf-background: #fffbf2;
   --sf-shop-sage: #2563eb;
   --sf-shop-blue: #0284c7;
   --sf-overlay: rgb(15 23 42 / 72%);
   --sf-surface: #ffffff;
-  --sf-surface-alt: #eef3f9;
-  --sf-text: #0f172a;
-  --sf-muted: #526277;
-  --sf-border: #e2e8f0;
+  --sf-surface-alt: #fff6e0;
+  --sf-text: #14213d;
+  --sf-muted: #5b6475;
+  --sf-border: #f0e6cc;
   --sf-primary: #1d6bf3;
   --sf-primary-hover: #1557d0;
   --sf-primary-dark: #1043a6;
   --sf-primary-soft: #eaf2ff;
-  --sf-success: #15803d;
-  --sf-success-soft: #dcfce7;
+  --sf-success: #11794a;
+  --sf-success-soft: #ddf5e8;
   --sf-success-strong: #14532d;
   --sf-danger: #b91c1c;
   --sf-danger-soft: #fef2f2;
@@ -29,14 +29,18 @@
   --sf-space-8: 32px;
   --sf-space-12: 48px;
   --sf-space-16: 64px;
-  --sf-radius-input: 10px;
-  --sf-radius-card: 16px;
-  --sf-radius-block: 22px;
+  --sf-radius-input: 12px;
+  --sf-radius-card: 18px;
+  --sf-radius-block: 24px;
   --sf-radius-pill: 999px;
-  --sf-radius-media: 12px;
+  --sf-radius-media: 14px;
   --sf-font:
-    system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+    var(--sf-font-body-face, system-ui), system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Заголовки, цены и логотип. Шрифты подключает app/layout.tsx. */
+  --sf-font-display:
+    var(--sf-font-display-face, system-ui), var(--sf-font-body-face, system-ui),
+    system-ui, sans-serif;
   --sf-text-2xs: 11px;
   --sf-text-xs: 12px;
   --sf-text-sm: 14px;
@@ -46,7 +50,7 @@
   --sf-text-xl: 24px;
   --sf-text-hero: clamp(26px, 3.4vw, 46px);
   --sf-heading: clamp(28px, 4vw, 48px);
-  --sf-content: 1600px;
+  --sf-content: 1304px;
   --sf-control: 44px;
   --sf-control-lg: 48px;
   --sf-hero-min-height: 320px;
@@ -54,27 +58,27 @@
   --sf-on-media-muted: #e2e8f0;
   --sf-media-control: rgb(255 255 255 / 22%);
   --sf-media-control-hover: rgb(255 255 255 / 36%);
-  --sf-hero-grad-blue: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
-  --sf-hero-grad-indigo: linear-gradient(135deg, #312e81 0%, #4f46e5 100%);
-  --sf-hero-grad-emerald: linear-gradient(135deg, #065f46 0%, #10b981 100%);
-  --sf-hero-grad-amber: linear-gradient(135deg, #92400e 0%, #f59e0b 100%);
-  --sf-hero-grad-rose: linear-gradient(135deg, #9f1239 0%, #f43f5e 100%);
-  --sf-hero-grad-purple: linear-gradient(135deg, #581c87 0%, #9333ea 100%);
+  --sf-hero-grad-blue: #1d6bf3;
+  --sf-hero-grad-indigo: #6d4aff;
+  --sf-hero-grad-emerald: #15803d;
+  --sf-hero-grad-amber: #b45309;
+  --sf-hero-grad-rose: #d9381e;
+  --sf-hero-grad-purple: #7e22ce;
   --sf-unavailable-opacity: 0.5;
   /* Category letter tiles: bg/fg pairs, picked by category id (AA ≥ 4.5:1). */
-  --sf-cat-tone-1-bg: #dbeafe;
+  --sf-cat-tone-1-bg: #dcebff;
   --sf-cat-tone-1-fg: #1e3a8a;
   --sf-cat-tone-2-bg: #dcfce7;
   --sf-cat-tone-2-fg: #14532d;
-  --sf-cat-tone-3-bg: #fef3c7;
+  --sf-cat-tone-3-bg: #fff1c2;
   --sf-cat-tone-3-fg: #78350f;
   --sf-cat-tone-4-bg: #fce7f3;
   --sf-cat-tone-4-fg: #831843;
-  --sf-cat-tone-5-bg: #ede9fe;
+  --sf-cat-tone-5-bg: #e6e0ff;
   --sf-cat-tone-5-fg: #4c1d95;
   --sf-cat-tone-6-bg: #ccfbf1;
   --sf-cat-tone-6-fg: #134e4a;
-  --sf-cat-tone-7-bg: #ffedd5;
+  --sf-cat-tone-7-bg: #ffe0d6;
   --sf-cat-tone-7-fg: #7c2d12;
   --sf-cat-tone-8-bg: #e0e7ff;
   --sf-cat-tone-8-fg: #312e81;
@@ -91,6 +95,25 @@
     0 6px 12px -2px rgba(15, 23, 42, 0.04);
   --sf-glass: rgba(255, 255, 255, 0.92);
   --sf-glass-blur: blur(14px);
+  /* Яркая тема (декабрь 2026): жёлтая шапка, тёплый фон, цветные акценты. */
+  --sf-brand-yellow: #ffd43b;
+  --sf-brand-yellow-soft: #fff1c2;
+  --sf-accent-coral: #d9381e;
+  --sf-accent-coral-soft: #ffe0d6;
+  --sf-accent-lilac: #6d4aff;
+  --sf-accent-lilac-soft: #e6e0ff;
+  --sf-ink: #14213d;
+  --sf-on-ink-muted: #c9d2e6;
+  --sf-on-brand: #14213d;
+  --sf-brand-field: rgb(255 255 255 / 70%);
+  --sf-radius-hero: 28px;
+  --sf-pastel-1: #fff1c2;
+  --sf-pastel-2: #ffe0d6;
+  --sf-pastel-3: #d9f2e3;
+  --sf-pastel-4: #e6e0ff;
+  --sf-pastel-5: #dcebff;
+  --sf-pastel-6: #ffe3ee;
+  --sf-shadow-warm: 0 1px 0 var(--sf-border);
   --sf-theme-accent: var(--sf-primary);
   --sf-theme-accent-soft: var(--sf-primary-soft);
 }

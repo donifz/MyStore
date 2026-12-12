@@ -63,14 +63,9 @@ export default function HomeCategoryTiles({
       className="sf-home-section"
       aria-labelledby="home-categories-title"
     >
-      <div className="sf-home-section__head">
-        <h2 id="home-categories-title">Категории</h2>
-        {shown.length > MAX_TILES && (
-          <Link href="/catalog" className="sf-text-link">
-            Все категории <span aria-hidden="true">→</span>
-          </Link>
-        )}
-      </div>
+      <h2 id="home-categories-title" className="sf-sr-only">
+        Категории
+      </h2>
       <ul className="sf-category-tiles">
         {shown.slice(0, MAX_TILES).map((category) => {
           const isActive = active?.id === category.id;
@@ -103,7 +98,7 @@ export default function HomeCategoryTiles({
                 </span>
                 <span className="sf-category-tile__name">{category.name}</span>
                 {subs > 0 && (
-                  <span className="sf-category-tile__subs">
+                  <span className="sf-category-tile__subs sf-sr-only">
                     {pluralizeSubcategories(subs)}
                   </span>
                 )}

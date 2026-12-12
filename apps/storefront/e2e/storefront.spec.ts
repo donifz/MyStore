@@ -11,7 +11,7 @@ for (const width of [320, 390, 768, 980, 1024, 1185, 1200, 1440]) {
       page.getByRole('heading', { name: 'Все товары' }),
     ).toBeVisible();
     const columns = await page
-      .locator('.sf-product-grid')
+      .locator('#catalog .sf-product-grid')
       .evaluate(
         (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
       );
@@ -36,19 +36,19 @@ for (const width of [320, 390, 768, 980, 1024, 1185, 1200, 1440]) {
     const filters = page.locator('.sf-catalog-sidebar details');
     await expect(filters).toHaveJSProperty('open', width >= 1100);
     if (width <= 600) {
-      const card = page.locator('.sf-product-card').first();
+      const card = page.locator('#catalog .sf-product-card').first();
       expect((await card.boundingBox())!.width).toBeGreaterThan(
         width <= 350 ? width - 48 : width * 0.4,
       );
       await expect(page.getByLabel('Поиск', { exact: true })).toBeHidden();
       await filters.locator('summary').click();
     } else if (width < 1100) {
-      const card = page.locator('.sf-product-card').first();
+      const card = page.locator('#catalog .sf-product-card').first();
       expect((await card.boundingBox())!.width).toBeGreaterThan(width * 0.4);
       await expect(page.getByLabel('Поиск', { exact: true })).toBeHidden();
       await filters.locator('summary').click();
     } else {
-      const card = page.locator('.sf-product-card').first();
+      const card = page.locator('#catalog .sf-product-card').first();
       expect((await card.boundingBox())!.width).toBeGreaterThan(220);
     }
     await expect(page.getByLabel('Поиск', { exact: true })).toBeVisible();
@@ -58,7 +58,7 @@ test('shows a placeholder instead of a broken image when the photo is corrupt', 
   page,
 }) => {
   await page.goto('/?q=broken-image');
-  const card = page.locator('.sf-product-card').first();
+  const card = page.locator('#catalog .sf-product-card').first();
   await expect(card).toBeVisible();
   // Product cards use loading="lazy": the browser may not request a corrupt
   // image until its card enters the viewport.
@@ -76,7 +76,7 @@ test('home shows stores showcase above available products', async ({
     page.getByRole('heading', { name: 'Товары в наличии' }),
   ).toBeVisible();
   await expect(page.locator('.sf-hero-slide--active')).toBeVisible();
-  await expect(page.locator('.sf-product-card')).toHaveCount(1);
+  await expect(page.locator('#catalog .sf-product-card')).toHaveCount(1);
   await expect(
     page.getByRole('link', { name: 'Сбросить', exact: true }),
   ).toHaveAttribute('href', '/?inStock=false#catalog');
@@ -522,7 +522,7 @@ test('product layout stays readable in phone, desktop-site and desktop viewports
     const columns = await related.evaluate(
       (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
     );
-    expect(columns).toBe(width <= 600 ? 1 : width < 1100 ? 2 : 4);
+    expect(columns).toBe(width <= 768 ? 2 : width < 1200 ? 4 : 6);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -663,10 +663,13 @@ test('catalog category strips scroll cleanly, avoid fake counts/ratings, and kee
     name: 'Мобильная навигация',
   });
   await expect(mobileNav).toBeVisible();
-  await expect(mobileNav.getByRole('link', { name: 'Заказы' })).toHaveCount(0);
+  // Bottom bar from the mockup: Главная, Каталог, Заказы, Корзина, Профиль.
+  await expect(
+    mobileNav.getByRole('link', { name: 'Заказы', exact: true }),
+  ).toHaveAttribute('href', '/orders');
   await expect(
     mobileNav.getByRole('link', { name: 'Магазины', exact: true }),
-  ).toHaveAttribute('href', '/shops');
+  ).toHaveCount(0);
 
   await page.goto('/shop/shop-a');
   const storeTiles = page.getByRole('navigation', {
@@ -691,7 +694,7 @@ test('catalog category strips scroll cleanly, avoid fake counts/ratings, and kee
   );
   expect(phoneColor).toBe('rgb(71, 85, 105)');
 
-  // Store cards use the same full-width, 44 px buy button as the home grid.
+  // Store cards use the same 44 px «+» buy button as the home grid.
   const storeBuy = page
     .locator('.sf-product-grid--store')
     .getByRole('button', { name: 'В корзину', exact: true })
@@ -703,7 +706,7 @@ test('catalog category strips scroll cleanly, avoid fake counts/ratings, and kee
     .first()
     .boundingBox())!;
   expect(buyBox.height).toBeGreaterThanOrEqual(44);
-  expect(buyBox.width).toBeGreaterThan(cardBox.width * 0.8);
+  expect(buyBox.width).toBeGreaterThanOrEqual(44);
   expect(buyBox.width).toBeLessThanOrEqual(cardBox.width);
 
   await page.goto(

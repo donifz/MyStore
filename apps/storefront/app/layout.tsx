@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Manrope, Unbounded } from 'next/font/google';
 import CartProvider from '../components/CartProvider';
 import Header from '../components/storefront/Header';
 import Footer from '../components/storefront/Footer';
@@ -6,12 +7,26 @@ import type { ReactNode } from 'react';
 import { publicBase } from '../lib/seo';
 import '../styles/tokens.css';
 import '../styles/storefront.css';
+import '../styles/bright.css';
+
+// Шрифты яркой темы: текст — Manrope, заголовки и цены — Unbounded.
+// Next кладёт файлы шрифтов в сборку, внешних запросов из браузера нет.
+const bodyFont = Manrope({
+  subsets: ['latin', 'cyrillic'],
+  variable: '--sf-font-body-face',
+  display: 'swap',
+});
+const displayFont = Unbounded({
+  subsets: ['latin', 'cyrillic'],
+  variable: '--sf-font-display-face',
+  display: 'swap',
+});
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#2563eb',
+  themeColor: '#ffd43b',
 };
 
 export const metadata: Metadata = {
@@ -83,7 +98,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" className={`${bodyFont.variable} ${displayFont.variable}`}>
       <body className="sf-page">
         <CartProvider>
           <a className="sf-skip" href="#content">

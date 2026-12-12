@@ -1,13 +1,8 @@
 import ProductGallery from '../../../../../components/storefront/ProductGallery';
 import ProductCard from '../../../../../components/storefront/ProductCard';
-import ProductPhoto from '../../../../../components/storefront/ProductPhoto';
-import FavoriteButton from '../../../../../components/storefront/FavoriteButton';
-import Icon, {
-  CategoryIllustration,
-} from '../../../../../components/storefront/Icon';
+import Icon from '../../../../../components/storefront/Icon';
 import { Alert } from '../../../../../components/ui';
 import Price from '../../../../../components/storefront/Price';
-import StockBadge from '../../../../../components/storefront/StockBadge';
 import BuyButton from '../../../../../components/BuyButton';
 import Link from 'next/link';
 import { headers } from 'next/headers';
@@ -23,7 +18,7 @@ import { metadata, productJson, breadcrumbsJson } from '../../../../../lib/seo';
 import Refresh from '../../../../../components/Refresh';
 import VariantSelector from '../../../../../components/storefront/VariantSelector';
 import ReviewsWidget from '../../../../../components/storefront/ReviewsWidget';
-import { buildProductWhatsAppUrl } from '../../../../../lib/whatsapp';
+import { getStoreOpenStatus } from '../../../../../lib/store-hours';
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug: string; id: string }> };
 async function load(params: Props['params']) {
@@ -80,43 +75,41 @@ export default async function ProductPage({ params }: Props) {
   if (v.store.slug !== requested.slug)
     permanentRedirect(`/shop/${v.store.slug}/products/${v.id}`);
   const phone = v.store.phone?.replace(/[^\d+]/g, '');
-  const whatsAppUrl = buildProductWhatsAppUrl({
-    phone: v.store.phone,
-    productName: v.name,
-    priceMinor: v.salePriceMinor,
-    storeName: v.store.name,
-  });
+
   let related: Product[] = [];
+  let relatedFromStore = true;
   try {
-    if (v.category) {
+    related = (
+      await publicApi<Products>(
+        '/products?store=' + encodeURIComponent(v.store.slug) + '&pageSize=7',
+      )
+    ).items
+      .filter((p) => p.id !== v.id)
+      .slice(0, 6);
+    if (related.length === 0 && v.category) {
+      relatedFromStore = false;
       related = (
         await publicApi<Products>(
           '/products?category=' +
             encodeURIComponent(v.category) +
-            '&pageSize=5',
+            '&pageSize=7',
         )
       ).items
         .filter((p) => p.id !== v.id)
-        .slice(0, 4);
-    }
-    if (related.length === 0) {
-      related = (
-        await publicApi<Products>(
-          '/products?store=' + encodeURIComponent(v.store.slug) + '&pageSize=5',
-        )
-      ).items
-        .filter((p) => p.id !== v.id)
-        .slice(0, 4);
+        .slice(0, 6);
     }
   } catch {
     /* Product remains available. */
   }
+  const openStatus = getStoreOpenStatus(v.store);
+  const pickupToday = v.available > 0 && openStatus?.isOpen === true;
+  const storePlace = [v.store.city, v.store.address].filter(Boolean).join(', ');
   const nonce = (await headers()).get('x-nonce') || undefined;
   const customAttrs = Object.entries(v.attributes ?? {}).filter(
     ([, value]) => value !== '' && value !== null && value !== undefined,
   );
   return (
-    <div className="sf-stack">
+    <div className="sf-stack sf-product-page">
       <Refresh />
       <script
         type="application/ld+json"
@@ -135,341 +128,182 @@ export default async function ProductPage({ params }: Props) {
           ]),
         }}
       />
-      <div className="sf-product-store-bar sf-panel">
-        <Link
-          className="sf-product-store-identity"
-          href={'/shop/' + v.store.slug}
-        >
-          <span className="sf-mini-logo sf-mini-logo--art">
-            <CategoryIllustration category={v.category || v.store.name} />
-          </span>
-          <span>
-            <strong>
-              {v.store.name}
-              <span className="sf-verified-badge" aria-hidden="true">
-                <Icon name="check" width={12} height={12} />
-              </span>
-            </strong>
-            <small>
-              {v.store.description || `Магазин товаров · ${v.store.city}`}
-            </small>
-          </span>
-        </Link>
-        <nav
-          className="sf-product-store-nav"
-          aria-label="Навигация по магазину"
-        >
-          <Link href={'/shop/' + v.store.slug}>Главная</Link>
-          <Link href={'/shop/' + v.store.slug + '#catalog'}>Товары</Link>
-          <Link
-            href={
-              '/shop/' +
-              v.store.slug +
-              (v.category
-                ? '?category=' + encodeURIComponent(v.category)
-                : '') +
-              '#catalog'
-            }
-            rel={v.category ? 'nofollow' : undefined}
-          >
-            Категории
-          </Link>
-          <Link href={'/shop/' + v.store.slug + '#store-about'}>
-            О магазине
-          </Link>
-          <Link href="#product-reviews">Отзывы</Link>
-        </nav>
-        <Link
-          className="sf-button sf-button--secondary sf-button--sm sf-subscribe-btn"
-          href={'/shop/' + v.store.slug}
-        >
-          <Icon name="heart" width={16} height={16} />
-          Подписаться
-        </Link>
-      </div>
       <nav className="sf-breadcrumbs" aria-label="Хлебные крошки">
-        <Link href="/" aria-label="Главная">
-          <Icon name="home" width={14} height={14} />
-        </Link>
-        <span>/</span>
-        <Link href="/shops">Магазины</Link>
+        <Link href="/">Главная</Link>
         <span>/</span>
         <Link href={'/shop/' + v.store.slug}>{v.store.name}</Link>
-        <span>/</span>
         {v.category && (
           <>
+            <span>/</span>
             <Link
               href={'/?category=' + encodeURIComponent(v.category)}
               rel="nofollow"
             >
               {v.category}
             </Link>
-            <span>/</span>
           </>
         )}
-        <span>{v.name}</span>
       </nav>
-      <div className="sf-mobile-product-heading">
-        <p className="sf-eyebrow">{v.category || 'Товар магазина'}</p>
-        <div className="sf-detail-title">
-          <h1>{v.name}</h1>
-        </div>
-      </div>
       <article className="sf-detail-layout">
-        <ProductGallery
-          photoUrl={v.photoUrl}
-          photoUrls={v.photoUrls}
-          name={v.name}
-          category={v.category}
-          product={v}
-        />
+        <div className="sf-detail-media">
+          <ProductGallery
+            photoUrl={v.photoUrl}
+            photoUrls={v.photoUrls}
+            name={v.name}
+            category={v.category}
+            product={v}
+          />
+          {pickupToday && (
+            <span className="sf-detail-chip">Забрать сегодня</span>
+          )}
+        </div>
         <aside className="sf-purchase-panel" aria-label="Покупка товара">
-          <div className="sf-purchase-main">
-            <div className="sf-detail-badges">
-              <StockBadge available={v.available} detailed />
-              {v.sku && <span className="sf-sku-pill">Арт. {v.sku}</span>}
-            </div>
-            <div className="sf-detail-title">
-              <h1>{v.name}</h1>
-            </div>
-            <div className="sf-detail-rating-row">
-              {v.ratingCount && v.ratingCount > 0 && v.ratingAverage ? (
-                <a href="#product-reviews" className="sf-detail-rating">
-                  <span className="sf-star-glyph" aria-hidden="true">
-                    ★
-                  </span>
-                  <strong>
-                    {v.ratingAverage.toFixed(1).replace('.', ',')}
-                  </strong>
-                  <small>
-                    ({v.ratingCount}{' '}
-                    {v.ratingCount === 1
-                      ? 'отзыв'
-                      : v.ratingCount < 5
-                        ? 'отзыва'
-                        : 'отзывов'}
-                    )
-                  </small>
-                </a>
-              ) : (
-                <a
-                  href="#product-reviews"
-                  className="sf-detail-rating sf-detail-rating--new"
-                >
-                  <span className="sf-star-glyph" aria-hidden="true">
-                    ★
-                  </span>
-                  <span>Пока нет отзывов</span>
-                  <small>Оставить отзыв</small>
-                </a>
-              )}
-            </div>
-            <Price minor={v.salePriceMinor} className="sf-detail-price" />
-            <BuyButton product={v} />
-            <VariantSelector
-              currentId={v.id}
-              storeSlug={v.store.slug}
-              variants={v.variants}
-            />
+          <Link className="sf-detail-store" href={'/shop/' + v.store.slug}>
+            <span className="sf-detail-store__mono" aria-hidden="true">
+              {v.store.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="sf-detail-store__name">{v.store.name}</span>
+            {openStatus && (
+              <span
+                className={
+                  openStatus.isOpen
+                    ? 'sf-detail-store__status sf-detail-store__status--open'
+                    : 'sf-detail-store__status'
+                }
+              >
+                · {openStatus.isOpen ? 'Открыто' : 'Закрыто'}
+              </span>
+            )}
+          </Link>
+          <h1>{v.name}</h1>
+          <Price minor={v.salePriceMinor} className="sf-detail-price" />
+          <p
+            className={
+              v.available > 0
+                ? 'sf-detail-stock sf-detail-stock--in'
+                : 'sf-detail-stock'
+            }
+          >
+            <span className="sf-detail-stock__dot" aria-hidden="true" />
+            {v.available > 0
+              ? `В наличии: ${v.available} шт.`
+              : 'Нет в наличии'}
+          </p>
+          <BuyButton product={v} />
+          <VariantSelector
+            currentId={v.id}
+            storeSlug={v.store.slug}
+            variants={v.variants}
+          />
+          <div className="sf-detail-pickup">
+            <Icon name="pin" width={22} height={22} />
+            <span>
+              <strong>
+                {pickupToday ? 'Самовывоз сегодня' : 'Самовывоз из магазина'}
+              </strong>
+              <small>
+                {v.store.name}
+                {storePlace ? ', ' + storePlace : ''}
+              </small>
+            </span>
           </div>
-          <div className="sf-purchase-side">
-            <div className="sf-seller-card">
-              <Link className="sf-seller-box" href={'/shop/' + v.store.slug}>
-                <span className="sf-mini-logo sf-mini-logo--art">
-                  <CategoryIllustration category={v.category || v.store.name} />
-                </span>
-                <span>
-                  <strong>
-                    {v.store.name}
-                    <span className="sf-verified-badge" aria-hidden="true">
-                      <Icon name="check" width={12} height={12} />
-                    </span>
-                  </strong>
-                  <small>
-                    {v.store.description || `Магазин · ${v.store.city}`}
-                  </small>
-                </span>
-                <Icon name="chevronRight" width={18} height={18} />
-              </Link>
-              <div className="sf-seller-stats">
-                <div>
-                  {v.store.ratingCount &&
-                  v.store.ratingCount > 0 &&
-                  v.store.ratingAverage ? (
-                    <>
-                      <strong>
-                        <span className="sf-star-glyph" aria-hidden="true">
-                          ★
-                        </span>{' '}
-                        {v.store.ratingAverage.toFixed(1).replace('.', ',')}
-                      </strong>
-                      <small>{v.store.ratingCount} отзывов</small>
-                    </>
-                  ) : (
-                    <>
-                      <strong>—</strong>
-                      <small>Пока нет отзывов</small>
-                    </>
-                  )}
-                </div>
-                <div>
-                  <strong>{v.store.productCount ?? 1}</strong>
-                  <small>товаров в магазине</small>
-                </div>
-              </div>
+          {phone && (
+            <div className="sf-detail-contacts">
+              <a className="sf-contact-link" href={'tel:' + phone}>
+                <Icon name="phone" width={16} height={16} />
+                Позвонить в магазин
+              </a>
             </div>
-            <div className="sf-fulfillment-card">
-              <div className="sf-fulfillment">
-                <span className="sf-fulfillment-icon">
-                  <Icon name="box" width={18} height={18} />
-                </span>
-                <div>
-                  <strong>В наличии</strong>
-                  <small>
-                    {v.available > 0 ? (
-                      <>
-                        Осталось{' '}
-                        <span className="sf-stock-inline-pill">
-                          {v.available} шт.
-                        </span>
-                      </>
-                    ) : (
-                      'Нет на складе'
-                    )}
-                  </small>
-                </div>
-              </div>
-              <div className="sf-fulfillment">
-                <span className="sf-fulfillment-icon">
-                  <Icon name="shield" width={18} height={18} />
-                </span>
-                <div>
-                  <strong>Проверенное качество</strong>
-                  <small>Оригинальные и безопасные товары</small>
-                </div>
-              </div>
-              <div className="sf-fulfillment">
-                <span className="sf-fulfillment-icon">
-                  <Icon name="refresh" width={18} height={18} />
-                </span>
-                <div>
-                  <strong>Возврат и обмен</strong>
-                  <small>В течение 14 дней</small>
-                </div>
-              </div>
-              {phone && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                  }}
-                >
-                  <a className="sf-contact-link" href={'tel:' + phone}>
-                    <Icon name="phone" width={15} height={15} />
-                    Связаться с магазином
-                  </a>
-                  {whatsAppUrl && (
-                    <a
-                      className="sf-contact-link"
-                      href={whatsAppUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: '#16a34a' }}
-                    >
-                      <Icon name="whatsapp" width={15} height={15} />
-                      Написать в WhatsApp
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+          )}
         </aside>
         <div className="sf-detail-copy">
-          <div className="sf-detail-tabs">
-            <a href="#description">Описание</a>
-            <a href="#details">Характеристики</a>
-            <a href="#product-reviews">
-              Отзывы{' '}
-              {v.ratingCount && v.ratingCount > 0 ? `(${v.ratingCount})` : ''}
-            </a>
-          </div>
-          <div className="sf-detail-bottom-grid">
-            <section id="description">
-              <p className="sf-product-description">
-                {v.description?.trim() ||
-                  `${v.name}${v.category ? ` из категории «${v.category}»` : ''} в магазине «${v.store.name}» (${v.store.city}). Цена — ${formatSom(v.salePriceMinor)}. ${v.available > 0 ? `В наличии (${v.available} шт.).` : 'Уточняйте наличие в магазине.'}`}
-              </p>
-              <div className="sf-product-highlights">
-                <div className="sf-highlight-chip">
-                  <Icon name="shield" width={18} height={18} />
-                  <span>Проверенное качество</span>
-                </div>
-                <div className="sf-highlight-chip">
-                  <Icon name="refresh" width={18} height={18} />
-                  <span>14 дней на возврат</span>
-                </div>
-                <div className="sf-highlight-chip">
-                  <Icon name="bag" width={18} height={18} />
-                  <span>Самовывоз и доставка</span>
-                </div>
-                <div className="sf-highlight-chip">
-                  <Icon name="award" width={18} height={18} />
-                  <span>Оригинальный товар</span>
-                </div>
+          <section id="description" className="sf-detail-section">
+            <h2>Описание</h2>
+            <p className="sf-product-description">
+              {v.description?.trim() ||
+                `${v.name}${v.category ? ` из категории «${v.category}»` : ''} в магазине «${v.store.name}» (${v.store.city}). Цена — ${formatSom(v.salePriceMinor)}. ${v.available > 0 ? `В наличии (${v.available} шт.).` : 'Уточняйте наличие в магазине.'}`}
+            </p>
+          </section>
+          <section id="details" className="sf-detail-section">
+            <h2>Характеристики</h2>
+            <dl className="sf-specs">
+              <div>
+                <dt>Категория</dt>
+                <dd>{v.category || 'Без категории'}</dd>
               </div>
-            </section>
-            <section id="details">
-              <h2>Характеристики</h2>
-              <dl className="sf-specs">
+              {v.size && (
                 <div>
-                  <dt>Тип</dt>
-                  <dd>{v.category || 'Товар магазина'}</dd>
+                  <dt>Размер</dt>
+                  <dd>{v.size}</dd>
                 </div>
+              )}
+              {v.color && (
                 <div>
-                  <dt>Категория</dt>
-                  <dd>{v.category || 'Без категории'}</dd>
+                  <dt>Цвет</dt>
+                  <dd>{v.color}</dd>
                 </div>
-                {v.size && (
-                  <div>
-                    <dt>Размер</dt>
-                    <dd>{v.size}</dd>
-                  </div>
-                )}
-                {v.color && (
-                  <div>
-                    <dt>Цвет</dt>
-                    <dd>{v.color}</dd>
-                  </div>
-                )}
-                {v.sku && (
-                  <div>
-                    <dt>Артикул</dt>
-                    <dd>{v.sku}</dd>
-                  </div>
-                )}
-                {customAttrs.map(([attrKey, attrVal]) => (
-                  <div key={attrKey}>
-                    <dt>{attrKey}</dt>
-                    <dd>{String(attrVal)}</dd>
-                  </div>
-                ))}
+              )}
+              {v.sku && (
                 <div>
-                  <dt>Магазин</dt>
-                  <dd>
-                    <Link href={'/shop/' + v.store.slug}>{v.store.name}</Link>
-                  </dd>
+                  <dt>Артикул</dt>
+                  <dd>{v.sku}</dd>
                 </div>
-                <div>
-                  <dt>Доступный остаток</dt>
-                  <dd>{v.available} шт.</dd>
+              )}
+              {customAttrs.map(([attrKey, attrVal]) => (
+                <div key={attrKey}>
+                  <dt>{attrKey}</dt>
+                  <dd>{String(attrVal)}</dd>
                 </div>
-              </dl>
-            </section>
-          </div>
+              ))}
+              <div>
+                <dt>Магазин</dt>
+                <dd>
+                  <Link href={'/shop/' + v.store.slug}>{v.store.name}</Link>
+                </dd>
+              </div>
+              <div>
+                <dt>Отзывы о магазине</dt>
+                <dd className="sf-seller-stats">
+                  {v.store.ratingCount &&
+                  v.store.ratingCount > 0 &&
+                  v.store.ratingAverage
+                    ? `★ ${v.store.ratingAverage.toFixed(1).replace('.', ',')} · ${v.store.ratingCount}`
+                    : 'Пока нет отзывов'}
+                </dd>
+              </div>
+            </dl>
+          </section>
         </div>
       </article>
+      {related.length > 0 && (
+        <section className="sf-home-section sf-detail-related">
+          <div className="sf-home-section__head">
+            <h2>
+              {relatedFromStore ? `Ещё в ${v.store.name}` : 'Похожие товары'}
+            </h2>
+            <Link
+              className="sf-text-link"
+              href={
+                relatedFromStore
+                  ? '/shop/' + v.store.slug
+                  : '/?category=' + encodeURIComponent(v.category || '')
+              }
+              rel={relatedFromStore ? undefined : 'nofollow'}
+            >
+              Все <Icon name="arrow" width={18} height={18} />
+            </Link>
+          </div>
+          <div className="sf-product-grid sf-product-grid--rail sf-related-grid">
+            {related.map((p) => (
+              <ProductCard
+                key={p.id}
+                product={p}
+                storeView={relatedFromStore}
+              />
+            ))}
+          </div>
+        </section>
+      )}
       <div id="product-reviews">
         <ReviewsWidget
           slug={v.store.slug}
@@ -479,28 +313,6 @@ export default async function ProductPage({ params }: Props) {
           title={`Отзывы о товаре «${v.name}»`}
         />
       </div>
-      {related.length > 0 && (
-        <section className="sf-panel sf-stack">
-          <div className="sf-section-heading">
-            <h2>Похожие товары</h2>
-            {v.category ? (
-              <Link
-                href={'/?category=' + encodeURIComponent(v.category)}
-                rel="nofollow"
-              >
-                Смотреть все →
-              </Link>
-            ) : (
-              <Link href={'/shop/' + v.store.slug}>Все товары магазина →</Link>
-            )}
-          </div>
-          <div className="sf-related-grid">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

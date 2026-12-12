@@ -82,25 +82,34 @@ export default function BuyButton({
     if (product.available < 1) {
       return (
         <div className="sf-buy-actions sf-buy-actions--card">
-          <Button variant="secondary" className="sf-full" disabled>
-            Нет в наличии
-          </Button>
+          <button
+            type="button"
+            className="sf-card-add"
+            aria-label="Нет в наличии"
+            title="Нет в наличии"
+            disabled
+          >
+            <Icon name="plus" width={20} height={20} />
+          </button>
         </div>
       );
     }
     if (!inCart) {
       return (
         <div className="sf-buy-actions sf-buy-actions--card">
-          <Button
-            className="sf-full"
+          <button
+            type="button"
+            className="sf-card-add"
+            aria-label="В корзину"
+            title="В корзину"
             disabled={!c.ready}
             onClick={() => {
               setLocalError('');
               if (!c.add(product, false, 1) && c.error) setLocalError(c.error);
             }}
           >
-            В корзину
-          </Button>
+            <Icon name="plus" width={20} height={20} />
+          </button>
           {localError && (
             <small className="sf-card-buy-error" role="alert">
               {localError}
@@ -111,7 +120,7 @@ export default function BuyButton({
     }
     const atLimit = inCartQty >= product.available;
     return (
-      <div className="sf-buy-actions sf-buy-actions--card">
+      <div className="sf-buy-actions sf-buy-actions--card sf-buy-actions--in-cart">
         <div className="sf-card-stepper sf-card-stepper--wide">
           <button
             type="button"
@@ -130,7 +139,8 @@ export default function BuyButton({
             className="sf-card-stepper-val"
             aria-label={`В корзине ${inCartQty} шт. Перейти в корзину`}
           >
-            <span aria-live="polite">{inCartQty}</span> в корзине
+            <span aria-live="polite">{inCartQty}</span>
+            <span className="sf-card-stepper-unit">{' в корзине'}</span>
           </Link>
           <button
             type="button"
@@ -238,15 +248,6 @@ export default function BuyButton({
                 : 'В корзину')}
         </Button>
       </div>
-      <Button
-        className="sf-full sf-buy-now-btn"
-        variant="secondary"
-        disabled={!c.ready || product.available < 1}
-        onClick={() => add(true)}
-      >
-        <Icon name="bolt" width={18} height={18} />
-        Купить сейчас
-      </Button>
       {whatsAppUrl && product.available > 0 && (
         <a
           href={whatsAppUrl}

@@ -10,7 +10,6 @@ import {
   Search,
   Page,
   query,
-  pluralizeStores,
   CustomAttribute,
   findMainCategory,
   type MainCategory,
@@ -101,9 +100,6 @@ export default async function Catalog({
   const activeMain = findMainCategory(mainCategories, filter.category);
   const toolbarSearch = initialHome ? { inStock: 'true' } : search;
   const statuses: Map<string, StoreOpenStatus> = storeStatusMap(stores);
-  const openStoreCount = stores.filter(
-    (s) => statuses.get(s.slug)?.isOpen,
-  ).length;
   const phone = store?.phone?.replace(/[^\d+]/g, '');
   const activeFilterCount = [
     filter.q,
@@ -151,20 +147,11 @@ export default async function Catalog({
             Товары местных магазинов
             {filter.city ? ` — ${filter.city}` : ''}
           </h1>
-          {openStoreCount > 0 && (
-            <p className="sf-home-open-line">
-              <Icon name="pin" width={16} height={16} />
-              <strong>{filter.city || 'Все города'}</strong>
-              <span>
-                · {pluralizeStores(openStoreCount)}{' '}
-                {openStoreCount % 10 === 1 && openStoreCount % 100 !== 11
-                  ? 'открыт'
-                  : 'открыто'}{' '}
-                сейчас
-              </span>
-            </p>
-          )}
-          <HomeTop slides={heroSlides} stores={stores} statuses={statuses} />
+          <HomeTop
+            slides={heroSlides}
+            categories={mainCategories}
+            search={toolbarSearch}
+          />
           <HomeCategoryTiles
             categories={mainCategories}
             active={activeMain}
@@ -174,7 +161,7 @@ export default async function Catalog({
             products={pickupTodayProducts(pickupCandidates, statuses)}
             statuses={statuses}
           />
-          <HomeStoresShowcase stores={stores.slice(0, 6)} statuses={statuses} />
+          <HomeStoresShowcase stores={stores} statuses={statuses} />
         </>
       ) : (
         <StoreHeroSection
