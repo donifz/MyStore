@@ -20,6 +20,7 @@ export type Store = {
   ratingAverage?: number;
   ratingCount?: number;
   categories?: string[];
+  shopType?: string;
   slug: string;
   name: string;
   description: string;

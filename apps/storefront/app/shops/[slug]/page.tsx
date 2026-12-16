@@ -7,6 +7,7 @@ import {
   Search,
 } from '../../../lib/public-api';
 import { metadata } from '../../../lib/seo';
+import { storeDescription, storeTitle } from '../../../lib/seo-text';
 export const dynamic = 'force-dynamic';
 type Props = {
   params: Promise<{ slug: string }>;
@@ -17,8 +18,8 @@ export async function generateMetadata({ params, searchParams }: Props) {
   try {
     const s = await publicApi<Store>('/stores/' + encodeURIComponent(slug));
     return metadata(
-      s.name + ' — MyStore',
-      s.description || `Каталог магазина ${s.name}, ${s.city}. Цены и наличие.`,
+      storeTitle(s),
+      storeDescription(s),
       '/shop/' + s.slug,
       Object.keys(await searchParams).length > 0,
     );

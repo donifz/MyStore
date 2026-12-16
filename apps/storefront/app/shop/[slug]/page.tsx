@@ -14,6 +14,7 @@ import {
   storeJson,
   breadcrumbsJson,
 } from '../../../lib/seo';
+import { storeDescription, storeTitle } from '../../../lib/seo-text';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,8 +36,8 @@ export async function generateMetadata({ params, searchParams }: Props) {
       seo.noindex = true;
     }
     return metadata(
-      s.name + (seo.page > 1 ? ` — страница ${seo.page}` : ''),
-      s.description || `Каталог магазина ${s.name}, ${s.city}. Цены и наличие.`,
+      storeTitle(s) + (seo.page > 1 ? ` — страница ${seo.page}` : ''),
+      storeDescription(s),
       seo.path,
       { noindex: seo.noindex, image: preview },
     );
