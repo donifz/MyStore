@@ -197,7 +197,20 @@ describe('public storefront', () => {
     const publicStore = await request(http())
       .get(`/public/stores/${shop.slug}`)
       .expect(200);
-    expect(publicStore.body.banner).toEqual(saved.body.banner);
+    expect(publicStore.body.banner.imageDataUrl).toMatch(
+      new RegExp(`^/api/public/stores/${shop.slug}/banner\\?v=[0-9a-f]{12}$`),
+    );
+    const bannerImage = await request(http())
+      .get(publicStore.body.banner.imageDataUrl.replace(/^\/api/, ''))
+      .expect(200)
+      .expect('Content-Type', /image\/jpeg/)
+      .expect('Cache-Control', /immutable/);
+    expect(
+      Buffer.compare(
+        bannerImage.body,
+        Buffer.from(saved.body.banner.imageDataUrl.split(',')[1], 'base64'),
+      ),
+    ).toBe(0);
 
     await request(http())
       .put(`/shops/${fixture.shop}/storefront/banner`)
@@ -207,7 +220,7 @@ describe('public storefront', () => {
     const unchanged = await request(http())
       .get(`/public/stores/${shop.slug}`)
       .expect(200);
-    expect(unchanged.body.banner).toEqual(saved.body.banner);
+    expect(unchanged.body.banner).toEqual(publicStore.body.banner);
 
     await request(http())
       .put(`/shops/${fixture.shop}/storefront/banner`)
@@ -218,6 +231,50 @@ describe('public storefront', () => {
       .get(`/public/stores/${shop.slug}`)
       .expect(200);
     expect(cleared.body.banner).toBeNull();
+  });
+  it('serves hero slide images by versioned URL instead of inline data', async () => {
+    const jpeg = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: '#ff6a00' },
+    })
+      .jpeg()
+      .toBuffer();
+    const dataUrl = 'data:image/jpeg;base64,' + jpeg.toString('base64');
+    await c.db.query('DELETE FROM platform_hero_slides');
+    const [slide] = await c.db.query(
+      `INSERT INTO platform_hero_slides (title, image_url, mobile_image_url, is_active)
+       VALUES ('Промо', $1, '/banners/mobile.jpg', true) RETURNING id`,
+      [dataUrl],
+    );
+    const slides = await request(http()).get('/public/hero-slides').expect(200);
+    expect(JSON.stringify(slides.body)).not.toContain('data:image');
+    expect(slides.body[0].imageUrl).toMatch(
+      new RegExp(
+        `^/api/public/hero-slides/${slide.id}/image/desktop\\?v=[0-9a-f]{12}$`,
+      ),
+    );
+    expect(slides.body[0].mobileImageUrl).toBe('/banners/mobile.jpg');
+    const image = await request(http())
+      .get(slides.body[0].imageUrl.replace(/^\/api/, ''))
+      .expect(200)
+      .expect('Content-Type', /image\/jpeg/)
+      .expect('Cache-Control', /immutable/);
+    expect(Buffer.compare(image.body, jpeg)).toBe(0);
+    await request(http())
+      .get(`/public/hero-slides/${slide.id}/image/mobile`)
+      .expect(404);
+    await request(http())
+      .get(`/public/hero-slides/${slide.id}/image/other`)
+      .expect(404);
+    await c.db.query(
+      'UPDATE platform_hero_slides SET is_active=false WHERE id=$1',
+      [slide.id],
+    );
+    await request(http())
+      .get(`/public/hero-slides/${slide.id}/image/desktop`)
+      .expect(404);
+    await c.db.query('DELETE FROM platform_hero_slides WHERE id=$1', [
+      slide.id,
+    ]);
   });
   it('normalizes and validates addresses and serializes simultaneous claims', async () => {
     await publish();
