@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -28,6 +29,7 @@ import {
   Min,
 } from 'class-validator';
 import { Request, Response } from 'express';
+import { PUBLIC_IMAGE_CACHE } from './public-images';
 import { AuthGuard, UserRequest } from '../auth/auth.guard';
 import { CaptureService } from '../catalog/capture.service';
 import { ShopCustomAttributesService } from '../catalog/shop-custom-attributes.service';
@@ -132,6 +134,25 @@ export class PublicStorefrontController {
   }
   @Get('hero-slides') heroSlides() {
     return this.service.heroSlides();
+  }
+  @Get('hero-slides/:id/image/:variant') async heroSlideImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('variant') variant: string,
+    @Res() res: Response,
+  ) {
+    if (variant !== 'desktop' && variant !== 'mobile')
+      throw new NotFoundException();
+    const image = await this.service.heroSlideImage(id, variant);
+    res.setHeader('Cache-Control', PUBLIC_IMAGE_CACHE);
+    res.type(image.mime).send(image.bytes);
+  }
+  @Get('stores/:slug/banner') async storeBanner(
+    @Param('slug') slug: string,
+    @Res() res: Response,
+  ) {
+    const image = await this.service.storeBannerImage(slug);
+    res.setHeader('Cache-Control', PUBLIC_IMAGE_CACHE);
+    res.type(image.mime).send(image.bytes);
   }
   @Get('filters') filters() {
     return this.service.filters();

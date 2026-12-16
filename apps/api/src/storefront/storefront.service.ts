@@ -15,6 +15,12 @@ import {
   validateTimeZone,
 } from '../orders/business-hours';
 import { validateBanner } from './banner';
+import {
+  decodeDataUrl,
+  isDataUrl,
+  publicBanner,
+  publicHeroImageUrl,
+} from './public-images';
 const profileColumns = `name,slug,theme_content->'hero' AS "banner",description,city,address,phone,hours,published,district,pickup_enabled AS "pickupEnabled",delivery_enabled AS "deliveryEnabled",time_zone AS "timeZone",business_schedule AS "businessSchedule"`;
 export type ProfileInput = {
   slug?: string;
@@ -283,6 +289,35 @@ export class StorefrontService {
     }
   }
   async heroSlides() {
+    const slides = await this.heroSlideRows();
+    return slides.map((slide: any) => ({
+      ...slide,
+      imageUrl: isDataUrl(slide.imageUrl)
+        ? publicHeroImageUrl(slide.id, slide.imageUrl, 'desktop')
+        : slide.imageUrl,
+      mobileImageUrl: isDataUrl(slide.mobileImageUrl)
+        ? publicHeroImageUrl(slide.id, slide.mobileImageUrl, 'mobile')
+        : slide.mobileImageUrl,
+    }));
+  }
+  async heroSlideImage(id: string, variant: 'desktop' | 'mobile') {
+    const slide = (await this.heroSlideRows()).find((s: any) => s.id === id);
+    const image = decodeDataUrl(
+      variant === 'mobile' ? slide?.mobileImageUrl : slide?.imageUrl,
+    );
+    if (!image) throw new NotFoundException();
+    return image;
+  }
+  async storeBannerImage(slug: string) {
+    const [row] = await this.db.query(
+      `SELECT s.theme_content->'hero'->>'imageDataUrl' AS image FROM shops s WHERE s.slug=$1 AND s.published AND (NOT s.marketplace_blocked)`,
+      [slug],
+    );
+    const image = decodeDataUrl(row?.image);
+    if (!image) throw new NotFoundException();
+    return image;
+  }
+  private async heroSlideRows(): Promise<any[]> {
     try {
       return await this.db.query(
         `SELECT id, sort_order AS "sortOrder", badge, title, subtitle,
@@ -408,7 +443,15 @@ export class StorefrontService {
         ' ORDER BY s.name,s.slug LIMIT $5 OFFSET $6',
       [...params, pageSize, (page - 1) * pageSize],
     );
-    return { items, total: count.total, page, pageSize };
+    return {
+      items: items.map((item: any) => ({
+        ...item,
+        banner: publicBanner(item.slug, item.banner),
+      })),
+      total: count.total,
+      page,
+      pageSize,
+    };
   }
   async store(slug: string) {
     const [r] = await this.db.query(
@@ -416,7 +459,7 @@ export class StorefrontService {
       [slug],
     );
     if (!r) throw new NotFoundException();
-    return { ...r, banner: r.banner ?? null };
+    return { ...r, banner: publicBanner(r.slug, r.banner) };
   }
   private productDto(r: any, detail = false) {
     return {
