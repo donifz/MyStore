@@ -380,6 +380,7 @@ describe('public storefront', () => {
         description: 'Товары для дома',
         city: 'Ош',
         district: '',
+        shopType: 'general',
         pickupEnabled: true,
         deliveryEnabled: false,
         phone: profile.phone,

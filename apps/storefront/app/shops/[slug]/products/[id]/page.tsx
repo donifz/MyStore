@@ -15,6 +15,7 @@ import {
   formatSom,
 } from '../../../../../lib/public-api';
 import { metadata, productJson, breadcrumbsJson } from '../../../../../lib/seo';
+import { productDescription, productTitle } from '../../../../../lib/seo-text';
 import Refresh from '../../../../../components/Refresh';
 import VariantSelector from '../../../../../components/storefront/VariantSelector';
 import ReviewsWidget from '../../../../../components/storefront/ReviewsWidget';
@@ -34,13 +35,9 @@ export async function generateMetadata({ params }: Props) {
   try {
     const p = await load(params);
     const photo = p.photoUrls?.[0] || p.photoUrl || '/osh-hero.webp';
-    const rawDesc = p.description?.trim();
-    const description = rawDesc
-      ? rawDesc
-      : `Купить ${p.name}${p.category ? ` (${p.category})` : ''} за ${formatSom(p.salePriceMinor)} в магазине ${p.store.name}, ${p.store.city}. ${p.available > 0 ? 'В наличии.' : 'Наличие уточняйте в магазине.'}`;
     return metadata(
-      p.name + ' — ' + p.store.name + ' | MyStore',
-      description,
+      productTitle(p),
+      productDescription(p),
       `/shop/${p.store.slug}/products/${p.id}`,
       {
         image: photo,
