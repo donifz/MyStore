@@ -29,7 +29,10 @@ test('phone scan button', async ({ browser }) => {
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
   await page.waitForURL((url) => !url.pathname.endsWith('/seller/login'));
   const me = await (await page.request.get('/api/auth/me')).json();
-  const headers = { 'x-csrf-token': me.csrfToken };
+  const headers = {
+    'x-csrf-token': me.csrfToken,
+    origin: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3001',
+  };
   for (const [name, price, code] of [
     ['Рюкзак городской', 150000, '4600000000017'],
     ['Бутылка для воды', 35000, '4600000000024'],

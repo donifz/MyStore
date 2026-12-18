@@ -3,7 +3,7 @@ on:
   push:
     branches: [ci/screens-scan]
 permissions:
-  contents: read
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -42,9 +42,10 @@ jobs:
         env:
           SCREENS_DIR: ${{ github.workspace }}/screens
         run: mkdir -p "$SCREENS_DIR" && npx playwright test -c playwright.screens.config.ts
-      - name: Upload screenshots
+      - name: Publish screenshots to a branch
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: scan-screens
-          path: screens
+        run: |
+          cd screens && ls -la
+          git init -q && git checkout -q -b screens-out
+          git -c user.name=ci -c user.email=ci@example.test add . && git -c user.name=ci -c user.email=ci@example.test commit -qm "screens ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out:screens/scan-button
