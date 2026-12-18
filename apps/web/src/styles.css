@@ -14668,12 +14668,25 @@ fieldset {
       0 0 0 6px #23a06c;
   }
 
+  /* The raised button rises 22px above the bar: keep the till's pay bar
+     clear of it. */
+  .workspace-shop:has(.pos-page) .content.admin-kit-content {
+    padding-bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+  }
+  /* The bar stays above the camera's dimmed backdrop, so «Скан» stays in
+     view while the camera is open. */
+  .workspace-shop:has(.pos-page .camera-scanner)
+    .sidebar.admin-kit-sidebar
+    nav {
+    z-index: 47;
+  }
+
   /* The camera on the till floats above the bar as a dark card. */
   .pos-page .camera-scanner {
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     z-index: 46;
     gap: 10px;
     margin: 0;
