@@ -14650,11 +14650,11 @@ fieldset {
     animation: workspace-scan-sweep 2.6s ease-in-out infinite;
   }
   /* Pinned header: the logo row scrolls away, the row with the burger and
-     the shop picker stays at the top with 10px above it. The negative top
-     is the logo row (34px) plus the 8px gap under it. */
+     the shop picker stays at the top. The negative top hides the 10px
+     padding and the 34px logo row, leaving the 8px gap above the burger. */
   .workspace-shop > .sidebar.admin-kit-sidebar {
     position: sticky;
-    top: -42px;
+    top: -44px;
     z-index: 40;
     box-shadow: 0 6px 16px -14px rgb(15 35 28 / 45%);
   }
