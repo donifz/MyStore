@@ -537,7 +537,8 @@ export default function WorkspaceShell({
                   className={`workspace-more${drawer ? ' workspace-drawer' : ''}${group.items.some((item) => item.active) ? ' has-active' : ''}`}
                   open={
                     moreOpen ||
-                    (typeof window !== 'undefined' &&
+                    (!drawer &&
+                      typeof window !== 'undefined' &&
                       window.innerWidth > 820 &&
                       group.items.some((item) => item.active))
                   }
