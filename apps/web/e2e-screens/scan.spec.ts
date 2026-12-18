@@ -97,4 +97,21 @@ test('phone scan button', async ({ browser }) => {
   await expect(camera).toBeVisible();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${out}/6-camera-again.png` });
+  await camera.getByRole('button', { name: 'Закрыть камеру' }).click();
+
+  // The burger next to the shop picker opens the side menu.
+  await page.goto(`/seller/${shop}/products`);
+  const burger = page.getByRole('button', { name: 'Меню разделов' });
+  await expect(burger).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({
+    path: `${out}/7-header-burger.png`,
+    clip: { x: 0, y: 0, width: 390, height: 200 },
+  });
+  await burger.click();
+  await expect(
+    page.getByRole('link', { name: 'Категории', exact: true }),
+  ).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${out}/8-side-menu.png` });
 });
