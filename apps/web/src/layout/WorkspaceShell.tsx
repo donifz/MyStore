@@ -303,6 +303,35 @@ const extraNavIcons: Record<string, string> = {
   'Telegram-бот': 'M21 4 3 11l6 2 2 6 3-4 5 4z',
 };
 
+// The raised button in the middle of the phone bar: opens the till with the
+// camera already scanning, so a cashier can sell straight away.
+function ScanNavButton({ href }: { href: string }) {
+  return (
+    <Link
+      to={href}
+      state={{ scanRequest: Date.now() }}
+      className="workspace-scan"
+      title="Сканировать товар и продать"
+    >
+      <span className="workspace-scan-orb" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" />
+          <path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7" strokeWidth="1.6" />
+        </svg>
+        <span className="workspace-scan-beam" />
+      </span>
+      <span className="workspace-scan-label">Скан</span>
+    </Link>
+  );
+}
+
 function shiftTime(iso: string) {
   return new Intl.DateTimeFormat('ru-RU', {
     hour: '2-digit',
@@ -506,17 +535,21 @@ export default function WorkspaceShell({
                   {group.label && (
                     <p className="workspace-nav-label">{group.label}</p>
                   )}
-                  {group.items.map((item) => (
-                    <Link
-                      key={item.href}
-                      to={item.href}
-                      className={item.active ? 'active' : undefined}
-                      aria-current={item.active ? 'page' : undefined}
-                    >
-                      <NavIcon label={item.label} />
-                      <span>{item.label}</span>
-                    </Link>
-                  ))}
+                  {group.items.map((item) =>
+                    item.kind === 'scan' ? (
+                      <ScanNavButton key="scan" href={item.href} />
+                    ) : (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        className={item.active ? 'active' : undefined}
+                        aria-current={item.active ? 'page' : undefined}
+                      >
+                        <NavIcon label={item.label} />
+                        <span>{item.label}</span>
+                      </Link>
+                    ),
+                  )}
                 </>
               )}
             </div>

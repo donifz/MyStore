@@ -15,6 +15,10 @@ export default function CameraScanner({
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [error, setError] = useState('');
+  // Parents pass fresh callbacks on every render; keep the camera running
+  // instead of restarting it each time.
+  const handlers = useRef({ onScan, onClose });
+  handlers.current = { onScan, onClose };
 
   useEffect(() => {
     let stopped = false;
@@ -60,8 +64,8 @@ export default function CameraScanner({
               .find((match) => match.rawValue?.trim())
               ?.rawValue?.trim();
             if (code) {
-              onScan(code);
-              onClose();
+              handlers.current.onScan(code);
+              handlers.current.onClose();
               break;
             }
           } catch {
@@ -81,7 +85,7 @@ export default function CameraScanner({
       stream.current?.getTracks().forEach((track) => track.stop());
       stream.current = null;
     };
-  }, [onClose, onScan]);
+  }, []);
 
   return (
     <div

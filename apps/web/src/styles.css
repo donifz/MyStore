@@ -14589,3 +14589,140 @@ fieldset {
 .catalog-page-heading > :last-child {
   flex-wrap: wrap;
 }
+
+/* «Скан»: the raised button in the middle of the phone bar. It opens the till
+   with the camera already scanning. */
+.workspace-scan {
+  display: none;
+}
+@media (max-width: 820px) {
+  .workspace-shop .sidebar nav > .workspace-nav-group > a.workspace-scan {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    padding-bottom: 6px;
+    overflow: visible;
+    color: #146343;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .workspace-scan-orb {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        circle at 32% 24%,
+        rgb(255 255 255 / 32%),
+        transparent 46%
+      ),
+      linear-gradient(150deg, #23a06c 0%, #17734f 58%, #0e5239 100%);
+    color: #fff;
+    box-shadow:
+      0 10px 22px rgb(23 115 79 / 36%),
+      0 2px 5px rgb(15 35 28 / 18%),
+      0 0 0 1px #dfe7e4;
+    overflow: hidden;
+    transform: translateX(-50%);
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .workspace-scan-orb svg {
+    position: relative;
+    width: 28px;
+    height: 28px;
+  }
+  .workspace-scan-beam {
+    position: absolute;
+    top: calc(50% - 1px);
+    left: 15px;
+    right: 15px;
+    height: 2px;
+    border-radius: 2px;
+    background: #c9ffe4;
+    box-shadow: 0 0 8px 2px rgb(140 255 200 / 75%);
+    animation: workspace-scan-sweep 2.6s ease-in-out infinite;
+  }
+  .workspace-scan-label {
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .workspace-scan:active .workspace-scan-orb {
+    transform: translateX(-50%) scale(0.92);
+    box-shadow:
+      0 4px 10px rgb(23 115 79 / 30%),
+      0 0 0 1px #dfe7e4;
+  }
+  .workspace-scan:focus-visible {
+    outline: none;
+  }
+  .workspace-scan:focus-visible .workspace-scan-orb {
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 0 6px #23a06c;
+  }
+
+  /* The camera on the till floats above the bar as a dark card. */
+  .pos-page .camera-scanner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    z-index: 46;
+    gap: 10px;
+    margin: 0;
+    padding: 12px;
+    border: 0;
+    border-radius: 22px;
+    background: #10261e;
+    box-shadow:
+      0 0 0 100vmax rgb(8 20 16 / 55%),
+      0 18px 40px rgb(0 0 0 / 35%);
+  }
+  .pos-page .camera-scanner video {
+    max-height: min(52dvh, 24rem);
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+  }
+  .pos-page .camera-scanner p {
+    margin: 0;
+    text-align: center;
+    font-weight: 600;
+  }
+  .pos-page .camera-scanner p.muted {
+    color: #bfe3d2;
+  }
+  .pos-page .camera-scanner p.error {
+    color: #ffc2b8;
+  }
+  .pos-page .camera-scanner button {
+    min-height: 46px;
+    border: 0;
+    border-radius: 14px;
+    background: #fff;
+    color: #10261e;
+    font-weight: 700;
+  }
+}
+@keyframes workspace-scan-sweep {
+  0%,
+  100% {
+    transform: translateY(-8px);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(8px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-scan-beam {
+    animation: none;
+  }
+}
