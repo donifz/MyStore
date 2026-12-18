@@ -116,4 +116,23 @@ test('phone scan button', async ({ browser }) => {
   ).toBeVisible();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/8-side-menu.png` });
+  await page.keyboard.press('Escape');
+
+  // Scroll a long till page: the burger row stays pinned at the top.
+  await page.goto(`/seller/${shop}/pos`);
+  await expect(
+    page.getByRole('button', { name: 'Меню разделов' }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    const filler = document.createElement('div');
+    filler.style.height = '1600px';
+    document.querySelector('.pos-page')?.append(filler);
+    window.scrollTo(0, 700);
+  });
+  await page.waitForTimeout(800);
+  const pinned = await page
+    .locator('.workspace-context')
+    .evaluate((e) => e.getBoundingClientRect().top);
+  console.log('pinned row top after scroll:', pinned);
+  await page.screenshot({ path: `${out}/9-scrolled-header.png` });
 });
