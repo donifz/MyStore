@@ -139,7 +139,9 @@ it('puts a scan button in the middle of the phone bar that opens the till', asyn
     name: 'Разделы кабинета',
   });
   const bar = [
-    ...nav.querySelectorAll(':scope > .workspace-nav-group > a, summary'),
+    ...nav.querySelectorAll(
+      ':scope > .workspace-nav-group > a, :scope > .workspace-nav-group > details > summary',
+    ),
   ].map((el) => el.textContent);
   expect(bar).toEqual(['Главная', 'Касса', 'Скан', 'Товары', 'Ещё']);
   const scan = screen.getByRole('link', { name: 'Скан' });

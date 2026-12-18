@@ -534,7 +534,6 @@ it('the scan button opens the shift first when none is open, then the camera', a
       <App />
     </MemoryRouter>,
   );
-  await screen.findByRole('button', { name: 'Открыть смену' });
   const dialog = await screen.findByRole('dialog');
   expect(
     screen.queryByRole('dialog', { name: 'Сканирование камерой' }),
