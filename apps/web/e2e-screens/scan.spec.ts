@@ -110,7 +110,9 @@ test('phone scan button', async ({ browser }) => {
   });
   await burger.click();
   await expect(
-    page.getByRole('link', { name: 'Категории', exact: true }),
+    page
+      .getByRole('navigation', { name: 'Разделы кабинета' })
+      .getByRole('link', { name: 'Категории', exact: true }),
   ).toBeVisible();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/8-side-menu.png` });
