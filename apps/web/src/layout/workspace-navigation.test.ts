@@ -191,9 +191,19 @@ it('keeps everyday tasks prominent and advanced tools under More', () => {
   expect(ownerMenu[0].items.map((item) => item.label)).toEqual([
     'Главная',
     'Касса',
+    'Скан',
     'Приёмка',
     'Товары',
   ]);
+  expect(ownerMenu[0].items[2]).toEqual({
+    label: 'Скан',
+    href: '/seller/own/pos',
+    active: false,
+    kind: 'scan',
+  });
+  expect(ownerMenu[1].items.some((item) => item.label === 'Приёмка')).toBe(
+    false,
+  );
   expect(ownerMenu[1].items.some((item) => item.label === 'Отчёты')).toBe(true);
   expect(ownerMenu[1].items.some((item) => item.label === 'Смена')).toBe(true);
   expect(
@@ -217,7 +227,10 @@ it('keeps everyday tasks prominent and advanced tools under More', () => {
     debtsMenu[1].items.find((item) => item.label === 'Клиенты и долги')?.active,
   ).toBe(true);
   expect(
-    ownerMenu[0].items.filter((item) => item.active).map((item) => item.label),
+    ownerMenu
+      .flatMap((group) => group.items)
+      .filter((item) => item.active)
+      .map((item) => item.label),
   ).toEqual(['Приёмка']);
 
   const cashierMenu = workspaceMenu(
@@ -228,8 +241,13 @@ it('keeps everyday tasks prominent and advanced tools under More', () => {
   expect(cashierMenu[0].items.map((item) => item.label)).toEqual([
     'Главная',
     'Касса',
+    'Скан',
+    'Смена',
     'Товары',
   ]);
+  expect(cashierMenu[1].items.some((item) => item.label === 'Смена')).toBe(
+    false,
+  );
   expect(
     cashierMenu
       .flatMap((group) => group.items)

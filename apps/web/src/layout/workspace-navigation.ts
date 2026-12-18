@@ -12,9 +12,17 @@ export type WorkspaceContext =
   | { kind: 'shops' }
   | { kind: 'empty' }
   | { kind: 'forbidden' };
+export type WorkspaceMenuItem = {
+  label: string;
+  href: string;
+  active: boolean;
+  // 'scan' is the raised button in the middle of the phone bar: it opens the
+  // till with the camera scanner already running.
+  kind?: 'scan';
+};
 export type WorkspaceMenuGroup = {
   label: string;
-  items: { label: string; href: string; active: boolean }[];
+  items: WorkspaceMenuItem[];
 };
 const all: Role[] = ['owner', 'manager', 'cashier'],
   catalog: Role[] = ['owner', 'manager'];
@@ -157,16 +165,20 @@ export function workspaceMenu(
     href: route ? `${base}/${route}` : base,
     active: pattern.test(relative),
   });
-  const primary = [
+  // Phones: five buttons with the scan button in the middle — Главная,
+  // Касса, Скан, then Приёмка (Смена for cashiers, who have no Приёмка) and
+  // Товары. Everything else sits in the side menu behind the burger.
+  const cashier = shop.role === 'cashier';
+  const shift = item('Смена', 'shift', /^shift$/);
+  const primary: WorkspaceMenuItem[] = [
     item('Главная', '', /^$/),
     item('Касса', 'pos', /^pos$/),
-    ...(shop.role !== 'cashier'
-      ? [item('Приёмка', 'receiving', /^receiving$/)]
-      : []),
+    { label: 'Скан', href: `${base}/pos`, active: false, kind: 'scan' },
+    cashier ? shift : item('Приёмка', 'receiving', /^receiving$/),
     item('Товары', 'products', /^products(?:\/(?:new|capture|[^/]+\/edit))?$/),
   ];
   const more = [
-    item('Смена', 'shift', /^shift$/),
+    ...(cashier ? [] : [shift]),
     item('Терминал и ККМ', 'terminal', /^terminal$/),
     item('Клиенты и долги', 'customers', /^(?:customers|debts)$/),
     item(

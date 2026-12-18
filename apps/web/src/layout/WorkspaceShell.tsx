@@ -303,6 +303,35 @@ const extraNavIcons: Record<string, string> = {
   'Telegram-бот': 'M21 4 3 11l6 2 2 6 3-4 5 4z',
 };
 
+// The raised button in the middle of the phone bar: opens the till with the
+// camera already scanning, so a cashier can sell straight away.
+function ScanNavButton({ href }: { href: string }) {
+  return (
+    <Link
+      to={href}
+      state={{ scanRequest: Date.now() }}
+      className="workspace-scan"
+      title="Сканировать товар и продать"
+    >
+      <span className="workspace-scan-orb" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" />
+          <path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7" strokeWidth="1.6" />
+        </svg>
+        <span className="workspace-scan-beam" />
+      </span>
+      <span className="workspace-scan-label">Скан</span>
+    </Link>
+  );
+}
+
 function shiftTime(iso: string) {
   return new Intl.DateTimeFormat('ru-RU', {
     hour: '2-digit',
@@ -353,6 +382,14 @@ export default function WorkspaceShell({
   useEffect(() => {
     setMoreOpen(false);
   }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [moreOpen]);
   if (session.loading)
     return (
       <p role="status" className="loading">
@@ -415,6 +452,9 @@ export default function WorkspaceShell({
       ? settingsTabs(context.shop, location.pathname)
       : [];
   const hasMoreGroup = groups.some((group) => group.label === 'Ещё');
+  // Phones in a shop: the rarer sections open as a side menu from the burger
+  // next to the shop picker, so the bottom bar keeps «Скан» in the middle.
+  const drawer = !wide && context.kind === 'shop';
   const avatarText = user.email.trim().slice(0, 2).toUpperCase() || 'MS';
   return (
     <div
@@ -444,6 +484,26 @@ export default function WorkspaceShell({
               : 'workspace-context'
           }
         >
+          {drawer && (
+            <button
+              type="button"
+              className="workspace-burger"
+              aria-label="Меню разделов"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+          )}
           <label htmlFor="workspace-context-select">Рабочий контекст</label>
           <select
             id="workspace-context-select"
@@ -474,10 +534,11 @@ export default function WorkspaceShell({
             <div className="workspace-nav-group" key={group.label}>
               {group.label === 'Ещё' ? (
                 <details
-                  className={`workspace-more${group.items.some((item) => item.active) ? ' has-active' : ''}`}
+                  className={`workspace-more${drawer ? ' workspace-drawer' : ''}${group.items.some((item) => item.active) ? ' has-active' : ''}`}
                   open={
                     moreOpen ||
-                    (typeof window !== 'undefined' &&
+                    (!drawer &&
+                      typeof window !== 'undefined' &&
                       window.innerWidth > 820 &&
                       group.items.some((item) => item.active))
                   }
@@ -487,7 +548,48 @@ export default function WorkspaceShell({
                     <NavIcon label="Ещё" />
                     <span>Ещё</span>
                   </summary>
+                  {drawer && (
+                    <button
+                      type="button"
+                      className="workspace-drawer-backdrop"
+                      aria-label="Закрыть меню"
+                      tabIndex={-1}
+                      onClick={() => setMoreOpen(false)}
+                    />
+                  )}
                   <div className="workspace-more-sheet">
+                    {drawer && moreOpen && context.kind === 'shop' && (
+                      <div className="workspace-drawer-head">
+                        <span
+                          className="workspace-drawer-logo"
+                          aria-hidden="true"
+                        >
+                          {context.shop.name.trim().charAt(0).toUpperCase() ||
+                            'M'}
+                        </span>
+                        <span className="workspace-drawer-title">
+                          <b>{context.shop.name}</b>
+                          <small>{role}</small>
+                        </span>
+                        <button
+                          type="button"
+                          className="workspace-drawer-close"
+                          aria-label="Закрыть меню"
+                          onClick={() => setMoreOpen(false)}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M6 6l12 12M18 6 6 18" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
                     {group.items.map((item) => (
                       <Link
                         key={item.href}
@@ -495,7 +597,8 @@ export default function WorkspaceShell({
                         className={item.active ? 'active' : undefined}
                         aria-current={item.active ? 'page' : undefined}
                       >
-                        {item.label}
+                        {drawer && <NavIcon label={item.label} />}
+                        <span>{item.label}</span>
                       </Link>
                     ))}
                     <InstallApp className="workspace-install workspace-install-more" />
@@ -506,17 +609,21 @@ export default function WorkspaceShell({
                   {group.label && (
                     <p className="workspace-nav-label">{group.label}</p>
                   )}
-                  {group.items.map((item) => (
-                    <Link
-                      key={item.href}
-                      to={item.href}
-                      className={item.active ? 'active' : undefined}
-                      aria-current={item.active ? 'page' : undefined}
-                    >
-                      <NavIcon label={item.label} />
-                      <span>{item.label}</span>
-                    </Link>
-                  ))}
+                  {group.items.map((item) =>
+                    item.kind === 'scan' ? (
+                      <ScanNavButton key="scan" href={item.href} />
+                    ) : (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        className={item.active ? 'active' : undefined}
+                        aria-current={item.active ? 'page' : undefined}
+                      >
+                        <NavIcon label={item.label} />
+                        <span>{item.label}</span>
+                      </Link>
+                    ),
+                  )}
                 </>
               )}
             </div>

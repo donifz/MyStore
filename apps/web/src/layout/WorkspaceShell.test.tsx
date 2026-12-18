@@ -126,3 +126,52 @@ it('groups desktop shop sections as in the mockup and shows settings tabs', asyn
   ).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Содержимое' })).toBeTruthy();
 });
+
+it('puts a scan button in the middle of the phone bar that opens the till', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  open({ ...base, platformAdmin: false }, '/seller/own/products');
+  const nav = await screen.findByRole('navigation', {
+    name: 'Разделы кабинета',
+  });
+  const bar = [
+    ...nav.querySelectorAll(
+      ':scope > .workspace-nav-group > a, :scope > .workspace-nav-group > details:not(.workspace-drawer) > summary',
+    ),
+  ].map((el) => el.textContent);
+  expect(bar).toEqual(['Главная', 'Касса', 'Скан', 'Приёмка', 'Товары']);
+  const scan = screen.getByRole('link', { name: 'Скан' });
+  expect(scan.getAttribute('aria-current')).toBeNull();
+  await userEvent.setup().click(scan);
+  expect(screen.getByLabelText('Адрес').textContent).toBe('/seller/own/pos');
+});
+
+it('opens the rarer sections from a burger next to the shop picker on phones', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  open({ ...base, platformAdmin: false }, '/seller/own/products');
+  const burger = await screen.findByRole('button', { name: 'Меню разделов' });
+  const drawer = document.querySelector('details.workspace-drawer');
+  expect(drawer).toBeTruthy();
+  expect((drawer as HTMLDetailsElement).open).toBe(false);
+  const user = userEvent.setup();
+  await user.click(burger);
+  expect(burger.getAttribute('aria-expanded')).toBe('true');
+  expect((drawer as HTMLDetailsElement).open).toBe(true);
+  await user.click(screen.getAllByRole('button', { name: 'Закрыть меню' })[1]);
+  expect((drawer as HTMLDetailsElement).open).toBe(false);
+  await user.click(burger);
+  await user.click(screen.getByRole('link', { name: 'Категории' }));
+  expect(screen.getByLabelText('Адрес').textContent).toBe(
+    '/seller/own/categories',
+  );
+  expect((drawer as HTMLDetailsElement).open).toBe(false);
+});

@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { api } from '../api/client';
 import type { Page, Variant } from '../api/types';
-import { useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../auth/SessionProvider';
 import { formatSom, parseSom } from '../api/money';
 import { useDocument } from '../drafts/use-document';
@@ -214,7 +214,14 @@ function SaleWorkspace({
       }>;
     } | null>(null),
     scanInput = useRef<HTMLInputElement>(null),
-    photos = useRef(new Map<string, string>());
+    photos = useRef(new Map<string, string>()),
+    location = useLocation(),
+    navigate = useNavigate(),
+    // The «Скан» button in the bottom bar asks the till to start scanning.
+    scanRequest = (location.state as { scanRequest?: number } | null)
+      ?.scanRequest,
+    [pendingScan, setPendingScan] = useState(false),
+    scanAfterShift = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -572,6 +579,32 @@ function SaleWorkspace({
     [safe, payableMinor],
   );
   const isCatalogOpen = query.trim().length > 0 || Boolean(category);
+
+  // Take the request once, and drop it from history so Back does not reopen
+  // the camera.
+  useEffect(() => {
+    if (!scanRequest) return;
+    setPendingScan(true);
+    navigate(location.pathname + location.search, {
+      replace: true,
+      state: null,
+    });
+  }, [scanRequest, navigate, location.pathname, location.search]);
+
+  // Scan as soon as the shift is known: with an open shift the camera starts
+  // at once; with none, open the shift first and start the camera after it.
+  useEffect(() => {
+    if (!pendingScan || shift.loading) return;
+    setPendingScan(false);
+    if (scanDisabled) return;
+    if (active) {
+      setMobileCartOpen(false);
+      setCamera(true);
+    } else if (!shift.current) {
+      scanAfterShift.current = true;
+      setShiftModalOpen(true);
+    }
+  }, [pendingScan, shift.loading, shift.current, active, scanDisabled]);
 
   return (
     <div className={`pos-page${mobileCartOpen ? ' mobile-cart-open' : ''}`}>
@@ -1135,10 +1168,18 @@ function SaleWorkspace({
           shopId={shopId}
           userId={userId}
           shift={active}
-          onClose={() => setShiftModalOpen(false)}
+          onClose={() => {
+            scanAfterShift.current = false;
+            setShiftModalOpen(false);
+          }}
           onCompleted={() => {
             setShiftModalOpen(false);
             setShiftRevision((value) => value + 1);
+            if (scanAfterShift.current) {
+              scanAfterShift.current = false;
+              setMobileCartOpen(false);
+              setCamera(true);
+            }
           }}
         />
       )}
