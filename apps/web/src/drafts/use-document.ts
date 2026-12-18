@@ -43,6 +43,12 @@ export function useDocument(scope: DraftScope) {
     [lastCreatedVariant, setLastCreatedVariant] = useState<Variant | null>(
       null,
     ),
+    // The product the last successful scan put into the document, so the
+    // till can show what was just added.
+    [lastScanned, setLastScanned] = useState<{
+      variant: Variant;
+      at: number;
+    } | null>(null),
     [priceChange, setPriceChange] = useState<{
       id: string;
       price: number;
@@ -160,13 +166,24 @@ export function useDocument(scope: DraftScope) {
         api<Variant>(
           `/shops/${scope.shopId}/variants/by-barcode?code=${encodeURIComponent(code)}`,
         ),
-      addVariant,
+      async (variant) => {
+        const added = await addVariant(variant);
+        if (added) setLastScanned({ variant, at: Date.now() });
+        return added;
+      },
       (e, code) => {
         const missing = e instanceof ApiError && e.status === 404;
         if (missing && scope.kind === 'receiving') {
           setUnknownBarcode(code);
           setError('');
           void beginProductCreation(code);
+          return;
+        }
+        setLastScanned(null);
+        if (missing && scope.kind === 'sale') {
+          // The till offers to create the product instead of an error.
+          setUnknownBarcode(code);
+          setError('');
           return;
         }
         setUnknownBarcode(null);
@@ -411,6 +428,8 @@ export function useDocument(scope: DraftScope) {
     receiveCreatedVariant,
     addCreatedVariantToDraft,
     lastCreatedVariant,
+    lastScanned,
+    dismissUnknownBarcode: () => setUnknownBarcode(null),
     scan: (code: string) => {
       if (!ref.current.submission && !busy && !blocked && !productCreation)
         queue.current?.enqueue(code);

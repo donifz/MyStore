@@ -71,6 +71,7 @@ export default function DocumentEditor({
   cart = false,
   photoFor,
   showCost = true,
+  onCreateProduct,
 }: {
   doc: ReturnType<typeof useDocument>;
   receiving: boolean;
@@ -86,6 +87,8 @@ export default function DocumentEditor({
   cart?: boolean;
   photoFor?: (variantId: string) => string | undefined;
   showCost?: boolean;
+  /** Till only: open product creation for a barcode the catalogue lacks. */
+  onCreateProduct?: (barcode: string) => void;
 }) {
   const lineDisabled = doc.busy || doc.blocked || !!doc.draft.submission;
   const disabled = lineDisabled || !!doc.productCreation;
@@ -129,6 +132,10 @@ export default function DocumentEditor({
       );
   }
   const resolvePhoto = (id: string) => photoFor?.(id) ?? doc.photoFor?.(id);
+  // The line the last scan added, shown on top of the receipt.
+  const justAdded = doc.lastScanned
+    ? doc.draft.lines.find((l) => l.id === doc.lastScanned!.variant.id)
+    : undefined;
   if (cart && !receiving)
     return (
       <div className="pos-cart-body">
@@ -163,6 +170,56 @@ export default function DocumentEditor({
             {doc.success}
           </p>
         )}
+        {doc.unknownBarcode && (
+          <div role="status" className="pos-unknown-barcode">
+            <div className="pos-unknown-barcode-text">
+              <strong>Товара нет в каталоге</strong>
+              <span>
+                Штрихкод <b className="code">{doc.unknownBarcode}</b> не найден.
+                {onCreateProduct
+                  ? ' Создайте карточку товара с этим кодом.'
+                  : ' Создать товар может владелец или администратор.'}
+              </span>
+            </div>
+            <div className="pos-unknown-barcode-actions">
+              {onCreateProduct && (
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={lineDisabled || !doc.online}
+                  onClick={() => onCreateProduct(doc.unknownBarcode!)}
+                >
+                  Создать товар
+                </button>
+              )}
+              <button
+                type="button"
+                className="button secondary"
+                onClick={doc.dismissUnknownBarcode}
+              >
+                Закрыть
+              </button>
+            </div>
+          </div>
+        )}
+        {justAdded && (
+          <div role="status" className="pos-just-added">
+            <Thumb
+              photo={resolvePhoto(justAdded.id)}
+              className="pos-just-added-thumb"
+            />
+            <div className="pos-just-added-text">
+              <small>Добавлено в чек</small>
+              <strong>{justAdded.name}</strong>
+              <span>
+                {formatSom(
+                  justAdded.priceMinor - (justAdded.discountMinor || 0),
+                )}{' '}
+                · в чеке {justAdded.quantity} шт.
+              </span>
+            </div>
+          </div>
+        )}
         {!doc.draft.lines.length && (
           <p className="pos-cart-empty">
             Корзина пуста. Отсканируйте штрихкод или выберите товар в каталоге.
@@ -173,7 +230,14 @@ export default function DocumentEditor({
           const photo = resolvePhoto(l.id);
           const showDiscount = discountOpen[l.id] || !!l.discountMinor;
           return (
-            <div className="pos-cart-line" key={l.id}>
+            <div
+              className={
+                justAdded?.id === l.id
+                  ? 'pos-cart-line just-added'
+                  : 'pos-cart-line'
+              }
+              key={l.id}
+            >
               <Thumb photo={photo} className="pos-cart-thumb" />
               <div className="pos-cart-name">
                 <strong>{l.name}</strong>
