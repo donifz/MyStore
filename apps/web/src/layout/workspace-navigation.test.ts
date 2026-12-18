@@ -192,6 +192,7 @@ it('keeps everyday tasks prominent and advanced tools under More', () => {
     'Главная',
     'Касса',
     'Скан',
+    'Приёмка',
     'Товары',
   ]);
   expect(ownerMenu[0].items[2]).toEqual({
@@ -200,7 +201,9 @@ it('keeps everyday tasks prominent and advanced tools under More', () => {
     active: false,
     kind: 'scan',
   });
-  expect(ownerMenu[1].items[0].label).toBe('Приёмка');
+  expect(ownerMenu[1].items.some((item) => item.label === 'Приёмка')).toBe(
+    false,
+  );
   expect(ownerMenu[1].items.some((item) => item.label === 'Отчёты')).toBe(true);
   expect(ownerMenu[1].items.some((item) => item.label === 'Смена')).toBe(true);
   expect(

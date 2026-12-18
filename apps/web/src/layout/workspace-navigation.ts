@@ -165,17 +165,18 @@ export function workspaceMenu(
     href: route ? `${base}/${route}` : base,
     active: pattern.test(relative),
   });
-  // Phones: two sections, the scan button in the middle, then Товары and Ещё.
+  // Phones: Главная and Касса, the scan button in the middle, then Приёмка
+  // (not for cashiers), Товары and Ещё.
   const primary: WorkspaceMenuItem[] = [
     item('Главная', '', /^$/),
     item('Касса', 'pos', /^pos$/),
     { label: 'Скан', href: `${base}/pos`, active: false, kind: 'scan' },
-    item('Товары', 'products', /^products(?:\/(?:new|capture|[^/]+\/edit))?$/),
-  ];
-  const more = [
     ...(shop.role !== 'cashier'
       ? [item('Приёмка', 'receiving', /^receiving$/)]
       : []),
+    item('Товары', 'products', /^products(?:\/(?:new|capture|[^/]+\/edit))?$/),
+  ];
+  const more = [
     item('Смена', 'shift', /^shift$/),
     item('Терминал и ККМ', 'terminal', /^terminal$/),
     item('Клиенты и долги', 'customers', /^(?:customers|debts)$/),

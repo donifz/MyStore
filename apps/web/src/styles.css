@@ -14649,6 +14649,16 @@ fieldset {
     box-shadow: 0 0 8px 2px rgb(140 255 200 / 75%);
     animation: workspace-scan-sweep 2.6s ease-in-out infinite;
   }
+  /* Six buttons (owners and managers also get Приёмка): two on the left,
+     three on the right. Columns are sized so «Скан» still sits in the
+     exact middle of the bar. */
+  :is(.workspace-shop)
+    .sidebar.admin-kit-sidebar
+    nav:has(a.workspace-scan + a + a) {
+    grid-template-columns:
+      repeat(2, minmax(0, 3fr)) 58px
+      repeat(3, minmax(0, 2fr));
+  }
   /* A tap leaves hover on phones: keep the button light instead of the
      dark hover pill the other menu items use. */
   .workspace-shell .sidebar nav > .workspace-nav-group > a.workspace-scan:hover,

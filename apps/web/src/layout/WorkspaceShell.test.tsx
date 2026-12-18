@@ -143,7 +143,7 @@ it('puts a scan button in the middle of the phone bar that opens the till', asyn
       ':scope > .workspace-nav-group > a, :scope > .workspace-nav-group > details > summary',
     ),
   ].map((el) => el.textContent);
-  expect(bar).toEqual(['Главная', 'Касса', 'Скан', 'Товары', 'Ещё']);
+  expect(bar).toEqual(['Главная', 'Касса', 'Скан', 'Приёмка', 'Товары', 'Ещё']);
   const scan = screen.getByRole('link', { name: 'Скан' });
   expect(scan.getAttribute('aria-current')).toBeNull();
   await userEvent.setup().click(scan);
