@@ -126,3 +126,24 @@ it('groups desktop shop sections as in the mockup and shows settings tabs', asyn
   ).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Содержимое' })).toBeTruthy();
 });
+
+it('puts a scan button in the middle of the phone bar that opens the till', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  open({ ...base, platformAdmin: false }, '/seller/own/products');
+  const nav = await screen.findByRole('navigation', {
+    name: 'Разделы кабинета',
+  });
+  const bar = [
+    ...nav.querySelectorAll(':scope > .workspace-nav-group > a, summary'),
+  ].map((el) => el.textContent);
+  expect(bar).toEqual(['Главная', 'Касса', 'Скан', 'Товары', 'Ещё']);
+  const scan = screen.getByRole('link', { name: 'Скан' });
+  expect(scan.getAttribute('aria-current')).toBeNull();
+  await userEvent.setup().click(scan);
+  expect(screen.getByLabelText('Адрес').textContent).toBe('/seller/own/pos');
+});

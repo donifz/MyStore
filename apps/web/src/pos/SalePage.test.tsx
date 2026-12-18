@@ -461,3 +461,101 @@ it('supports detailed itemized expenses with preset templates when closing shift
     ]);
   });
 });
+
+function stubTill(shiftOpen: () => boolean, saved: unknown[] = []) {
+  const shiftData = {
+    id: '33333333-3333-4333-8333-333333333333',
+    actorId: 'cashier',
+    shopId: shop,
+    status: 'open',
+    openedAt: new Date().toISOString(),
+    openingCashMinor: 0,
+    expectedCashMinor: 0,
+  };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/pos/shifts') && init?.method === 'POST') {
+      saved.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify(shiftData), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    const body = url.endsWith('/me')
+      ? {
+          userId: 'cashier',
+          email: 'cashier@test.tld',
+          csrfToken: 'csrf',
+          shops: [{ id: shop, name: 'Магазин', role: 'cashier' }],
+        }
+      : url.endsWith('/current')
+        ? shiftOpen()
+          ? shiftData
+          : null
+        : { items: [], total: 0, page: 1, pageSize: 24 };
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  });
+}
+
+it('the bottom-bar scan button opens the till with the camera running', async () => {
+  stubTill(() => true);
+  render(
+    <MemoryRouter
+      initialEntries={[
+        { pathname: '/seller/' + shop + '/pos', state: { scanRequest: 1 } },
+      ]}
+    >
+      <App />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole('dialog', { name: 'Сканирование камерой' }),
+  ).toBeTruthy();
+  await userEvent
+    .setup()
+    .click(screen.getByRole('button', { name: 'Закрыть камеру' }));
+  expect(
+    screen.queryByRole('dialog', { name: 'Сканирование камерой' }),
+  ).toBeNull();
+});
+
+it('the scan button opens the shift first when none is open, then the camera', async () => {
+  let open = false;
+  const saved: unknown[] = [];
+  stubTill(() => open, saved);
+  render(
+    <MemoryRouter
+      initialEntries={[
+        { pathname: '/seller/' + shop + '/pos', state: { scanRequest: 1 } },
+      ]}
+    >
+      <App />
+    </MemoryRouter>,
+  );
+  await screen.findByRole('button', { name: 'Открыть смену' });
+  const dialog = await screen.findByRole('dialog');
+  expect(
+    screen.queryByRole('dialog', { name: 'Сканирование камерой' }),
+  ).toBeNull();
+  open = true;
+  await userEvent.setup().click(dialog.querySelector('.quick-shift-submit')!);
+  await waitFor(() => expect(saved[0]).toEqual({}));
+  expect(
+    await screen.findByRole('dialog', { name: 'Сканирование камерой' }),
+  ).toBeTruthy();
+});
+
+it('a plain visit to the till does not start the camera', async () => {
+  stubTill(() => true);
+  render(
+    <MemoryRouter initialEntries={['/seller/' + shop + '/pos']}>
+      <App />
+    </MemoryRouter>,
+  );
+  await screen.findByRole('button', { name: 'Завершить смену' });
+  expect(
+    screen.queryByRole('dialog', { name: 'Сканирование камерой' }),
+  ).toBeNull();
+});
