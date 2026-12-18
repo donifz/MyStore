@@ -22,6 +22,22 @@ export function freshDraft(scope: DraftScope): Draft {
     submission: null,
   };
 }
+/** Names the product the server could not take from stock, if it is in the document. */
+export function stockErrorText(
+  error: unknown,
+  lines: DraftLine[],
+): string | null {
+  if (
+    !(error instanceof ApiError) ||
+    error.status !== 409 ||
+    typeof error.details?.available !== 'number'
+  )
+    return null;
+  const line = lines.find((l) => l.id === error.details.variantId);
+  if (!line) return null;
+  const available = Math.max(0, error.details.available);
+  return `Не хватает товара «${line.name}»: в чеке ${line.quantity} шт., на складе ${available} шт. Уменьшите количество или проведите приёмку.`;
+}
 export function useDocument(scope: DraftScope) {
   const [initial] = useState(() => {
     try {
@@ -279,7 +295,7 @@ export function useDocument(scope: DraftScope) {
       setSuccess('Документ проведён: ' + result.id);
       return result;
     } catch (e) {
-      setError(errorText(e));
+      setError(stockErrorText(e, ref.current.lines) ?? errorText(e));
       if (
         e instanceof ApiError &&
         e.details?.currentUnitPriceMinor !== undefined

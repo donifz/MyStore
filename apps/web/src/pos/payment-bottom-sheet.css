@@ -1343,3 +1343,36 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Phones and tablets: in credit mode the footer (paid amount, quick sums,
+   totals, debt row, error) grew taller than the screen and squeezed the
+   details pane to a sliver, so «Покупатель» and «Продажа в долг» were cut
+   off. The whole sheet scrolls instead; the header with the amount stays on
+   top and the primary action stays pinned at the bottom. */
+@media (max-width: 1100px) {
+  .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer .pos-sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    flex: 0 0 auto;
+    background: #fff;
+  }
+  .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-drawer .pos-sheet-body {
+    flex: 0 0 auto;
+    min-height: auto;
+    overflow: visible;
+  }
+  .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-footer {
+    box-shadow: none;
+  }
+  .pos-sheet-root:not(.pos-sheet-embedded) .pos-sheet-footer .pos-sheet-submit {
+    position: sticky;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+  }
+}

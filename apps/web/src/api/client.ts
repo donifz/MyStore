@@ -51,10 +51,19 @@ export function errorText(error: unknown): string {
     if (error.status === 401) return 'Сессия истекла. Войдите снова.';
     if (error.status === 403) return 'Недостаточно прав для этой операции.';
     if (error.status === 404) return 'Запрашиваемые данные не найдены.';
-    if (error.status === 409)
-      return error.details?.currentUnitPriceMinor !== undefined
-        ? 'Цена изменилась. Подтвердите новую цену.'
-        : 'Данные изменились. Проверьте остаток и смену.';
+    if (error.status === 409) {
+      if (error.details?.currentUnitPriceMinor !== undefined)
+        return 'Цена изменилась. Подтвердите новую цену.';
+      if (typeof error.details?.available === 'number')
+        return `Не хватает товара на складе: доступно ${Math.max(0, error.details.available)} шт. Уменьшите количество в чеке или проведите приёмку.`;
+      switch (error.message) {
+        case 'Shift closed':
+          return 'Смена закрыта. Откройте смену и повторите.';
+        case 'Cannot sell archived variant':
+          return 'Товар в архиве, его нельзя продать.';
+      }
+      return 'Данные изменились. Проверьте остаток и смену.';
+    }
     if (error.status === 429)
       return 'Слишком много попыток. Повторите через минуту.';
     if (error.status >= 500)
