@@ -50,12 +50,20 @@ function ReceivingWorkspace({
   const [searchParams, setSearchParams] = useSearchParams();
   const createAtEntry = searchParams.get('create') === '1';
   const parentId = searchParams.get('parentId') || undefined;
+  // The till sends an unknown scanned code here to create its card.
+  const [entryBarcode] = useState(() => {
+    const code = (searchParams.get('barcode') ?? '').trim();
+    return code && code.length <= 64 && !/\s/.test(code) ? code : '';
+  });
+  const [returnToPos] = useState(() => searchParams.get('from') === 'pos');
   useEffect(() => {
     if (createAtEntry) {
       const next = new URLSearchParams(searchParams);
       next.delete('create');
+      next.delete('barcode');
+      next.delete('from');
       setSearchParams(next, { replace: true });
-      void doc.beginProductCreation('');
+      void doc.beginProductCreation(entryBarcode);
     }
   }, [createAtEntry]);
   const [documentNumber, setDocumentNumber] = useState(
@@ -151,6 +159,16 @@ function ReceivingWorkspace({
             <h1>Приёмка</h1>
             <span className="receiving-subtitle">Поступление товара</span>
           </div>
+          {returnToPos && (
+            <Link
+              to={`/seller/${shopId}/pos`}
+              state={entryBarcode ? { scanCode: entryBarcode } : undefined}
+              className="button secondary receiving-return-pos"
+            >
+              ‹ Вернуться в кассу
+              {entryBarcode ? ' и добавить товар в чек' : ''}
+            </Link>
+          )}
           <p className="muted receiving-header-desc">
             Сканируйте товар, укажите количество и закупочную цену
           </p>

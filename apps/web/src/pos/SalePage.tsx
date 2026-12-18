@@ -158,10 +158,12 @@ function SaleWorkspace({
   shopId,
   shopName,
   userId,
+  canCreateProducts,
 }: {
   shopId: string;
   shopName?: string;
   userId: string;
+  canCreateProducts: boolean;
 }) {
   const doc = useDocument({ userId, shopId, kind: 'sale' }),
     [method, setMethod] = useState<'cash' | 'card'>('cash'),
@@ -218,9 +220,16 @@ function SaleWorkspace({
     location = useLocation(),
     navigate = useNavigate(),
     // The «Скан» button in the bottom bar asks the till to start scanning.
-    scanRequest = (location.state as { scanRequest?: number } | null)
-      ?.scanRequest,
+    routeState = location.state as {
+      scanRequest?: number;
+      scanCode?: string;
+    } | null,
+    scanRequest = routeState?.scanRequest,
+    // Coming back from product creation: scan the new product into the receipt.
+    returnedCode =
+      typeof routeState?.scanCode === 'string' ? routeState.scanCode : '',
     [pendingScan, setPendingScan] = useState(false),
+    [pendingCode, setPendingCode] = useState(''),
     scanAfterShift = useRef(false);
 
   useEffect(() => {
@@ -399,6 +408,7 @@ function SaleWorkspace({
   function startNewReceipt() {
     void doc.change([]);
     doc.setError('');
+    doc.dismissUnknownBarcode();
     setReceived('');
     setCheckoutDiscountText('');
     setCheckoutDiscountMode('som');
@@ -583,13 +593,29 @@ function SaleWorkspace({
   // Take the request once, and drop it from history so Back does not reopen
   // the camera.
   useEffect(() => {
-    if (!scanRequest) return;
-    setPendingScan(true);
+    if (!scanRequest && !returnedCode) return;
+    if (scanRequest) setPendingScan(true);
+    if (returnedCode) setPendingCode(returnedCode);
     navigate(location.pathname + location.search, {
       replace: true,
       state: null,
     });
-  }, [scanRequest, navigate, location.pathname, location.search]);
+  }, [scanRequest, returnedCode, navigate, location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!pendingCode) return;
+    setPendingCode('');
+    doc.scan(pendingCode);
+  }, [pendingCode]);
+
+  // On phones the receipt is folded behind the pay bar: open it whenever a
+  // scan adds a product or finds an unknown code, so the cashier sees it.
+  useEffect(() => {
+    if (doc.lastScanned) setMobileCartOpen(true);
+  }, [doc.lastScanned]);
+  useEffect(() => {
+    if (doc.unknownBarcode) setMobileCartOpen(true);
+  }, [doc.unknownBarcode]);
 
   // Scan as soon as the shift is known: with an open shift the camera starts
   // at once; with none, open the shift first and start the camera after it.
@@ -1035,6 +1061,18 @@ function SaleWorkspace({
               cart
               photoFor={(id) => photos.current.get(id)}
               showCost={showCost}
+              onCreateProduct={
+                canCreateProducts
+                  ? (code) =>
+                      navigate(
+                        `/seller/${shopId}/receiving?${new URLSearchParams({
+                          create: '1',
+                          barcode: code,
+                          from: 'pos',
+                        })}`,
+                      )
+                  : undefined
+              }
             />
           </section>
         </div>
@@ -1306,6 +1344,7 @@ export default function SalePage() {
       shopId={shopId!}
       shopName={shop?.name}
       userId={session.user!.userId}
+      canCreateProducts={!!shop && shop.role !== 'cashier'}
     />
   );
 }

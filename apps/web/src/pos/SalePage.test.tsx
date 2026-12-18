@@ -5,6 +5,7 @@ import {
   screen,
   fireEvent,
   waitFor,
+  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -101,7 +102,7 @@ it('allows entering discount and reason on sale line and updates total', async (
   const scanner = await screen.findByLabelText('Сканировать штрихкод'),
     u = userEvent.setup();
   await u.type(scanner, '99001{Enter}');
-  await screen.findByText('Куртка');
+  await screen.findByLabelText('Количество Куртка');
 
   // Discount fields open from the compact cart line
   await u.click(screen.getByRole('button', { name: 'Скидка Куртка' }));
@@ -168,7 +169,7 @@ it('disables sale when entered cash is below total and calculates the correct ch
     await screen.findByLabelText('Сканировать штрихкод'),
     '11111{Enter}',
   );
-  await screen.findByText('Чайник');
+  await screen.findByLabelText('Количество Чайник');
   const cashInput = screen.getByLabelText('Получено от покупателя, сом');
   fireEvent.change(cashInput, { target: { value: '1000' } });
   const pay = screen.getByRole('button', { name: 'Провести продажу' });
@@ -281,7 +282,7 @@ it('supports New Receipt action and mobile payment bottom sheet', async () => {
   const user = userEvent.setup();
   const scanner = await screen.findByLabelText('Сканировать штрихкод');
   await user.type(scanner, '555{Enter}');
-  await screen.findByText('Конструктор');
+  await screen.findByLabelText('Количество Конструктор');
 
   const payBarBtn = screen.getByRole('button', {
     name: /Оплатить — 630 сом/,
@@ -557,4 +558,139 @@ it('a plain visit to the till does not start the camera', async () => {
   expect(
     screen.queryByRole('dialog', { name: 'Сканирование камерой' }),
   ).toBeNull();
+});
+
+function stubCatalog(role: string, known: Record<string, unknown>) {
+  vi.stubGlobal('fetch', async (url: string) => {
+    let status = 200,
+      body: unknown = {};
+    if (url.endsWith('/me'))
+      body = {
+        userId: 'u1',
+        email: 'u1@test.tld',
+        csrfToken: 'csrf',
+        shops: [{ id: shop, name: 'Магазин', role }],
+      };
+    else if (url.endsWith('/current'))
+      body = {
+        id: 'shift',
+        actorId: 'u1',
+        status: 'open',
+        expectedCashMinor: 0,
+      };
+    else if (url.includes('/by-barcode')) {
+      const code = new URL(url, 'http://x').searchParams.get('code')!;
+      if (known[code]) body = known[code];
+      else {
+        status = 404;
+        body = { message: 'missing' };
+      }
+    } else if (url.includes('/variants?'))
+      body = { items: [], total: 0, page: 1, pageSize: 24 };
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+  });
+}
+
+it('a scanned product goes into the receipt, which opens and shows it', async () => {
+  stubCatalog('cashier', {
+    '4600001': {
+      id: 'tea',
+      name: 'Чай зелёный',
+      barcode: '4600001',
+      salePriceMinor: 25000,
+    },
+  });
+  const { container } = render(
+    <MemoryRouter initialEntries={['/seller/' + shop + '/pos']}>
+      <App />
+    </MemoryRouter>,
+  );
+  const scanner = await screen.findByLabelText('Сканировать штрихкод');
+  expect(container.querySelector('.pos-page.mobile-cart-open')).toBeNull();
+  await userEvent.setup().type(scanner, '4600001{Enter}');
+  const added = await screen.findByText('Добавлено в чек');
+  expect(added.closest('.pos-just-added')!.textContent).toContain(
+    'Чай зелёный',
+  );
+  expect(
+    (screen.getByLabelText('Количество Чай зелёный') as HTMLInputElement).value,
+  ).toBe('1');
+  expect(container.querySelector('.pos-page.mobile-cart-open')).toBeTruthy();
+  expect(container.querySelector('.pos-cart-line.just-added')).toBeTruthy();
+});
+
+it('an unknown barcode offers to create the product with that code', async () => {
+  stubCatalog('owner', {});
+  const { container } = render(
+    <MemoryRouter initialEntries={['/seller/' + shop + '/pos']}>
+      <App />
+    </MemoryRouter>,
+  );
+  const u = userEvent.setup();
+  await u.type(
+    await screen.findByLabelText('Сканировать штрихкод'),
+    '7770001{Enter}',
+  );
+  expect(await screen.findByText('Товара нет в каталоге')).toBeTruthy();
+  expect(screen.queryByText(/Неизвестный штрихкод/)).toBeNull();
+  expect(container.querySelector('.pos-page.mobile-cart-open')).toBeTruthy();
+  await u.click(screen.getByRole('button', { name: 'Создать товар' }));
+  const form = await screen.findByRole('form', {
+    name: 'Новый товар в приёмке',
+  });
+  expect(
+    (within(form).getByDisplayValue('7770001') as HTMLInputElement).readOnly,
+  ).toBe(true);
+  expect(
+    screen.getByRole('link', {
+      name: /Вернуться в кассу и добавить товар в чек/,
+    }),
+  ).toBeTruthy();
+});
+
+it('a cashier sees the unknown code but no create button', async () => {
+  stubCatalog('cashier', {});
+  render(
+    <MemoryRouter initialEntries={['/seller/' + shop + '/pos']}>
+      <App />
+    </MemoryRouter>,
+  );
+  const u = userEvent.setup();
+  await u.type(
+    await screen.findByLabelText('Сканировать штрихкод'),
+    '7770001{Enter}',
+  );
+  expect(
+    await screen.findByText(/Создать товар может владелец или администратор/),
+  ).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Создать товар' })).toBeNull();
+  await u.click(screen.getByRole('button', { name: 'Закрыть' }));
+  expect(screen.queryByText('Товара нет в каталоге')).toBeNull();
+});
+
+it('coming back from product creation scans the new product into the receipt', async () => {
+  stubCatalog('owner', {
+    '7770001': {
+      id: 'new',
+      name: 'Новый товар',
+      barcode: '7770001',
+      salePriceMinor: 5000,
+    },
+  });
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: '/seller/' + shop + '/pos',
+          state: { scanCode: '7770001' },
+        },
+      ]}
+    >
+      <App />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByLabelText('Количество Новый товар')).toBeTruthy();
 });
