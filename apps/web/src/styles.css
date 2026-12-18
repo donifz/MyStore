@@ -14649,6 +14649,18 @@ fieldset {
     box-shadow: 0 0 8px 2px rgb(140 255 200 / 75%);
     animation: workspace-scan-sweep 2.6s ease-in-out infinite;
   }
+  /* A tap leaves hover on phones: keep the button light instead of the
+     dark hover pill the other menu items use. */
+  .workspace-shell .sidebar nav > .workspace-nav-group > a.workspace-scan:hover,
+  .workspace-shell .sidebar nav > .workspace-nav-group > a.workspace-scan:focus,
+  .workspace-shell
+    .sidebar
+    nav
+    > .workspace-nav-group
+    > a.workspace-scan[aria-current='page'] {
+    background: transparent;
+    color: #146343;
+  }
   .workspace-scan-label {
     font-weight: 800;
     letter-spacing: 0.01em;
