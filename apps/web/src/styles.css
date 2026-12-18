@@ -14649,6 +14649,18 @@ fieldset {
     box-shadow: 0 0 8px 2px rgb(140 255 200 / 75%);
     animation: workspace-scan-sweep 2.6s ease-in-out infinite;
   }
+  /* Pinned header: the logo row scrolls away, the row with the burger and
+     the shop picker stays at the top. The negative top is the height of the
+     logo row (10px padding, 34px row, 8px gap). */
+  .workspace-shop > .sidebar.admin-kit-sidebar {
+    position: sticky;
+    top: -52px;
+    z-index: 40;
+    box-shadow: 0 6px 16px -14px rgb(15 35 28 / 45%);
+  }
+  .workspace-shop:has(.workspace-drawer[open]) > .sidebar.admin-kit-sidebar {
+    z-index: 100;
+  }
   /* Burger next to the shop picker: opens the side menu with the rarer
      sections. */
   .workspace-shop .workspace-burger {
@@ -14856,9 +14868,8 @@ fieldset {
   }
   /* The bar stays above the camera's dimmed backdrop, so «Скан» stays in
      view while the camera is open. */
-  .workspace-shop:has(.pos-page .camera-scanner)
-    .sidebar.admin-kit-sidebar
-    nav {
+  .workspace-shop:has(.pos-page .camera-scanner) .sidebar.admin-kit-sidebar nav,
+  .workspace-shop:has(.pos-page .camera-scanner) > .sidebar.admin-kit-sidebar {
     z-index: 47;
   }
 
