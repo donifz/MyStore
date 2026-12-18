@@ -242,8 +242,12 @@ it('keeps everyday tasks prominent and advanced tools under More', () => {
     'Главная',
     'Касса',
     'Скан',
+    'Смена',
     'Товары',
   ]);
+  expect(cashierMenu[1].items.some((item) => item.label === 'Смена')).toBe(
+    false,
+  );
   expect(
     cashierMenu
       .flatMap((group) => group.items)

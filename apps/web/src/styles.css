@@ -14649,15 +14649,174 @@ fieldset {
     box-shadow: 0 0 8px 2px rgb(140 255 200 / 75%);
     animation: workspace-scan-sweep 2.6s ease-in-out infinite;
   }
-  /* Six buttons (owners and managers also get Приёмка): two on the left,
-     three on the right. Columns are sized so «Скан» still sits in the
-     exact middle of the bar. */
-  :is(.workspace-shop)
-    .sidebar.admin-kit-sidebar
-    nav:has(a.workspace-scan + a + a) {
-    grid-template-columns:
-      repeat(2, minmax(0, 3fr)) 58px
-      repeat(3, minmax(0, 2fr));
+  /* Burger next to the shop picker: opens the side menu with the rarer
+     sections. */
+  .workspace-shop .workspace-burger {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #d5dee3;
+    border-radius: 10px;
+    background: #f6f9f8;
+    color: #18232b;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .workspace-shop .workspace-burger svg {
+    width: 20px;
+    height: 20px;
+  }
+  .workspace-shop .workspace-burger[aria-expanded='true'] {
+    background: #e3f4ec;
+    border-color: #b9dccb;
+    color: #146343;
+  }
+
+  /* The side menu lives in the bottom bar's markup but takes no place in it:
+     no «Ещё» button, only the drawer when the burger opens it. */
+  .workspace-shop .workspace-more.workspace-drawer {
+    position: fixed;
+    width: 0;
+    height: 0;
+    overflow: visible;
+  }
+  .workspace-shop .workspace-drawer > summary {
+    display: none !important;
+  }
+  .workspace-shop:has(.workspace-drawer[open]) .sidebar.admin-kit-sidebar nav {
+    z-index: 100;
+  }
+  .workspace-shop .workspace-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgb(8 20 16 / 45%);
+    animation: workspace-drawer-fade 0.18s ease-out;
+  }
+  .workspace-shop .workspace-drawer .workspace-more-sheet {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(84vw, 320px);
+    max-height: none;
+    margin: 0;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 12px
+      calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 0 20px 20px 0;
+    background: #fff;
+    box-shadow: 8px 0 30px rgb(15 35 28 / 22%);
+    overflow-y: auto;
+    animation: workspace-drawer-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .workspace-drawer-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    padding: 2px 2px 14px;
+    border-bottom: 1px solid #e8eeeb;
+  }
+  .workspace-drawer-logo {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #23a06c, #17734f);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .workspace-drawer-title {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 1px;
+  }
+  .workspace-drawer-title b {
+    overflow: hidden;
+    color: #18232b;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-drawer-title small {
+    color: #5b6972;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .workspace-shop .workspace-drawer-close {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: #f2f5f4;
+    color: #3d4b53;
+  }
+  .workspace-shop .workspace-drawer-close svg {
+    width: 18px;
+    height: 18px;
+  }
+  .workspace-shop .sidebar nav .workspace-drawer .workspace-more-sheet a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: transparent;
+    color: #18232b;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .workspace-shop .sidebar nav .workspace-drawer .workspace-more-sheet a svg {
+    flex: 0 0 auto;
+    width: 21px;
+    height: 21px;
+    color: #5b6972;
+  }
+  .workspace-shop .sidebar nav .workspace-drawer .workspace-more-sheet a:hover {
+    background: #f2f6f4;
+    color: #18232b;
+  }
+  .workspace-shop
+    .sidebar
+    nav
+    .workspace-drawer
+    .workspace-more-sheet
+    a[aria-current='page'] {
+    background: #e3f4ec;
+    color: #146343;
+    font-weight: 700;
+  }
+  .workspace-shop
+    .sidebar
+    nav
+    .workspace-drawer
+    .workspace-more-sheet
+    a[aria-current='page']
+    svg {
+    color: #17734f;
+  }
+  .workspace-shop .workspace-drawer .workspace-install-more {
+    margin-top: auto;
   }
   /* A tap leaves hover on phones: keep the button light instead of the
      dark hover pill the other menu items use. */
@@ -14745,6 +14904,19 @@ fieldset {
     font-weight: 700;
   }
 }
+@keyframes workspace-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes workspace-drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes workspace-scan-sweep {
   0%,
   100% {
@@ -14757,7 +14929,9 @@ fieldset {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-scan-beam {
+  .workspace-scan-beam,
+  .workspace-drawer-backdrop,
+  .workspace-drawer .workspace-more-sheet {
     animation: none;
   }
 }
