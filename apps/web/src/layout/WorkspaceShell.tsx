@@ -558,7 +558,7 @@ export default function WorkspaceShell({
                     />
                   )}
                   <div className="workspace-more-sheet">
-                    {drawer && context.kind === 'shop' && (
+                    {drawer && moreOpen && context.kind === 'shop' && (
                       <div className="workspace-drawer-head">
                         <span
                           className="workspace-drawer-logo"
