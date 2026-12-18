@@ -118,21 +118,39 @@ test('phone scan button', async ({ browser }) => {
   await page.screenshot({ path: `${out}/8-side-menu.png` });
   await page.keyboard.press('Escape');
 
-  // Scroll a long till page: the burger row stays pinned at the top.
-  await page.goto(`/seller/${shop}/pos`);
+  // Scroll a long page: the burger row stays pinned at the top.
+  await page.goto(`/seller/${shop}/products`);
   await expect(
     page.getByRole('button', { name: 'Меню разделов' }),
   ).toBeVisible();
-  await page.evaluate(() => {
+  const info = await page.evaluate(async () => {
     const filler = document.createElement('div');
     filler.style.height = '1600px';
-    document.querySelector('.pos-page')?.append(filler);
-    window.scrollTo(0, 700);
+    document.querySelector('.content')?.append(filler);
+    window.scrollTo(0, 500);
+    await new Promise((r) => setTimeout(r, 500));
+    const side = document.querySelector('.workspace-shop > .sidebar')!;
+    const cs = getComputedStyle(side);
+    let el: Element | null = side.parentElement,
+      chain: string[] = [];
+    while (el) {
+      const c = getComputedStyle(el);
+      chain.push(
+        `${el.tagName}.${el.className}: ${c.overflow}/${c.overflowY} ${c.display} h=${(el as HTMLElement).offsetHeight}`,
+      );
+      el = el.parentElement;
+    }
+    return {
+      scrollY,
+      docH: document.documentElement.scrollHeight,
+      pos: cs.position,
+      top: cs.top,
+      rowTop: document
+        .querySelector('.workspace-context')!
+        .getBoundingClientRect().top,
+      chain,
+    };
   });
-  await page.waitForTimeout(800);
-  const pinned = await page
-    .locator('.workspace-context')
-    .evaluate((e) => e.getBoundingClientRect().top);
-  console.log('pinned row top after scroll:', pinned);
+  console.log('pinned header info:', JSON.stringify(info));
   await page.screenshot({ path: `${out}/9-scrolled-header.png` });
 });
