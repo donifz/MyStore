@@ -14600,19 +14600,19 @@ fieldset {
     position: relative;
     display: flex;
     justify-content: flex-end;
-    padding-bottom: 6px;
+    padding-bottom: 5px;
     overflow: visible;
     color: #146343;
     -webkit-tap-highlight-color: transparent;
   }
   .workspace-scan-orb {
     position: absolute;
-    top: -22px;
+    top: -30px;
     left: 50%;
     display: grid;
     place-items: center;
-    width: 60px;
-    height: 60px;
+    width: 54px;
+    height: 54px;
     border: 4px solid #fff;
     border-radius: 50%;
     background:
@@ -14635,14 +14635,14 @@ fieldset {
   }
   .workspace-scan-orb svg {
     position: relative;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
   .workspace-scan-beam {
     position: absolute;
     top: calc(50% - 1px);
-    left: 15px;
-    right: 15px;
+    left: 13px;
+    right: 13px;
     height: 2px;
     border-radius: 2px;
     background: #c9ffe4;
@@ -14668,10 +14668,10 @@ fieldset {
       0 0 0 6px #23a06c;
   }
 
-  /* The raised button rises 22px above the bar: keep the till's pay bar
+  /* The raised button rises 30px above the bar: keep the till's pay bar
      clear of it. */
   .workspace-shop:has(.pos-page) .content.admin-kit-content {
-    padding-bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
   /* The bar stays above the camera's dimmed backdrop, so «Скан» stays in
      view while the camera is open. */
@@ -14686,7 +14686,7 @@ fieldset {
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(102px + env(safe-area-inset-bottom, 0px));
     z-index: 46;
     gap: 10px;
     margin: 0;
