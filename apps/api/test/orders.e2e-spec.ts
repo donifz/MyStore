@@ -92,6 +92,35 @@ describe('online orders and shared stock', () => {
     await checkout({ ...input(1), email: 'invalid' }).expect(400);
   });
 
+  it('stores the buyer payment choice and shows it to the shop', async () => {
+    const legacy = (await checkout(input(1)).expect(201)).body;
+    const body = { ...input(1), paymentMethod: 'qr' };
+    const order = (await checkout(body).expect(201)).body;
+    // Same key, same choice: idempotent. Same key, other choice: conflict.
+    expect((await checkout(body).expect(201)).body).toEqual(order);
+    await checkout({ ...body, paymentMethod: 'card' }).expect(409);
+    await checkout({ ...input(1), paymentMethod: 'crypto' }).expect(400);
+    const detail = await request(http())
+      .get(`/shops/${fixture.shop}/orders/${order.id}`)
+      .auth(c.cashier, { type: 'bearer' })
+      .expect(200);
+    expect(detail.body.paymentMethod).toBe('qr');
+    const old = await request(http())
+      .get(`/shops/${fixture.shop}/orders/${legacy.id}`)
+      .auth(c.owner, { type: 'bearer' })
+      .expect(200);
+    expect(old.body.paymentMethod).toBeNull();
+    const list = await request(http())
+      .get(`/shops/${fixture.shop}/orders`)
+      .auth(c.owner, { type: 'bearer' })
+      .expect(200);
+    expect(
+      Object.fromEntries(
+        list.body.items.map((o: any) => [o.id, o.paymentMethod]),
+      ),
+    ).toEqual({ [order.id]: 'qr', [legacy.id]: null });
+  });
+
   it('reserves, retries exactly once and exposes only a minimal receipt', async () => {
     const body = input();
     const a = (await checkout(body).expect(201)).body;

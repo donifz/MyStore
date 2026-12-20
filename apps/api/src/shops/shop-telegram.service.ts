@@ -36,6 +36,73 @@ function telegramConfig() {
   return { token, username };
 }
 
+const paymentLabels: Record<string, string> = {
+  cash: 'При получении (наличные или карта)',
+  qr: 'По QR',
+  card: 'Онлайн картой',
+};
+
+function orderLink(shopId: string, orderId: string): string | null {
+  const base = process.env.PUBLIC_BASE_URL;
+  if (!base) return null;
+  try {
+    const url = new URL(base);
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    return `${url.origin}/seller/${shopId}/orders/${orderId}`;
+  } catch {
+    return null;
+  }
+}
+
+function newOrderMessage(
+  order: any,
+  lines: Array<{
+    name: string;
+    quantity: number | string;
+    unit_price_minor: number | string;
+  }>,
+  link: string | null,
+): string {
+  const shopName = escapeHtml(order.shop_name || order.store_name || 'Магазин');
+  let text =
+    `🛒 <b>Новый заказ • ${shopName}</b>\n` +
+    `№ ${escapeHtml(String(order.id).slice(0, 8))}\n\n`;
+  text += `👤 <b>${escapeHtml(order.name)}</b>\n`;
+  text += `📞 +${escapeHtml(order.phone)}\n`;
+  if (order.email) text += `✉️ ${escapeHtml(order.email)}\n`;
+  text +=
+    order.fulfillment === 'delivery'
+      ? `🚚 Доставка: ${escapeHtml(order.address || 'адрес не указан')}\n`
+      : '🏬 Самовывоз\n';
+  text += `💳 Оплата: ${
+    order.payment_method
+      ? escapeHtml(paymentLabels[order.payment_method] ?? order.payment_method)
+      : 'не указана'
+  }\n\n`;
+  text += '<b>Товары:</b>\n';
+  lines.forEach((l, idx) => {
+    const qty = BigInt(l.quantity);
+    const sum = qty * BigInt(l.unit_price_minor);
+    text += `${idx + 1}. ${escapeHtml(l.name)} × ${qty} — ${formatMoney(sum)}\n`;
+  });
+  text += `\n💰 <b>Итого: ${formatMoney(BigInt(order.total_minor))}</b>\n`;
+  if (order.comment) {
+    text += `💬 ${escapeHtml(order.comment)}\n`;
+  }
+  if (order.expires_at) {
+    const deadline = new Date(order.expires_at).toLocaleString('ru-RU', {
+      timeZone: order.time_zone || 'Asia/Bishkek',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    text += `\n⏳ Подтвердите заказ до ${escapeHtml(deadline)}\n`;
+  }
+  if (link) text += `\n<a href="${escapeHtml(link)}">Открыть заказ в кассе</a>`;
+  return text;
+}
+
 @Injectable()
 export class ShopTelegramService {
   constructor(@Inject(DATABASE) private readonly db: DataSource) {}
@@ -148,7 +215,8 @@ export class ShopTelegramService {
     const shopTitle = escapeHtml(tokenRow.shop_name || 'Магазин');
     const welcome =
       `✅ <b>Telegram успешно подключён к магазину «${shopTitle}»!</b>\n\n` +
-      `Теперь при каждом закрытии кассовой смены вам будет мгновенно приходить подробная сводка:\n` +
+      `🛒 Сюда будут приходить <b>новые заказы с витрины</b>: товары, сумма, способ оплаты и контакт покупателя.\n\n` +
+      `А при каждом закрытии кассовой смены — подробная сводка:\n` +
       `• 💰 <b>Выручка за смену</b> (наличные / безнал)\n` +
       `• 📈 <b>Чистая прибыль</b> (с учётом расходов)\n` +
       `• 💸 <b>Расходы кассы</b> с детализацией по статьям\n` +
@@ -185,7 +253,7 @@ export class ShopTelegramService {
       await this.sendRaw(
         config.token,
         chatIdNum,
-        `✅ <b>Telegram-уведомления подключены для магазина «${shopTitle}».</b>\n\nЕжедневные отчёты по закрытию смен будут поступать в этот чат.`,
+        `✅ <b>Telegram-уведомления подключены для магазина «${shopTitle}».</b>\n\nНовые заказы с витрины и отчёты по закрытию смен будут поступать в этот чат.`,
       );
     }
     return { ok: true, chatId: String(chatIdNum) };
@@ -459,6 +527,44 @@ export class ShopTelegramService {
       }
     } catch (err) {
       console.warn('[shop-telegram] failed to send shift summary:', err);
+    }
+  }
+
+  /**
+   * Tells every Telegram chat linked to the shop about a new storefront order.
+   * Called after the order is committed; it never throws, so checkout cannot
+   * fail or roll back because of Telegram.
+   */
+  async notifyNewOrder(shopId: string, orderId: string) {
+    const config = telegramConfig();
+    if (!config) return;
+    try {
+      const recipients: Array<{ chat_id: number | string }> =
+        await this.db.query(
+          'SELECT chat_id FROM shop_telegram_subscriptions WHERE shop_id=$1',
+          [shopId],
+        );
+      if (!recipients.length) return;
+      const [order] = await this.db.query(
+        `SELECT o.*, s.name AS shop_name, s.time_zone
+         FROM online_orders o JOIN shops s ON s.id = o.shop_id
+         WHERE o.shop_id=$1 AND o.id=$2`,
+        [shopId, orderId],
+      );
+      if (!order) return;
+      const lines = await this.db.query(
+        `SELECT name, quantity, unit_price_minor
+         FROM online_order_lines
+         WHERE shop_id=$1 AND order_id=$2
+         ORDER BY name, variant_id`,
+        [shopId, orderId],
+      );
+      const text = newOrderMessage(order, lines, orderLink(shopId, orderId));
+      for (const r of recipients) {
+        await this.sendRaw(config.token, r.chat_id, text);
+      }
+    } catch (err) {
+      console.warn('[shop-telegram] failed to send new order message:', err);
     }
   }
 
