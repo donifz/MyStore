@@ -236,16 +236,20 @@ export default function BuyButton({
         <Button
           className={iconOnly ? 'sf-icon-cart-btn' : 'sf-full'}
           aria-label={iconOnly ? 'В корзину' : undefined}
-          disabled={!c.ready || product.available < 1}
+          disabled={
+            !c.ready || product.available < 1 || inCartQty >= product.available
+          }
           onClick={() => add()}
         >
           <Icon name="cart" width={18} height={18} />
           {!iconOnly &&
             (product.available < 1
               ? 'Нет в наличии'
-              : added
-                ? 'Добавить ещё'
-                : 'В корзину')}
+              : inCartQty >= product.available
+                ? 'Уже в корзине'
+                : added
+                  ? 'Добавить ещё'
+                  : 'В корзину')}
         </Button>
       </div>
       {whatsAppUrl && product.available > 0 && (

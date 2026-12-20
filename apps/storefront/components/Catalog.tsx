@@ -15,6 +15,7 @@ import {
   type MainCategory,
 } from '../lib/public-api';
 import { storeStatusMap, type StoreOpenStatus } from '../lib/store-hours';
+import { catalogHref } from '../lib/catalog-links';
 import Pagination from './Pagination';
 import Refresh from './Refresh';
 import { Alert, EmptyState, LinkButton } from './ui';
@@ -198,14 +199,14 @@ export default async function Catalog({
                   className="sf-home-availability"
                 >
                   <Link
-                    href="/?inStock=true#catalog"
+                    href={catalogHref('/', toolbarSearch, { inStock: 'true' })}
                     rel="nofollow"
                     aria-current={filter.inStock ? 'page' : undefined}
                   >
                     В наличии
                   </Link>
                   <Link
-                    href="/?inStock=false#catalog"
+                    href={catalogHref('/', toolbarSearch, { inStock: 'false' })}
                     rel="nofollow"
                     aria-current={!filter.inStock ? 'page' : undefined}
                   >

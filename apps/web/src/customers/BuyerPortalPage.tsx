@@ -205,6 +205,14 @@ export default function BuyerPortalPage() {
   const [telegramLoginError, setTelegramLoginError] = useState('');
 
   useEffect(() => {
+    const previous = document.title;
+    document.title = 'Личный кабинет | MyStore';
+    return () => {
+      document.title = previous;
+    };
+  }, []);
+
+  useEffect(() => {
     if (
       parseBuyerInviteFragment(window.location.hash) ||
       parseBuyerAuthTokenFragment(window.location.hash)
@@ -657,59 +665,28 @@ export default function BuyerPortalPage() {
         <div className="buyer-topbar__inner">
           <a href="/" className="buyer-brand">
             <span className="buyer-brand__mark" aria-hidden="true">
-              <NavIcon name="bag" size={20} />
+              M
             </span>
             <span>MyStore</span>
           </a>
 
-          <nav className="buyer-top-nav" aria-label="Разделы витрины">
-            <a href="/" className="buyer-top-nav__item">
-              <NavIcon name="home" size={16} />
-              <span>Главная</span>
+          {/* Same look as the storefront header, so the cabinet feels part of it. */}
+          <nav className="buyer-topbar-actions" aria-label="Личное">
+            <a href="/favorites" className="buyer-header-action">
+              <NavIcon name="heart" size={22} />
+              <span>Избранное</span>
             </a>
-            <a href="/shops" className="buyer-top-nav__item">
-              <NavIcon name="box" size={16} />
-              <span>Магазины</span>
-            </a>
-            <a href="/catalog" className="buyer-top-nav__item">
-              <NavIcon name="grid" size={16} />
-              <span>Каталог</span>
-            </a>
-            <a href="/?sort=price-asc#catalog" className="buyer-top-nav__item">
-              <NavIcon name="star" size={16} />
-              <span>Акции</span>
-            </a>
-            <a href="/?sort=newest#catalog" className="buyer-top-nav__item">
-              <NavIcon name="flame" size={16} />
-              <span>Новинки</span>
-            </a>
-          </nav>
-
-          <div className="buyer-topbar-actions">
-            <a
-              href="/favorites"
-              className="buyer-header-icon-btn"
-              aria-label="Избранное"
-              title="Избранное"
-            >
-              <NavIcon name="heart" size={19} />
-            </a>
-            <a
-              href="/cart"
-              className="buyer-header-icon-btn"
-              aria-label="Корзина"
-              title="Корзина"
-            >
-              <NavIcon name="cart" size={19} />
+            <a href="/cart" className="buyer-header-action">
+              <NavIcon name="cart" size={22} />
+              <span>Корзина</span>
             </a>
             <a
               href="/buyer"
-              className="buyer-header-icon-btn buyer-header-icon-btn--active"
-              aria-label="Профиль"
+              className="buyer-header-action buyer-header-action--active"
               aria-current="page"
-              title="Профиль"
             >
-              <NavIcon name="user" size={19} />
+              <NavIcon name="user" size={22} />
+              <span>Профиль</span>
             </a>
             {account && (
               <button
@@ -721,7 +698,7 @@ export default function BuyerPortalPage() {
                 Выйти
               </button>
             )}
-          </div>
+          </nav>
         </div>
       </header>
 

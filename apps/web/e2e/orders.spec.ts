@@ -221,6 +221,8 @@ test('keeps the original checkout body and key after a rejected recovery retry',
     .locator('header')
     .getByRole('link', { name: /^Корзина/ })
     .click();
+  // Wait for the cart: the product page has its own «Ваше имя» (reviews).
+  await expect(page.locator('.sf-cart-shop').first()).toBeVisible();
   await page.getByLabel('Ваше имя').fill('Покупатель');
   await page.getByLabel('Телефон', { exact: true }).fill('+996700555555');
   await page.route('**/api/public/orders', (route) => route.abort('failed'));
@@ -346,6 +348,8 @@ test('multi-store checkout retains a rejected price group and never duplicates t
     .locator('header')
     .getByRole('link', { name: /^Корзина/ })
     .click();
+  // Wait for the cart: the product page has its own «Ваше имя» (reviews).
+  await expect(page.locator('.sf-cart-shop').first()).toBeVisible();
   await page.getByLabel('Ваше имя').fill('Покупатель');
   await page.getByLabel('Телефон', { exact: true }).fill('+996700444444');
   await page

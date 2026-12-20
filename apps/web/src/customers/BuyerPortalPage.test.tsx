@@ -160,12 +160,11 @@ it('renders authenticated dashboard with embedded QR card, debts and repayments'
   expect(screen.queryByText('MYSTORE CLUB')).toBeNull();
   expect(screen.queryByText('Подключено магазинов')).toBeNull();
   expect(screen.queryByText('Д')).toBeNull();
+  expect(screen.getByRole('navigation', { name: 'Личное' })).toBeTruthy();
   expect(
-    screen.getByRole('navigation', { name: 'Разделы витрины' }),
-  ).toBeTruthy();
-  expect(
-    screen.getAllByRole('link', { name: 'Главная' })[0].getAttribute('href'),
+    screen.getAllByRole('link', { name: 'MyStore' })[0].getAttribute('href'),
   ).toBe('/');
+  expect(screen.queryByRole('link', { name: 'Акции' })).toBeNull();
   expect(
     screen
       .getAllByRole('link', { name: 'Профиль' })[0]

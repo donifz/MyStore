@@ -1,14 +1,15 @@
 .buyer-page {
   min-height: 100vh;
-  background: #f5f7fa;
+  /* Matches the storefront: warm page, yellow header (apps/storefront tokens). */
+  background: #fffbf2;
   color: #0f172a;
   font-family: inherit;
 }
 
 .buyer-topbar {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  background: #ffd43b;
+  border-bottom: 0;
+  box-shadow: none;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -29,23 +30,49 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
-  color: #0f172a;
+  color: #14213d;
   text-decoration: none;
   letter-spacing: -0.03em;
   flex-shrink: 0;
 }
 
 .buyer-brand__mark {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
   background: #1d6bf3;
   color: #ffffff;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  font-size: 21px;
+  font-weight: 800;
+  transform: rotate(-6deg);
+}
+
+.buyer-header-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 70px;
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 14px;
+  color: #14213d;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.buyer-header-action:hover {
+  background: rgb(255 255 255 / 45%);
+}
+
+.buyer-header-action--active {
+  background: rgb(255 255 255 / 70%);
 }
 
 .buyer-top-nav {
@@ -1578,5 +1605,9 @@
   }
   .buyer-mobile-nav a[aria-current='page'] {
     color: #1d6bf3;
+  }
+  /* The bottom bar carries these links on phones, as on the storefront. */
+  .buyer-header-action {
+    display: none;
   }
 }
