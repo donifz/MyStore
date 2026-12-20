@@ -702,7 +702,7 @@
   object-fit: cover;
 }
 .sf-page .sf-store-mini__head {
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 14px;
   margin-top: -28px;
   padding: 0 18px 18px;
@@ -734,6 +734,8 @@
 .sf-page .sf-store-mini__title {
   align-items: flex-start;
   gap: 5px;
+  /* The logo overlaps the cover by 28px; the name starts below it. */
+  margin-top: 36px;
   padding-bottom: 2px;
 }
 .sf-page .sf-store-mini__title strong {
@@ -2078,6 +2080,9 @@
 .sf-page .sf-catalog-category-copy strong {
   font-family: var(--sf-font-display);
   font-weight: 700;
+}
+.sf-page .sf-catalog-category-icon {
+  background: var(--sf-glass);
 }
 
 /* ==========================================================================

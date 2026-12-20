@@ -21,6 +21,8 @@ export type CartItem = {
   photoUrl?: string;
   pickupEnabled?: boolean;
   deliveryEnabled?: boolean;
+  /** Stock when the line was added; older saved carts may lack it. */
+  available?: number;
 };
 export type OrderBody = {
   checkoutKey: string;
@@ -227,6 +229,9 @@ export default function CartProvider({ children }: { children: ReactNode }) {
         photoUrl: p.photoUrl,
         pickupEnabled: p.store.pickupEnabled,
         deliveryEnabled: p.store.deliveryEnabled,
+        ...(Number.isSafeInteger(p.available)
+          ? { available: p.available }
+          : {}),
       };
       return {
         ...s,
@@ -258,7 +263,10 @@ export default function CartProvider({ children }: { children: ReactNode }) {
             ...s,
             items: s.items.map((l) =>
               l.id === id && !s.attempts[l.storeSlug]
-                ? { ...l, quantity: n }
+                ? {
+                    ...l,
+                    quantity: l.available && n > l.available ? l.available : n,
+                  }
                 : l,
             ),
           }));

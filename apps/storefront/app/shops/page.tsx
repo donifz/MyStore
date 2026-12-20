@@ -93,8 +93,6 @@ export default async function Stores({
     ...new Set(filters.locations.map((l) => l.city).filter(Boolean)),
   ];
 
-  const activeTab = city ? 'nearby' : category ? 'popular' : 'all';
-
   const activeFilterCount = [q, city, district, category].filter(
     Boolean,
   ).length;
@@ -127,28 +125,6 @@ export default async function Stores({
           <span className="sf-shops-count-badge">
             {pluralizeStores(stores.total)}
           </span>
-        </div>
-        <div className="sf-orders-filter-tabs" role="navigation">
-          <Link
-            href="/shops"
-            className={`sf-orders-tab-pill ${activeTab === 'all' ? 'sf-orders-tab-pill--active' : ''}`}
-          >
-            Все
-          </Link>
-          <Link
-            href="/shops?city=Ош"
-            rel="nofollow"
-            className={`sf-orders-tab-pill ${activeTab === 'nearby' ? 'sf-orders-tab-pill--active' : ''}`}
-          >
-            Рядом
-          </Link>
-          <Link
-            href="/shops?category=Конструкторы"
-            rel="nofollow"
-            className={`sf-orders-tab-pill ${activeTab === 'popular' ? 'sf-orders-tab-pill--active' : ''}`}
-          >
-            Популярные
-          </Link>
         </div>
       </div>
 
@@ -332,44 +308,15 @@ export default async function Stores({
           aria-label="Стать продавцом на MyStore"
         >
           <div className="sf-partner-cta-card__content">
-            <span className="sf-partner-cta-card__badge">ДЛЯ БИЗНЕСА</span>
-            <h2>Откройте онлайн-витрину вашего магазина на MyStore</h2>
-            <p>
-              Подключайтесь бесплатно: ведите кассовый учёт, синхронизируйте
-              реальные остатки товаров и получайте заказы от покупателей вашего
-              города.
-            </p>
-            <div className="sf-partner-cta-card__perks">
-              <div className="sf-partner-cta-card__perk">
-                <span className="sf-partner-cta-card__check" aria-hidden="true">
-                  ✓
-                </span>
-                <span>Бесплатный старт и запуск витрины за 1 день</span>
-              </div>
-              <div className="sf-partner-cta-card__perk">
-                <span className="sf-partner-cta-card__check" aria-hidden="true">
-                  ✓
-                </span>
-                <span>Удобная POS-касса, чеки и складской учёт</span>
-              </div>
-              <div className="sf-partner-cta-card__perk">
-                <span className="sf-partner-cta-card__check" aria-hidden="true">
-                  ✓
-                </span>
-                <span>Заказы на самовывоз и доставку прямо в WhatsApp</span>
-              </div>
-            </div>
+            <h2>Ваш магазин на MyStore</h2>
           </div>
           <div className="sf-partner-cta-card__action">
             <Link
               href="/partner"
               className="sf-button sf-button--primary sf-partner-cta-card__btn"
             >
-              Стать продавцом <Icon name="arrow" width={18} height={18} />
+              Стать партнёром <Icon name="arrow" width={18} height={18} />
             </Link>
-            <small className="sf-partner-cta-card__note">
-              Пробный период 30 дней бесплатно · Без привязки карты
-            </small>
           </div>
         </section>
 

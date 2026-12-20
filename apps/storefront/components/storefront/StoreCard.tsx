@@ -90,8 +90,8 @@ export default function StoreCard({
             </span>
             <span aria-hidden="true">·</span>
             <span>{pluralizeProducts(s.productCount ?? 0)}</span>
-            <span aria-hidden="true">·</span>
-            {hasRating ? (
+            {hasRating && <span aria-hidden="true">·</span>}
+            {hasRating && (
               <span className="sf-home-store-rating">
                 <span className="sf-star-glyph" aria-hidden="true">
                   ★
@@ -103,8 +103,6 @@ export default function StoreCard({
                   </span>
                 ) : null}
               </span>
-            ) : (
-              <span className="sf-store-new-badge">Новый</span>
             )}
           </p>
 

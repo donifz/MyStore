@@ -65,7 +65,6 @@ function MarketplaceCheckout({
     [name, setName] = useState(''),
     [phone, setPhone] = useState(''),
     [email, setEmail] = useState(''),
-    [city, setCity] = useState('Ош'),
     [address, setAddress] = useState(''),
     [comment, setComment] = useState(''),
     [payment, setPayment] = useState<'cash' | 'qr' | 'card'>('cash'),
@@ -114,11 +113,18 @@ function MarketplaceCheckout({
     };
   }, []);
 
-  function method(slug: string) {
-    return (
-      methods[slug] ||
-      (stores[slug]?.pickupEnabled !== false ? 'pickup' : 'delivery')
-    );
+  // Only the ways the shop actually offers; delivery is opt-in per shop.
+  function canPickup(slug: string) {
+    return stores[slug]?.pickupEnabled !== false;
+  }
+  function canDeliver(slug: string) {
+    return stores[slug]?.deliveryEnabled === true;
+  }
+  function method(slug: string): 'pickup' | 'delivery' {
+    const chosen = methods[slug];
+    if (chosen === 'delivery' && canDeliver(slug)) return 'delivery';
+    if (chosen === 'pickup' && canPickup(slug)) return 'pickup';
+    return canPickup(slug) || !canDeliver(slug) ? 'pickup' : 'delivery';
   }
 
   async function processStore(slug: string, retry = false) {
@@ -133,8 +139,8 @@ function MarketplaceCheckout({
       body = {
         checkoutKey: crypto.randomUUID(),
         storeSlug: slug,
-        name: name || 'Азамат Эркинбеков',
-        phone: phone || '+996555123456',
+        name: name.trim(),
+        phone: phone.trim(),
         ...(email.trim() ? { email: email.trim() } : {}),
         fulfillment: method(slug),
         address: method(slug) === 'delivery' ? address : '',
@@ -203,8 +209,26 @@ function MarketplaceCheckout({
     }
   }
 
+  // Name, phone and (for delivery) the address come from the buyer only.
+  function missingContacts(targets: string[]) {
+    if (!name.trim() || !phone.trim()) return 'Укажите имя и телефон.';
+    if (targets.some((s) => method(s) === 'delivery') && !address.trim())
+      return 'Укажите адрес доставки.';
+    return '';
+  }
+
   async function run(slug?: string) {
     if (sending.current) return;
+    const pendingRetry = slug && c.latest().attempts[slug];
+    if (!pendingRetry) {
+      const missing = missingContacts(slug ? [slug] : slugs);
+      if (missing) {
+        setErrors((old) => ({ ...old, global: missing }));
+        setStep('checkout');
+        return;
+      }
+      setErrors((old) => ({ ...old, global: '' }));
+    }
     sending.current = true;
     setBusy(true);
     try {
@@ -605,6 +629,9 @@ function MarketplaceCheckout({
                             <button
                               type="button"
                               aria-label={'Увеличить ' + l.name}
+                              disabled={Boolean(
+                                l.available && l.quantity >= l.available,
+                              )}
                               onClick={() => c.quantity(l.id, l.quantity + 1)}
                             >
                               +
@@ -623,32 +650,34 @@ function MarketplaceCheckout({
                       ))}
                     </fieldset>
 
-                    <div className="sf-cart-shop-fulfillment">
-                      <label>
-                        <input
-                          type="radio"
-                          name={'method-' + slug}
-                          value="pickup"
-                          checked={method(slug) === 'pickup'}
-                          onChange={() =>
-                            setMethods((m) => ({ ...m, [slug]: 'pickup' }))
-                          }
-                        />
-                        <span>Самовывоз</span>
-                      </label>
-                      <label>
-                        <input
-                          type="radio"
-                          name={'method-' + slug}
-                          value="delivery"
-                          checked={method(slug) === 'delivery'}
-                          onChange={() =>
-                            setMethods((m) => ({ ...m, [slug]: 'delivery' }))
-                          }
-                        />
-                        <span>Доставка</span>
-                      </label>
-                    </div>
+                    {canPickup(slug) && canDeliver(slug) && (
+                      <div className="sf-cart-shop-fulfillment">
+                        <label>
+                          <input
+                            type="radio"
+                            name={'method-' + slug}
+                            value="pickup"
+                            checked={method(slug) === 'pickup'}
+                            onChange={() =>
+                              setMethods((m) => ({ ...m, [slug]: 'pickup' }))
+                            }
+                          />
+                          <span>Самовывоз</span>
+                        </label>
+                        <label>
+                          <input
+                            type="radio"
+                            name={'method-' + slug}
+                            value="delivery"
+                            checked={method(slug) === 'delivery'}
+                            onChange={() =>
+                              setMethods((m) => ({ ...m, [slug]: 'delivery' }))
+                            }
+                          />
+                          <span>Доставка</span>
+                        </label>
+                      </div>
+                    )}
 
                     {errors[slug] && (
                       <Alert variant="error">{errors[slug]}</Alert>
@@ -750,7 +779,12 @@ function MarketplaceCheckout({
                       className="sf-details-action sf-details-action--dark"
                       onClick={() => setStep('checkout')}
                     >
-                      г. {primaryStore?.city || 'Ош'} ›
+                      {isDelivery
+                        ? address.trim() || 'Указать адрес'
+                        : [primaryStore?.city, primaryStore?.address]
+                            .filter(Boolean)
+                            .join(', ') || 'Адрес магазина'}{' '}
+                      ›
                     </button>
                   </div>
                 </div>
@@ -833,58 +867,61 @@ function MarketplaceCheckout({
                   <h2>Способ получения</h2>
                 </div>
                 <div className="sf-co-options">
-                  <label
-                    className={`sf-co-option ${method(primarySlug) === 'pickup' ? 'sf-co-option--active' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="co-fulfillment"
-                      checked={method(primarySlug) === 'pickup'}
-                      onChange={() =>
-                        setMethods((m) => ({ ...m, [primarySlug]: 'pickup' }))
-                      }
-                    />
-                    <span className="sf-co-radio" aria-hidden="true" />
-                    <span className="sf-co-option-icon">
-                      <Icon name="shop" width={20} height={20} />
-                    </span>
-                    <span className="sf-co-option-copy">
-                      <strong>Самовывоз из магазина</strong>
-                      <small>
-                        {[primaryStore?.city, primaryStore?.address]
-                          .filter(Boolean)
-                          .join(', ') || 'Адрес уточняется в магазине'}
-                      </small>
-                    </span>
-                    <span className="sf-co-pill sf-co-pill--free">
-                      Бесплатно
-                    </span>
-                  </label>
+                  {canPickup(primarySlug) && (
+                    <label
+                      className={`sf-co-option ${method(primarySlug) === 'pickup' ? 'sf-co-option--active' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="co-fulfillment"
+                        checked={method(primarySlug) === 'pickup'}
+                        onChange={() =>
+                          setMethods((m) => ({ ...m, [primarySlug]: 'pickup' }))
+                        }
+                      />
+                      <span className="sf-co-radio" aria-hidden="true" />
+                      <span className="sf-co-option-icon">
+                        <Icon name="shop" width={20} height={20} />
+                      </span>
+                      <span className="sf-co-option-copy">
+                        <strong>Самовывоз из магазина</strong>
+                        <small>
+                          {[primaryStore?.city, primaryStore?.address]
+                            .filter(Boolean)
+                            .join(', ') || 'Адрес уточняется в магазине'}
+                        </small>
+                      </span>
+                      <span className="sf-co-pill sf-co-pill--free">
+                        Бесплатно
+                      </span>
+                    </label>
+                  )}
 
-                  <label
-                    className={`sf-co-option ${method(primarySlug) === 'delivery' ? 'sf-co-option--active' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="co-fulfillment"
-                      checked={method(primarySlug) === 'delivery'}
-                      onChange={() =>
-                        setMethods((m) => ({
-                          ...m,
-                          [primarySlug]: 'delivery',
-                        }))
-                      }
-                    />
-                    <span className="sf-co-radio" aria-hidden="true" />
-                    <span className="sf-co-option-icon">
-                      <Icon name="truck" width={20} height={20} />
-                    </span>
-                    <span className="sf-co-option-copy">
-                      <strong>Доставка по городу</strong>
-                      <small>По Ошу, в удобное время</small>
-                    </span>
-                    <span className="sf-co-pill">от 150 сом</span>
-                  </label>
+                  {canDeliver(primarySlug) && (
+                    <label
+                      className={`sf-co-option ${method(primarySlug) === 'delivery' ? 'sf-co-option--active' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="co-fulfillment"
+                        checked={method(primarySlug) === 'delivery'}
+                        onChange={() =>
+                          setMethods((m) => ({
+                            ...m,
+                            [primarySlug]: 'delivery',
+                          }))
+                        }
+                      />
+                      <span className="sf-co-radio" aria-hidden="true" />
+                      <span className="sf-co-option-icon">
+                        <Icon name="truck" width={20} height={20} />
+                      </span>
+                      <span className="sf-co-option-copy">
+                        <strong>Доставка</strong>
+                        <small>Цену и время назовёт магазин</small>
+                      </span>
+                    </label>
+                  )}
                 </div>
                 {!isDelivery && (
                   <div className="sf-co-pickup-info">
@@ -973,30 +1010,16 @@ function MarketplaceCheckout({
                     <div className="sf-co-fields">
                       <label className="sf-co-field">
                         <span className="sf-co-label">
-                          Город <em>*</em>
-                        </span>
-                        <span className="sf-co-input-wrap">
-                          <Icon name="shop" width={17} height={17} />
-                          <select
-                            value={city}
-                            onChange={(e) => setCity(e.target.value)}
-                          >
-                            <option value="Ош">Ош</option>
-                            <option value="Бишкек">Бишкек</option>
-                          </select>
-                        </span>
-                      </label>
-
-                      <label className="sf-co-field">
-                        <span className="sf-co-label">
                           Адрес <em>*</em>
                         </span>
                         <span className="sf-co-input-wrap">
                           <Icon name="pin" width={17} height={17} />
                           <input
-                            placeholder="ул. Курманжан Датка, 120"
+                            aria-label="Адрес доставки"
+                            placeholder="Улица, дом, квартира"
                             value={address}
                             onChange={(e) => setAddress(e.target.value)}
+                            required
                             maxLength={250}
                           />
                         </span>
@@ -1124,6 +1147,9 @@ function MarketplaceCheckout({
                           <span>{l.quantity}</span>
                           <button
                             type="button"
+                            disabled={Boolean(
+                              l.available && l.quantity >= l.available,
+                            )}
                             onClick={() => c.quantity(l.id, l.quantity + 1)}
                           >
                             +
@@ -1153,7 +1179,7 @@ function MarketplaceCheckout({
                   <div className="sf-co-total-line">
                     <span>{isDelivery ? 'Доставка' : 'Самовывоз'}</span>
                     <span className="sf-co-free-text">
-                      {isDelivery ? 'от 150 сом' : 'Бесплатно'}
+                      {isDelivery ? 'по договорённости' : 'Бесплатно'}
                     </span>
                   </div>
                 </div>

@@ -14,15 +14,6 @@ import { catalogHref } from '../../lib/catalog-links';
 import { Input, Select, Checkbox, Button } from '../ui';
 import Icon from './Icon';
 
-const STORE_SIDEBAR_CATS = [
-  { name: 'Конструкторы', count: 142, icon: 'box' },
-  { name: 'Робототехника', count: 48, icon: 'bolt' },
-  { name: 'Развивающие', count: 96, icon: 'sparkles' },
-  { name: 'Настольные игры', count: 58, icon: 'grid' },
-  { name: 'Машинки и транспорт', count: 74, icon: 'truck' },
-  { name: 'Куклы и фигурки', count: 52, icon: 'heart' },
-];
-
 const RATING_OPTIONS = [
   { label: '4,5 и выше', value: '4.5' },
   { label: '4,0 и выше', value: '4.0' },
@@ -128,7 +119,7 @@ export default function CatalogFilters({
       >
         Сбросить
       </Link>
-      {isStore && (
+      {isStore && categories.length > 0 && (
         <div className="sf-sidebar-categories sf-sidebar-categories--store">
           <button
             type="button"
@@ -152,30 +143,18 @@ export default function CatalogFilters({
               >
                 <Icon name="grid" width={16} height={16} />
                 <span className="sf-sidebar-cat-name">Все товары</span>
-                <small className="sf-sidebar-cat-count">624</small>
               </Link>
-              {STORE_SIDEBAR_CATS.map((item) => (
+              {categories.map((name) => (
                 <Link
-                  key={item.name}
-                  href={`/shop/${slug}?category=${encodeURIComponent(item.name)}#catalog`}
+                  key={name}
+                  href={`/shop/${slug}?category=${encodeURIComponent(name)}#catalog`}
                   rel="nofollow"
-                  className={`sf-store-nav-cat ${f.category === item.name ? 'sf-store-nav-cat--active' : ''}`}
+                  className={`sf-store-nav-cat ${f.category === name ? 'sf-store-nav-cat--active' : ''}`}
                 >
-                  <Icon name={item.icon} width={16} height={16} />
-                  <span className="sf-sidebar-cat-name">{item.name}</span>
-                  <small className="sf-sidebar-cat-count">{item.count}</small>
+                  <Icon name="box" width={16} height={16} />
+                  <span className="sf-sidebar-cat-name">{name}</span>
                 </Link>
               ))}
-              <Link
-                href={`/catalog`}
-                className="sf-store-nav-cat sf-store-nav-cat--more"
-              >
-                <span className="sf-dots-glyph" aria-hidden="true">
-                  •••
-                </span>
-                <span className="sf-sidebar-cat-name">Ещё категории</span>
-                <Icon name="chevronRight" width={14} height={14} />
-              </Link>
             </div>
           )}
         </div>
@@ -421,7 +400,7 @@ export default function CatalogFilters({
             label="В наличии"
             name="inStock"
             value="true"
-            defaultChecked={isStore ? true : f.inStock}
+            defaultChecked={f.inStock}
           />
         )}
       </div>
