@@ -239,6 +239,8 @@ test('an unknown checkout result blocks editing and resubmission until recovery'
     .getByRole('complementary', { name: 'Покупка товара' })
     .getByRole('link', { name: /Перейти в корзину/ })
     .click();
+  // Wait for the cart: the product page has its own «Ваше имя» (reviews).
+  await expect(page.locator('.sf-cart-shop')).toHaveCount(1);
   await page.getByLabel('Ваше имя').fill('Алия');
   await page.getByLabel('Телефон', { exact: true }).fill('+996700123456');
   await page
@@ -252,6 +254,7 @@ test('an unknown checkout result blocks editing and resubmission until recovery'
     page.getByRole('button', { name: 'Подтвердить заказы', exact: true }),
   ).toBeDisabled();
   expect(sent).toHaveLength(1);
+  expect(sent[0].name).toBe('Алия');
   await page.reload();
   await expect(page.getByLabel('Количество Керамическая чашка')).toBeDisabled();
   const pending = await page.evaluate(
@@ -740,9 +743,8 @@ test('shops directory omits hero, collapses filters on mobile, shows store cards
     await expect(
       page.locator('.sf-partner-cta-card a[href="/partner"]'),
     ).toBeVisible();
-    await expect(page.locator('.sf-partner-cta-card__note')).toHaveText(
-      'Пробный период 30 дней бесплатно · Без привязки карты',
-    );
+    // The shops page keeps the partner block short: a heading and a button.
+    await expect(page.locator('.sf-partner-cta-card__note')).toHaveCount(0);
     await expect(page.locator('.sf-footer')).toBeVisible();
     await expect(
       page.locator('.sf-footer').getByRole('link', {
