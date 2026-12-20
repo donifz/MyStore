@@ -37,9 +37,9 @@ function telegramConfig() {
 }
 
 const paymentLabels: Record<string, string> = {
-  cash: 'При получении (наличные или карта)',
+  cash: 'Наличными при получении',
   qr: 'По QR',
-  card: 'Онлайн картой',
+  card: 'Картой в магазине',
 };
 
 function orderLink(shopId: string, orderId: string): string | null {

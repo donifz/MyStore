@@ -1067,7 +1067,7 @@ function MarketplaceCheckout({
                     </span>
                     <span className="sf-co-option-copy">
                       <strong>Оплата при получении</strong>
-                      <small>Наличными или картой в магазине</small>
+                      <small>Наличными в магазине</small>
                     </span>
                   </label>
 
@@ -1104,7 +1104,7 @@ function MarketplaceCheckout({
                       <Icon name="card" width={20} height={20} />
                     </span>
                     <span className="sf-co-option-copy">
-                      <strong>Онлайн-оплата картой</strong>
+                      <strong>Картой в магазине</strong>
                       <small>Visa, Mastercard, Элкарт</small>
                     </span>
                   </label>

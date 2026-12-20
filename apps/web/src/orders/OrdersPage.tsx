@@ -32,9 +32,9 @@ type Order = {
 };
 // What the buyer picked on the storefront; null for orders made before it was saved.
 export const paymentLabels: Record<string, string> = {
-  cash: 'Оплата при получении',
+  cash: 'Наличными при получении',
   qr: 'Оплата по QR',
-  card: 'Онлайн картой',
+  card: 'Картой в магазине',
 };
 const labels: Record<string, string> = {
   new: 'Новый',
