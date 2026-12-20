@@ -16,6 +16,7 @@ type Order = {
   fulfillment: string;
   address: string;
   comment: string;
+  paymentMethod?: 'cash' | 'qr' | 'card' | null;
   totalMinor: number;
   createdAt: string;
   expiresAt: string | null;
@@ -28,6 +29,12 @@ type Order = {
     quantity: number;
     unitPriceMinor: number;
   }[];
+};
+// What the buyer picked on the storefront; null for orders made before it was saved.
+export const paymentLabels: Record<string, string> = {
+  cash: 'Оплата при получении',
+  qr: 'Оплата по QR',
+  card: 'Онлайн картой',
 };
 const labels: Record<string, string> = {
   new: 'Новый',
@@ -62,7 +69,12 @@ function OrderDetail({
     const controller = new AbortController();
     setOrder(null);
     api<Order>(`/shops/${shopId}/orders/${id}`, { signal: controller.signal })
-      .then(setOrder)
+      .then((o) => {
+        setOrder(o);
+        // QR and card are non-cash at the register; preselect accordingly.
+        if (o.paymentMethod === 'qr' || o.paymentMethod === 'card')
+          setMethod('card');
+      })
       .catch((e) => {
         if (!controller.signal.aborted) setError(errorText(e));
       });
@@ -125,6 +137,9 @@ function OrderDetail({
           <h2>{order.name}</h2>
           <a href={`tel:+${order.phone}`}>+{order.phone}</a>
           <p>{order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>
+          {order.paymentMethod && (
+            <p>Покупатель выбрал: {paymentLabels[order.paymentMethod]}</p>
+          )}
           {order.address && <p>{order.address}</p>}
           {order.comment && <p>{order.comment}</p>}
           <p>{formatDate(order.createdAt)}</p>
@@ -407,7 +422,12 @@ export default function OrdersPage() {
                           timeZone={o.timeZone}
                         />
                       </td>
-                      <td>{formatSom(o.totalMinor)}</td>
+                      <td>
+                        {formatSom(o.totalMinor)}
+                        {o.paymentMethod && (
+                          <small>{paymentLabels[o.paymentMethod]}</small>
+                        )}
+                      </td>
                       <td>
                         <Link
                           className="button"

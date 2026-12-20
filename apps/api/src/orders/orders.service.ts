@@ -18,6 +18,10 @@ import { PosSalesService } from '../pos/pos-sales.service';
 import { PaymentMethod } from '../pos/pos.types';
 import { OrderExpirationService } from './order-expiration.service';
 import { businessDeadline } from './business-hours';
+import { ShopTelegramService } from '../shops/shop-telegram.service';
+// What the buyer picked at checkout: pay on receipt, by QR, or by card.
+export const ORDER_PAYMENT_CHOICES = ['cash', 'qr', 'card'] as const;
+export type OrderPaymentChoice = (typeof ORDER_PAYMENT_CHOICES)[number];
 export type CheckoutInput = {
   checkoutKey: string;
   storeSlug: string;
@@ -27,6 +31,7 @@ export type CheckoutInput = {
   fulfillment: 'pickup' | 'delivery';
   address: string;
   comment: string;
+  paymentMethod?: OrderPaymentChoice | null;
   lines: SaleLine[];
 };
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -39,6 +44,7 @@ export class OrdersService {
     private readonly pos: PosSalesService,
     private readonly ops: IdempotencyService,
     private readonly expiry: OrderExpirationService,
+    private readonly telegram: ShopTelegramService,
   ) {}
   private receiptDto(o: any) {
     return {
@@ -60,6 +66,8 @@ export class OrdersService {
       comment: input.comment.trim(),
       lines: this.sales.normalize(input.lines),
       ...(email ? { email } : {}),
+      // Left out when absent so retries from older clients keep their fingerprint.
+      ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
     };
     if (
       !payload.name ||
@@ -71,7 +79,8 @@ export class OrdersService {
       );
     const digest = hash(input.checkoutKey.toLowerCase()),
       fingerprint = hash(JSON.stringify(payload));
-    return this.db.transaction(async (tx) => {
+    const created: { shopId?: string; orderId?: string } = {};
+    const receipt = await this.db.transaction(async (tx) => {
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
         'public-order:' + digest,
       ]);
@@ -152,7 +161,7 @@ export class OrdersService {
         : new Date(shop.reservation_origin.getTime() + 30 * 60_000);
       const id = randomUUID();
       const [order] = await tx.query(
-        'INSERT INTO online_orders(id,shop_id,checkout_hash,fingerprint,store_name,name,phone,fulfillment,address,comment,total_minor,email,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *',
+        'INSERT INTO online_orders(id,shop_id,checkout_hash,fingerprint,store_name,name,phone,fulfillment,address,comment,total_minor,email,expires_at,payment_method) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *',
         [
           id,
           shop.id,
@@ -167,6 +176,7 @@ export class OrdersService {
           total,
           email,
           expiresAt,
+          payload.paymentMethod ?? null,
         ],
       );
       for (const l of payload.lines) {
@@ -179,8 +189,17 @@ export class OrdersService {
           [shop.id, l.variantId, l.quantity],
         );
       }
+      created.shopId = shop.id;
+      created.orderId = id;
       return this.receiptDto(order);
     });
+    // Only after commit, and never awaited: a Telegram outage must not delay
+    // or fail the buyer's checkout. Idempotent retries do not notify again.
+    if (created.shopId && created.orderId)
+      void this.telegram
+        .notifyNewOrder(created.shopId, created.orderId)
+        .catch(() => {});
+    return receipt;
   }
   async receipt(key: string) {
     const digest = hash(key.toLowerCase());
@@ -210,6 +229,7 @@ export class OrdersService {
       fulfillment: o.fulfillment,
       address: o.address,
       comment: o.comment,
+      paymentMethod: (o.payment_method ?? null) as OrderPaymentChoice | null,
       createdAt: o.created_at.toISOString(),
       saleId: o.sale_id,
     };

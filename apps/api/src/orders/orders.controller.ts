@@ -35,7 +35,12 @@ import { AuthService } from '../auth/auth.service';
 import { validateOrigin } from '../auth/browser-security';
 import { ShopAccessService } from '../shops/shop-access.service';
 import { PaymentMethod } from '../pos/pos.types';
-import { OrdersService, CheckoutInput } from './orders.service';
+import {
+  OrdersService,
+  CheckoutInput,
+  ORDER_PAYMENT_CHOICES,
+  OrderPaymentChoice,
+} from './orders.service';
 class ReceiptDto {
   @IsUUID('4') checkoutKey!: string;
 }
@@ -58,6 +63,10 @@ class CheckoutDto extends ReceiptDto implements CheckoutInput {
   @IsIn(['pickup', 'delivery']) fulfillment!: 'pickup' | 'delivery';
   @IsString() @MaxLength(250) address!: string;
   @IsString() @MaxLength(500) comment!: string;
+  // Optional so carts saved by older storefront builds can still be retried.
+  @IsOptional()
+  @IsIn(ORDER_PAYMENT_CHOICES)
+  paymentMethod?: OrderPaymentChoice;
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(100)

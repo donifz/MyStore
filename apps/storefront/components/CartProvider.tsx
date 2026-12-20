@@ -31,6 +31,8 @@ export type OrderBody = {
   fulfillment: 'pickup' | 'delivery';
   address: string;
   comment: string;
+  // Absent in attempts saved before the storefront sent it.
+  paymentMethod?: 'cash' | 'qr' | 'card';
   lines: {
     variantId: string;
     quantity: number;

@@ -139,6 +139,7 @@ function MarketplaceCheckout({
         fulfillment: method(slug),
         address: method(slug) === 'delivery' ? address : '',
         comment,
+        paymentMethod: payment,
         lines: lines.map((l) => ({
           variantId: l.id,
           quantity: l.quantity,

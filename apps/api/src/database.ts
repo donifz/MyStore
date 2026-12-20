@@ -49,6 +49,7 @@ import { PosTerminalQueue1760000000045 } from './migrations/1760000000045-PosTer
 import { VariantLabelPrintCount1760000000046 } from './migrations/1760000000046-VariantLabelPrintCount';
 import { CostRevaluation1760000000047 } from './migrations/1760000000047-CostRevaluation';
 import { PrintJobs1760000000048 } from './migrations/1760000000048-PrintJobs';
+import { OnlineOrderPaymentMethod1760000000049 } from './migrations/1760000000049-OnlineOrderPaymentMethod';
 export const DATABASE = Symbol('DATABASE');
 export function buildDataSource(url: string) {
   return new DataSource({
@@ -105,6 +106,7 @@ export function buildDataSource(url: string) {
       VariantLabelPrintCount1760000000046,
       CostRevaluation1760000000047,
       PrintJobs1760000000048,
+      OnlineOrderPaymentMethod1760000000049,
     ],
   });
 }
