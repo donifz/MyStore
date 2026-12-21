@@ -770,11 +770,13 @@ export default function PaymentBottomSheet({
                   embedded
                     ? isSubmitting
                       ? 'Проведение…'
-                      : isSubmissionPending
-                        ? 'Повторить исходный запрос'
-                        : creditMode
-                          ? 'Оформить долг'
-                          : 'Провести продажу'
+                      : offline
+                        ? 'Продать без связи'
+                        : isSubmissionPending
+                          ? 'Повторить исходный запрос'
+                          : creditMode
+                            ? 'Оформить долг'
+                            : 'Провести продажу'
                     : undefined
                 }
                 disabled={!canSubmit || isSubmitting}

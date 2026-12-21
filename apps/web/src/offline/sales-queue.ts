@@ -21,40 +21,37 @@ export const UNSENT_SALES =
   'Сначала отправьте сохранённые продажи: после закрытия смены сервер их не примет.';
 const MAX_SALES = 500;
 const CHANGED = 'mystore:offline-sales';
-const storageKey = (userId: string, shopId: string) =>
-  `mystore:offline-sales:${userId}:${shopId}`;
+// One record per sale. Tabs may see each other's localStorage writes late, even
+// under a Web Lock, so a shared list could silently lose a sale.
+const prefixOf = (userId: string, shopId: string) =>
+  `mystore:offline-sales:${userId}:${shopId}:`;
 
 export function queuedSales(userId: string, shopId: string): QueuedSale[] {
-  const raw = localStorage.getItem(storageKey(userId, shopId));
-  if (!raw) return [];
-  const list = JSON.parse(raw);
-  if (!Array.isArray(list)) throw new Error('Очередь продаж повреждена.');
-  return list;
+  const prefix = prefixOf(userId, shopId);
+  return Object.keys(localStorage)
+    .filter((name) => name.startsWith(prefix))
+    .flatMap((name) => {
+      const raw = localStorage.getItem(name);
+      return raw ? [JSON.parse(raw) as QueuedSale] : [];
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
-async function update(
-  userId: string,
-  shopId: string,
-  change: (sales: QueuedSale[]) => QueuedSale[],
-) {
-  const key = storageKey(userId, shopId);
-  await navigator.locks.request(key, () => {
-    const next = change(queuedSales(userId, shopId));
-    if (next.length) localStorage.setItem(key, JSON.stringify(next));
-    else localStorage.removeItem(key);
-  });
+function store(userId: string, shopId: string, sale: QueuedSale) {
+  localStorage.setItem(
+    prefixOf(userId, shopId) + sale.key,
+    JSON.stringify(sale),
+  );
   window.dispatchEvent(new Event(CHANGED));
 }
-export const queueSale = (userId: string, shopId: string, sale: QueuedSale) =>
-  update(userId, shopId, (sales) => {
-    if (sales.some((s) => s.key === sale.key)) return sales;
-    if (sales.length >= MAX_SALES)
-      throw new Error(
-        'Слишком много неотправленных продаж. Восстановите связь.',
-      );
-    return [...sales, sale];
-  });
-export const removeSale = (userId: string, shopId: string, key: string) =>
-  update(userId, shopId, (sales) => sales.filter((s) => s.key !== key));
+export function queueSale(userId: string, shopId: string, sale: QueuedSale) {
+  if (queuedSales(userId, shopId).length >= MAX_SALES)
+    throw new Error('Слишком много неотправленных продаж. Восстановите связь.');
+  store(userId, shopId, sale);
+}
+export function removeSale(userId: string, shopId: string, key: string) {
+  localStorage.removeItem(prefixOf(userId, shopId) + key);
+  window.dispatchEvent(new Event(CHANGED));
+}
 
 export function onQueueChange(listener: () => void) {
   window.addEventListener(CHANGED, listener);
@@ -73,7 +70,7 @@ export async function sendQueuedSales(
   retryRefused = false,
 ): Promise<SyncResult> {
   return navigator.locks.request(
-    storageKey(userId, shopId) + ':send',
+    prefixOf(userId, shopId) + 'send',
     async (): Promise<SyncResult> => {
       const waiting = queuedSales(userId, shopId).filter(
         (s) => retryRefused || !s.error,
@@ -92,17 +89,13 @@ export async function sendQueuedSales(
               body: sale.body,
               signal: AbortSignal.timeout(20000),
             });
-            await removeSale(userId, shopId, sale.key);
+            removeSale(userId, shopId, sale.key);
           } catch (error) {
             const refused =
               error instanceof ApiError &&
               [400, 403, 404, 409].includes(error.status);
             if (!refused) throw error;
-            await update(userId, shopId, (sales) =>
-              sales.map((s) =>
-                s.key === sale.key ? { ...s, error: errorText(error) } : s,
-              ),
-            );
+            store(userId, shopId, { ...sale, error: errorText(error) });
           }
         }
         return 'done';

@@ -392,6 +392,8 @@ small {
   flex-shrink: 0;
 }
 .table-wrap {
+  /* Holds visually hidden labels inside, or they widen the whole page. */
+  position: relative;
   overflow: auto;
 }
 table {

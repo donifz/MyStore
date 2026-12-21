@@ -360,7 +360,7 @@ export function useDocument(scope: DraftScope) {
           throw new Error('Черновик изменён в другом окне. Обновите его.');
         const submission = current.submission;
         const request = submission?.body ?? body;
-        await queueSale(scope.userId, scope.shopId, {
+        queueSale(scope.userId, scope.shopId, {
           key: submission?.key ?? current.revision,
           path: submission?.path ?? path,
           body: request,

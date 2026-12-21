@@ -137,9 +137,10 @@ test('seller flow: receive, shift, lost response retry, return and close', async
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('button', { name: /Оплатить —/ }).click();
   await context.setOffline(true);
+  // Without a connection a plain sale is kept on the device instead.
   await expect(
-    page.getByRole('button', { name: 'Провести продажу' }),
-  ).toBeDisabled();
+    page.getByRole('dialog').getByText(/Продать без связи/),
+  ).toBeVisible();
   await context.setOffline(false);
   let dropped = false;
   await page.route('**/api/shops/*/pos/sales', async (route) => {
