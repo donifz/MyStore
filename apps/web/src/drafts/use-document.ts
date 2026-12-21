@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../api/client';
-import { parseSom } from '../api/money';
+import {
+  formatQuantity,
+  isMeasured,
+  parseUnitPrice,
+  unitScale,
+} from '../api/units';
 import {
   Draft,
   DraftLine,
@@ -36,7 +41,7 @@ export function stockErrorText(
   const line = lines.find((l) => l.id === error.details.variantId);
   if (!line) return null;
   const available = Math.max(0, error.details.available);
-  return `Не хватает товара «${line.name}»: в чеке ${line.quantity} шт., на складе ${available} шт. Уменьшите количество или проведите приёмку.`;
+  return `Не хватает товара «${line.name}»: в чеке ${formatQuantity(line.quantity, line.unit)}, на складе ${formatQuantity(available, line.unit)}${isMeasured(line.unit) ? '.' : ''} Уменьшите количество или проведите приёмку.`;
 }
 export function useDocument(scope: DraftScope) {
   const [initial] = useState(() => {
@@ -115,7 +120,9 @@ export function useDocument(scope: DraftScope) {
         if (existing.quantity >= 1e9)
           throw new Error('Слишком большое количество.');
         return lines.map((x) =>
-          x.id === v.id ? { ...x, quantity: x.quantity + 1 } : x,
+          x.id === v.id
+            ? { ...x, quantity: x.quantity + unitScale(v.unit) }
+            : x,
         );
       }
       if (lines.length >= 100)
@@ -126,7 +133,9 @@ export function useDocument(scope: DraftScope) {
           id: v.id,
           name: v.name,
           barcode: v.barcode,
-          quantity: 1,
+          // A weighed product starts as 1 kg; the cashier types the real weight.
+          quantity: unitScale(v.unit),
+          ...(isMeasured(v.unit) ? { unit: v.unit } : {}),
           priceMinor: v.salePriceMinor,
           ...(v.lastPurchaseMinor !== undefined
             ? { lastPurchaseMinor: v.lastPurchaseMinor }
@@ -332,7 +341,7 @@ export function useDocument(scope: DraftScope) {
     const workflow = ref.current.primaryReceiving;
     if (!workflow || !Number.isInteger(quantity) || quantity < 1)
       throw new Error('Укажите корректное количество первичной приёмки.');
-    const unitCostMinor = parseSom(unitCostText);
+    const unitCostMinor = parseUnitPrice(unitCostText, variant.unit);
     const photo = variant.photoUrls?.find(Boolean) || variant.photoUrl;
     if (photo) photos.current.set(variant.id, photo);
     const line: DraftLine = {
@@ -340,6 +349,7 @@ export function useDocument(scope: DraftScope) {
       name: variant.name,
       barcode: variant.barcode,
       quantity,
+      ...(isMeasured(variant.unit) ? { unit: variant.unit } : {}),
       priceMinor: variant.salePriceMinor,
       unitCostText,
     };
@@ -366,7 +376,7 @@ export function useDocument(scope: DraftScope) {
           unitCostMinor:
             item.id === variant.id
               ? unitCostMinor
-              : parseSom(item.unitCostText ?? ''),
+              : parseUnitPrice(item.unitCostText ?? '', item.unit),
         })),
       },
       workflow.receivingKey,
@@ -386,7 +396,7 @@ export function useDocument(scope: DraftScope) {
   ) {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1e9)
       throw new Error('Укажите корректное количество (1–1 000 000 000).');
-    parseSom(unitCostText);
+    parseUnitPrice(unitCostText, variant.unit);
     const photo = variant.photoUrls?.find(Boolean) || variant.photoUrl;
     if (photo) photos.current.set(variant.id, photo);
     const line: DraftLine = {
@@ -394,6 +404,7 @@ export function useDocument(scope: DraftScope) {
       name: variant.name,
       barcode: variant.barcode,
       quantity,
+      ...(isMeasured(variant.unit) ? { unit: variant.unit } : {}),
       priceMinor: variant.salePriceMinor,
       unitCostText,
     };

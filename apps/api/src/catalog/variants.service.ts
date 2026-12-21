@@ -7,6 +7,7 @@ import {
 import { DataSource, EntityManager } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { DATABASE } from '../database';
+import { Unit, unitScaleSql } from '../common/units';
 import { CategoriesService } from './categories.service';
 import { saveProductPhotos } from './photo-storage';
 import { stageProduct } from '../platform/product-publication';
@@ -17,6 +18,7 @@ const LAST_PURCHASE_MINOR_SQL =
 
 export type VariantInput = {
   name: string;
+  unit?: Unit;
   barcode?: string;
   size?: string;
   color?: string;
@@ -44,6 +46,7 @@ export type Variant = {
   rejectionReason?: string;
   id: string;
   name: string;
+  unit?: Unit;
   barcode: string;
   shortBarcode: string;
   salePriceMinor: number;
@@ -78,6 +81,7 @@ export class VariantsService {
           }
         : {}),
       name: row.name,
+      unit: row.unit,
       barcode: row.barcode,
       shortBarcode: row.short_barcode,
       salePriceMinor: Number(row.sale_price_minor),
@@ -128,11 +132,11 @@ export class VariantsService {
       stock === 'in_stock'
         ? ' AND (COALESCE(b.physical,0) - COALESCE(b.reserved,0)) > 0'
         : stock === 'low'
-          ? ' AND (COALESCE(b.physical,0) - COALESCE(b.reserved,0)) BETWEEN 1 AND 5'
+          ? ` AND (COALESCE(b.physical,0) - COALESCE(b.reserved,0)) BETWEEN 1 AND 5*${unitScaleSql('v')}`
           : stock === 'out'
             ? ' AND (COALESCE(b.physical,0) - COALESCE(b.reserved,0)) <= 0'
             : stock === 'attention'
-              ? ' AND (COALESCE(b.physical,0) - COALESCE(b.reserved,0)) <= 5'
+              ? ` AND (COALESCE(b.physical,0) - COALESCE(b.reserved,0)) <= 5*${unitScaleSql('v')}`
               : '';
     const visibilityClause =
       options.visibility === 'published'
@@ -200,7 +204,7 @@ export class VariantsService {
       params,
     );
     const rows = await this.db.query(
-      'SELECT v.id,v.shop_id,v.sku,v.name,v.barcode,v.short_barcode,v.size,v.color,v.archived,v.parent_id,v.sale_price_minor,v.created_at,v.category,v.attributes,v.label_print_count,(v.photo_data IS NOT NULL) has_photo,COALESCE(b.physical,0) physical,COALESCE(b.reserved,0) reserved,COALESCE(b.stock_value_minor,0) stock_value_minor,' +
+      'SELECT v.id,v.shop_id,v.sku,v.name,v.barcode,v.unit,v.short_barcode,v.size,v.color,v.archived,v.parent_id,v.sale_price_minor,v.created_at,v.category,v.attributes,v.label_print_count,(v.photo_data IS NOT NULL) has_photo,COALESCE(b.physical,0) physical,COALESCE(b.reserved,0) reserved,COALESCE(b.stock_value_minor,0) stock_value_minor,' +
         LAST_PURCHASE_MINOR_SQL +
         ' ' +
         from +
@@ -228,6 +232,7 @@ export class VariantsService {
         archived: Boolean(r.archived),
         parentId: r.parent_id ?? null,
         name: r.name,
+        unit: r.unit,
         barcode: r.barcode,
         shortBarcode: r.short_barcode,
         salePriceMinor: Number(r.sale_price_minor),
@@ -307,7 +312,7 @@ export class VariantsService {
     // The DB generates and indexes a short code for every variant.
     try {
       const [row] = await tx.query(
-        'INSERT INTO variants(id,shop_id,name,barcode,sale_price_minor,category,subcategory,description,photo_data,size,color,photo_album,parent_id,attributes)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)RETURNING *',
+        'INSERT INTO variants(id,shop_id,name,barcode,sale_price_minor,category,subcategory,description,photo_data,size,color,photo_album,parent_id,attributes,unit,published)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)RETURNING *',
         [
           randomUUID(),
           shopId,
@@ -323,6 +328,8 @@ export class VariantsService {
           album,
           input.parentId ?? null,
           JSON.stringify((input as any).attributes || {}),
+          input.unit ?? 'piece',
+          (input.unit ?? 'piece') === 'piece',
         ],
       );
       await stageProduct(tx, row, actor);
@@ -390,7 +397,7 @@ export class VariantsService {
     if (!v) throw new NotFoundException('Variant not found');
     const rootId = v.parent_id || v.id;
     const rows = await this.db.query(
-      `SELECT v.id,v.sku,v.name,v.barcode,v.short_barcode,v.size,v.color,v.archived,v.parent_id,v.sale_price_minor,
+      `SELECT v.id,v.sku,v.name,v.barcode,v.unit,v.short_barcode,v.size,v.color,v.archived,v.parent_id,v.sale_price_minor,
               COALESCE(b.physical,0) physical,COALESCE(b.reserved,0) reserved,
               COALESCE(b.physical,0)-COALESCE(b.reserved,0) available
        FROM variants v
@@ -403,6 +410,7 @@ export class VariantsService {
       id: r.id,
       sku: r.sku,
       name: r.name,
+      unit: r.unit,
       barcode: r.barcode,
       shortBarcode: r.short_barcode,
       size: r.size,
@@ -440,7 +448,7 @@ export class VariantsService {
     includeLastPurchase = false,
   ): Promise<(Variant & { lastPurchaseMinor?: number }) | null> {
     const [row] = await this.db.query(
-      `SELECT v.id,v.shop_id,v.sku,v.name,v.barcode,v.short_barcode,v.sale_price_minor,v.description,v.category,v.subcategory,v.published,v.attributes,(v.photo_data IS NOT NULL) has_photo,
+      `SELECT v.id,v.shop_id,v.sku,v.name,v.barcode,v.unit,v.short_barcode,v.sale_price_minor,v.description,v.category,v.subcategory,v.published,v.attributes,(v.photo_data IS NOT NULL) has_photo,
               COALESCE(b.physical,0) physical,COALESCE(b.stock_value_minor,0) stock_value_minor,
               ${LAST_PURCHASE_MINOR_SQL}
        FROM variants v
@@ -485,6 +493,8 @@ export class VariantsService {
         [shopId, id],
       );
       if (!before) throw new NotFoundException();
+      if (input.published && before.unit !== 'piece')
+        throw new ConflictException('Measured goods are sold at the till only');
       const [[row]] = await tx.query(
         'UPDATE variants SET name=$3,sale_price_minor=$4,description=$5,category=$6,subcategory=$7,published=$8,attributes=$9 WHERE shop_id=$1 AND id=$2 RETURNING *',
         [
@@ -541,7 +551,7 @@ export class VariantsService {
   }
   async getById(shopId: string, id: string, showCost = false) {
     const [row] = await this.db.query(
-      'SELECT v.id,v.shop_id,v.sku,v.name,v.barcode,v.short_barcode,v.size,v.color,v.archived,v.parent_id,v.sale_price_minor,v.created_at,v.description,v.category,v.subcategory,v.published,v.attributes,(v.photo_data IS NOT NULL) has_photo,cardinality(v.photo_album) photo_count,COALESCE(b.physical,0) physical,COALESCE(b.reserved,0) reserved,COALESCE(b.physical,0)-COALESCE(b.reserved,0) available,COALESCE(b.stock_value_minor,0) stock_value_minor,' +
+      'SELECT v.id,v.shop_id,v.sku,v.name,v.barcode,v.unit,v.short_barcode,v.size,v.color,v.archived,v.parent_id,v.sale_price_minor,v.created_at,v.description,v.category,v.subcategory,v.published,v.attributes,(v.photo_data IS NOT NULL) has_photo,cardinality(v.photo_album) photo_count,COALESCE(b.physical,0) physical,COALESCE(b.reserved,0) reserved,COALESCE(b.physical,0)-COALESCE(b.reserved,0) available,COALESCE(b.stock_value_minor,0) stock_value_minor,' +
         LAST_PURCHASE_MINOR_SQL +
         ",CASE WHEN EXISTS(SELECT 1 FROM product_publication_revisions r WHERE r.variant_id=v.id AND r.status='pending') THEN 'pending' WHEN EXISTS(SELECT 1 FROM product_publications p WHERE p.variant_id=v.id) THEN 'approved' ELSE 'unpublished' END publication_status,(SELECT reason FROM product_publication_revisions r WHERE r.variant_id=v.id AND r.status='rejected' AND r.decided_by IS NOT NULL ORDER BY r.decided_at DESC LIMIT 1) rejection_reason FROM variants v LEFT JOIN stock_balances b ON b.shop_id=v.shop_id AND b.variant_id=v.id WHERE v.shop_id=$1 AND v.id=$2",
       [shopId, id],

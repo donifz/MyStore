@@ -1,3 +1,13 @@
+import {
+  formatQuantity,
+  isMeasured,
+  parseUnitPrice,
+  priceOf,
+  type Unit,
+  unitLabel,
+  unitScale,
+} from '../api/units';
+import MeasureInput from '../components/MeasureInput';
 import { useState } from 'react';
 import { api, errorText } from '../api/client';
 import { formatSom, parseSom } from '../api/money';
@@ -6,6 +16,7 @@ export interface ProductStockAdjusterProps {
   shopId: string;
   variantId: string;
   variantName: string;
+  unit?: Unit;
   physicalCount: number;
   reservedCount: number;
   availableCount: number;
@@ -31,6 +42,7 @@ export default function ProductStockAdjuster({
   shopId,
   variantId,
   variantName,
+  unit,
   physicalCount,
   reservedCount,
   availableCount,
@@ -44,7 +56,9 @@ export default function ProductStockAdjuster({
   const [customReason, setCustomReason] = useState<string>('');
   const [costInput, setCostInput] = useState<string>(
     defaultUnitCostMinor > 0
-      ? (defaultUnitCostMinor / 100).toFixed(2).replace(/\.00$/, '')
+      ? (priceOf(defaultUnitCostMinor, unit) / 100)
+          .toFixed(2)
+          .replace(/\.00$/, '')
       : '',
   );
   const [busy, setBusy] = useState(false);
@@ -57,7 +71,7 @@ export default function ProductStockAdjuster({
   let unitCostMinor = defaultUnitCostMinor;
   if (costInput.trim()) {
     try {
-      const parsed = parseSom(costInput);
+      const parsed = parseUnitPrice(costInput, unit);
       if (parsed !== null && parsed >= 0) {
         unitCostMinor = parsed;
       }
@@ -81,7 +95,9 @@ export default function ProductStockAdjuster({
   const applyDelta = (step: number) => {
     setError('');
     setSuccess('');
-    setTargetCount((prev) => Math.max(reservedCount, prev + step));
+    setTargetCount((prev) =>
+      Math.max(reservedCount, prev + step * unitScale(unit)),
+    );
   };
 
   const handleApply = async () => {
@@ -112,7 +128,7 @@ export default function ProductStockAdjuster({
       const updatedAvailable = targetCount - reservedCount;
 
       setSuccess(
-        `Остаток успешно изменён: ${targetCount} шт. (${delta > 0 ? '+' : ''}${delta} шт.). Документ инвентаризации зафиксирован.`,
+        `Остаток успешно изменён: ${formatQuantity(targetCount, unit)} (${delta > 0 ? '+' : ''}${formatQuantity(delta, unit)}). Документ инвентаризации зафиксирован.`,
       );
       onStockUpdated({
         physical: updatedPhysical,
@@ -159,16 +175,16 @@ export default function ProductStockAdjuster({
       <div className="product-stock-adjuster__current-info">
         <div className="product-stock-adjuster__stat">
           <span className="muted">Было:</span>
-          <strong>{physicalCount} шт.</strong>
+          <strong>{formatQuantity(physicalCount, unit)}</strong>
         </div>
         <div className="product-stock-adjuster__stat">
           <span className="muted">Доступно:</span>
-          <strong>{availableCount} шт.</strong>
+          <strong>{formatQuantity(availableCount, unit)}</strong>
         </div>
         {reservedCount > 0 && (
           <div className="product-stock-adjuster__stat is-warn">
             <span className="muted">Резерв:</span>
-            <strong>{reservedCount} шт.</strong>
+            <strong>{formatQuantity(reservedCount, unit)}</strong>
           </div>
         )}
       </div>
@@ -185,29 +201,44 @@ export default function ProductStockAdjuster({
             −
           </button>
           <div className="product-stock-adjuster__input-wrap">
-            <input
-              type="number"
-              className="product-stock-adjuster__input"
-              aria-label="Фактическое количество"
-              min={reservedCount}
-              value={String(targetCount)}
-              disabled={busy}
-              onChange={(e) => {
-                const cleaned = e.target.value
-                  .replace(/\D/g, '')
-                  .replace(/^0+(?=\d)/, '');
-                if (e.target.value !== cleaned) e.currentTarget.value = cleaned;
-                if (cleaned === '') {
-                  setTargetCount(0);
-                  return;
-                }
-                const val = parseInt(cleaned, 10);
-                if (!isNaN(val)) {
-                  setTargetCount(Math.max(0, val));
-                }
-              }}
-            />
-            <span className="product-stock-adjuster__unit">шт.</span>
+            {isMeasured(unit) ? (
+              <MeasureInput
+                className="product-stock-adjuster__input"
+                aria-label="Фактическое количество"
+                unit={unit!}
+                min={0}
+                value={targetCount}
+                disabled={busy}
+                onChange={setTargetCount}
+              />
+            ) : (
+              <input
+                type="number"
+                className="product-stock-adjuster__input"
+                aria-label="Фактическое количество"
+                min={reservedCount}
+                value={String(targetCount)}
+                disabled={busy}
+                onChange={(e) => {
+                  const cleaned = e.target.value
+                    .replace(/\D/g, '')
+                    .replace(/^0+(?=\d)/, '');
+                  if (e.target.value !== cleaned)
+                    e.currentTarget.value = cleaned;
+                  if (cleaned === '') {
+                    setTargetCount(0);
+                    return;
+                  }
+                  const val = parseInt(cleaned, 10);
+                  if (!isNaN(val)) {
+                    setTargetCount(Math.max(0, val));
+                  }
+                }}
+              />
+            )}
+            <span className="product-stock-adjuster__unit">
+              {unitLabel(unit)}
+            </span>
           </div>
           <button
             type="button"
@@ -287,12 +318,12 @@ export default function ProductStockAdjuster({
         >
           {delta > 0 && (
             <span>
-              📈 <strong>+{delta} шт.</strong> (приход)
+              📈 <strong>+{formatQuantity(delta, unit)}</strong> (приход)
             </span>
           )}
           {delta < 0 && (
             <span>
-              📉 <strong>{delta} шт.</strong> (списание)
+              📉 <strong>{formatQuantity(delta, unit)}</strong> (списание)
             </span>
           )}
           {delta === 0 && <span>Без изменений</span>}
@@ -301,7 +332,9 @@ export default function ProductStockAdjuster({
 
       {delta > 0 && canViewCost && (
         <div className="product-stock-adjuster__field">
-          <label htmlFor="adjuster-cost-input">Закупка, сом:</label>
+          <label htmlFor="adjuster-cost-input">
+            Закупка, сом{isMeasured(unit) ? ` за ${unitLabel(unit)}` : ''}:
+          </label>
           <input
             id="adjuster-cost-input"
             type="text"
@@ -353,9 +386,9 @@ export default function ProductStockAdjuster({
           {busy
             ? 'Проведение документа…'
             : delta > 0
-              ? `Оприходовать +${delta} шт.`
+              ? `Оприходовать +${formatQuantity(delta, unit)}`
               : delta < 0
-                ? `Списать ${Math.abs(delta)} шт.`
+                ? `Списать ${formatQuantity(Math.abs(delta), unit)}`
                 : 'Укажите новое количество'}
         </button>
         {onClose && (

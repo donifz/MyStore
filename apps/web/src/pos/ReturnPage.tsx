@@ -1,3 +1,11 @@
+import {
+  formatQuantity,
+  isMeasured,
+  priceOf,
+  quantityText,
+  unitLabel,
+} from '../api/units';
+import MeasureInput from '../components/MeasureInput';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
@@ -170,13 +178,19 @@ function ReturnWorkspace({
                     <div className="return-line-card__meta">
                       <small className="code">{l.barcode}</small>
                       <small className="muted">
-                        Продано {l.quantity}, возвращено {l.returnedQuantity}
+                        Продано{' '}
+                        {isMeasured(l.unit)
+                          ? formatQuantity(l.quantity, l.unit)
+                          : l.quantity}
+                        , возвращено {quantityText(l.returnedQuantity, l.unit)}
                       </small>
                     </div>
                   </div>
                   <div className="return-line-card__price">
-                    <strong>{formatSom(l.unitPriceMinor)}</strong>
-                    <small className="muted">за шт.</small>
+                    <strong>
+                      {formatSom(priceOf(l.unitPriceMinor, l.unit))}
+                    </strong>
+                    <small className="muted">за {unitLabel(l.unit)}</small>
                   </div>
                 </div>
 
@@ -192,63 +206,92 @@ function ReturnWorkspace({
                           aria-label={`Уменьшить возврат ${l.name}`}
                           disabled={frozen || currentQty <= 0}
                           onClick={() =>
-                            updateQuantity(l.id, maxQty, currentQty - 1)
+                            updateQuantity(
+                              l.id,
+                              maxQty,
+                              currentQty - (isMeasured(l.unit) ? 10 : 1),
+                            )
                           }
                         >
                           −
                         </button>
-                        <input
-                          id={`return-qty-${l.id}`}
-                          type="number"
-                          min={0}
-                          max={maxQty}
-                          value={inputValue}
-                          disabled={frozen || maxQty === 0}
-                          onChange={(e) => {
-                            const cleaned = normalizeIntegerInput(
-                              e.target.value,
-                            );
-                            if (e.target.value !== cleaned) {
-                              e.currentTarget.value = cleaned;
-                            }
-                            if (cleaned === '') {
-                              setQtyDrafts((d) => ({ ...d, [l.id]: '' }));
-                              setSelections((x) => ({
-                                ...x,
-                                [l.id]: {
-                                  quantity: 0,
-                                  condition: x[l.id]?.condition ?? 'resellable',
-                                },
-                              }));
-                              return;
-                            }
-                            const q = Number(cleaned);
-                            if (Number.isInteger(q) && q >= 0 && q <= maxQty) {
-                              setQtyDrafts((d) => ({ ...d, [l.id]: cleaned }));
-                              setSelections((x) => ({
-                                ...x,
-                                [l.id]: {
-                                  quantity: q,
-                                  condition: x[l.id]?.condition ?? 'resellable',
-                                },
-                              }));
-                            }
-                          }}
-                          onBlur={() => {
-                            if (qtyDrafts[l.id] === '') {
-                              setQtyDrafts((d) => ({
-                                ...d,
-                                [l.id]: String(currentQty),
-                              }));
-                            }
-                          }}
-                        />
+                        {isMeasured(l.unit) ? (
+                          <MeasureInput
+                            id={`return-qty-${l.id}`}
+                            unit={l.unit!}
+                            min={0}
+                            max={maxQty}
+                            value={currentQty}
+                            disabled={frozen || maxQty === 0}
+                            onChange={(n) => updateQuantity(l.id, maxQty, n)}
+                          />
+                        ) : (
+                          <input
+                            id={`return-qty-${l.id}`}
+                            type="number"
+                            min={0}
+                            max={maxQty}
+                            value={inputValue}
+                            disabled={frozen || maxQty === 0}
+                            onChange={(e) => {
+                              const cleaned = normalizeIntegerInput(
+                                e.target.value,
+                              );
+                              if (e.target.value !== cleaned) {
+                                e.currentTarget.value = cleaned;
+                              }
+                              if (cleaned === '') {
+                                setQtyDrafts((d) => ({ ...d, [l.id]: '' }));
+                                setSelections((x) => ({
+                                  ...x,
+                                  [l.id]: {
+                                    quantity: 0,
+                                    condition:
+                                      x[l.id]?.condition ?? 'resellable',
+                                  },
+                                }));
+                                return;
+                              }
+                              const q = Number(cleaned);
+                              if (
+                                Number.isInteger(q) &&
+                                q >= 0 &&
+                                q <= maxQty
+                              ) {
+                                setQtyDrafts((d) => ({
+                                  ...d,
+                                  [l.id]: cleaned,
+                                }));
+                                setSelections((x) => ({
+                                  ...x,
+                                  [l.id]: {
+                                    quantity: q,
+                                    condition:
+                                      x[l.id]?.condition ?? 'resellable',
+                                  },
+                                }));
+                              }
+                            }}
+                            onBlur={() => {
+                              if (qtyDrafts[l.id] === '') {
+                                setQtyDrafts((d) => ({
+                                  ...d,
+                                  [l.id]: String(currentQty),
+                                }));
+                              }
+                            }}
+                          />
+                        )}
                         <button
                           type="button"
                           aria-label={`Увеличить возврат ${l.name}`}
                           disabled={frozen || currentQty >= maxQty}
                           onClick={() =>
-                            updateQuantity(l.id, maxQty, currentQty + 1)
+                            updateQuantity(
+                              l.id,
+                              maxQty,
+                              currentQty + (isMeasured(l.unit) ? 10 : 1),
+                            )
                           }
                         >
                           +
@@ -261,7 +304,7 @@ function ReturnWorkspace({
                           disabled={frozen || currentQty === maxQty}
                           onClick={() => updateQuantity(l.id, maxQty, maxQty)}
                         >
-                          Всё ({maxQty})
+                          Всё ({quantityText(maxQty, l.unit)})
                         </button>
                       )}
                     </div>

@@ -1,3 +1,11 @@
+import {
+  formatQuantity,
+  formatUnitPrice,
+  isMeasured,
+  priceOf,
+  quantityText,
+  unitLabel,
+} from '../api/units';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
@@ -106,17 +114,23 @@ export default function SaleDetailPage() {
                     <div className="sale-detail-line__sub">
                       <small className="code">{line.barcode}</small>
                       <small className="muted">
-                        Продано {line.quantity}, возвращено{' '}
-                        {line.returnedQuantity}
+                        Продано{' '}
+                        {isMeasured(line.unit)
+                          ? formatQuantity(line.quantity, line.unit)
+                          : line.quantity}
+                        , возвращено{' '}
+                        {quantityText(line.returnedQuantity, line.unit)}
                       </small>
                     </div>
                   </div>
                   <div className="sale-detail-line__price">
-                    <strong>{formatSom(line.unitPriceMinor)}</strong>
-                    <small className="muted">за шт.</small>
+                    <strong>
+                      {formatSom(priceOf(line.unitPriceMinor, line.unit))}
+                    </strong>
+                    <small className="muted">за {unitLabel(line.unit)}</small>
                     {!!line.discountMinor && (
                       <small className="sale-detail-line__discount">
-                        Скидка: {formatSom(line.discountMinor)}
+                        Скидка: {formatUnitPrice(line.discountMinor, line.unit)}
                         {line.discountReason ? ` (${line.discountReason})` : ''}
                       </small>
                     )}
@@ -246,13 +260,16 @@ function ReceiptContent({
                 }}
               >
                 <span>
-                  {line.quantity} × {formatSom(line.unitPriceMinor)}
+                  {isMeasured(line.unit)
+                    ? formatQuantity(line.quantity, line.unit)
+                    : line.quantity}{' '}
+                  × {formatUnitPrice(line.unitPriceMinor, line.unit)}
                 </span>
                 <span style={{ fontWeight: 600 }}>{formatSom(lineTotal)}</span>
               </div>
               {!!line.discountMinor && (
                 <div style={{ fontSize: '0.8rem', color: '#007659' }}>
-                  Скидка: -{formatSom(line.discountMinor)}
+                  Скидка: -{formatUnitPrice(line.discountMinor, line.unit)}
                   {line.discountReason ? ` (${line.discountReason})` : ''}
                 </div>
               )}

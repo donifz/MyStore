@@ -136,12 +136,13 @@ export class LoyaltyService {
     if (!rows.length) return [];
     const saleIds = rows.map((r: any) => r.saleId);
     const lineRows = await this.db.query(
-      `SELECT document_id AS "saleId", name, quantity,
-              unit_price_minor AS "unitPriceMinor",
-              COALESCE(discount_minor, 0) AS "discountMinor"
-       FROM sale_lines
-       WHERE document_id = ANY($1)
-       ORDER BY id`,
+      `SELECT sl.document_id AS "saleId", sl.name, sl.quantity, v.unit,
+              sl.unit_price_minor AS "unitPriceMinor",
+              COALESCE(sl.discount_minor, 0) AS "discountMinor"
+       FROM sale_lines sl
+       JOIN variants v ON v.shop_id = sl.shop_id AND v.id = sl.variant_id
+       WHERE sl.document_id = ANY($1)
+       ORDER BY sl.id`,
       [saleIds],
     );
     const linesBySale = new Map<string, any[]>();
@@ -149,6 +150,7 @@ export class LoyaltyService {
       const list = linesBySale.get(line.saleId) ?? [];
       list.push({
         name: line.name,
+        unit: line.unit,
         quantity: Number(line.quantity),
         unitPriceMinor: Number(line.unitPriceMinor),
         discountMinor: Number(line.discountMinor ?? 0),

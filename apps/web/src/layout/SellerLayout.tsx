@@ -1,3 +1,4 @@
+import { formatQuantity } from '../api/units';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
@@ -220,7 +221,7 @@ export function ShopHome() {
       title: 'Товары заканчиваются',
       sub: lowStock
         .slice(0, 2)
-        .map((v) => `${v.name} · ${v.available ?? 0} шт`)
+        .map((v) => `${v.name} · ${formatQuantity(v.available ?? 0, v.unit)}`)
         .join(', '),
       tone: 'amber',
       href: `${base}/products?stock=attention&sort=stock-asc`,
@@ -428,7 +429,7 @@ export function ShopHome() {
               <div className="home-list-row" key={item.id}>
                 <span>{item.name}</span>
                 <span>
-                  <small>{item.quantitySold} шт</small>
+                  <small>{formatQuantity(item.quantitySold, item.unit)}</small>
                   <b>{shortSom(item.revenueMinor)}</b>
                 </span>
               </div>
@@ -476,7 +477,9 @@ export function ShopHome() {
           {lowStock.slice(0, 3).map((v) => (
             <div className="home-list-row" key={v.id}>
               <span>{v.name}</span>
-              <span className="home-stock">осталось {v.available ?? 0} шт</span>
+              <span className="home-stock">
+                осталось {formatQuantity(v.available ?? 0, v.unit)}
+              </span>
             </div>
           ))}
         </section>

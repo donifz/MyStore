@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { DATABASE } from '../database';
+import { unitScaleSql } from '../common/units';
 
 const csvCell = (value: unknown) => {
   const text = value === null || value === undefined ? '' : String(value);
@@ -71,12 +72,12 @@ export class ReportsService {
     );
     const [inventory] = await db.query(
       `SELECT
-        COALESCE(sum(b.physical),0) physical,
-        COALESCE(sum(b.reserved),0) reserved,
+        round(COALESCE(sum(b.physical::numeric/${unitScaleSql('v')}),0),2) physical,
+        round(COALESCE(sum(b.reserved::numeric/${unitScaleSql('v')}),0),2) reserved,
         COALESCE(sum(b.stock_value_minor),0) stock_value,
         COALESCE(sum(b.physical * v.sale_price_minor),0) retail_value,
         count(*) FILTER (WHERE b.physical > 0) stocked_variants,
-        count(*) FILTER (WHERE b.physical-b.reserved <= 5) low_stock
+        count(*) FILTER (WHERE b.physical-b.reserved <= 5*${unitScaleSql('v')}) low_stock
        FROM stock_balances b
        JOIN variants v ON v.shop_id=b.shop_id AND v.id=b.variant_id
        WHERE b.shop_id=$1`,
@@ -146,6 +147,7 @@ export class ReportsService {
       `SELECT
         v.id,
         v.name,
+        v.unit,
         COALESCE(v.category,'') AS category,
         COALESCE(sum(sl.quantity),0) AS quantity_sold,
         COALESCE(sum(sl.quantity * sl.unit_price_minor),0) AS revenue_minor,
@@ -154,7 +156,7 @@ export class ReportsService {
        JOIN stock_documents d ON d.shop_id=sl.shop_id AND d.id=sl.document_id
        JOIN variants v ON v.shop_id=sl.shop_id AND v.id=sl.variant_id
        WHERE sl.shop_id=$1 AND d.created_at >= $2 AND d.created_at < $3
-       GROUP BY v.id, v.name, v.category
+       GROUP BY v.id, v.name, v.unit, v.category
        ORDER BY revenue_minor DESC, quantity_sold DESC
        LIMIT 6`,
       [shop, start, end],
@@ -163,7 +165,7 @@ export class ReportsService {
       `SELECT
         CASE WHEN COALESCE(trim(v.category),'')='' THEN 'Без категории' ELSE v.category END AS category,
         COALESCE(sum(sl.quantity * sl.unit_price_minor),0) AS revenue_minor,
-        COALESCE(sum(sl.quantity),0) AS quantity_sold
+        round(COALESCE(sum(sl.quantity::numeric/${unitScaleSql('v')}),0),2) AS quantity_sold
        FROM sale_lines sl
        JOIN stock_documents d ON d.shop_id=sl.shop_id AND d.id=sl.document_id
        JOIN variants v ON v.shop_id=sl.shop_id AND v.id=sl.variant_id
@@ -236,6 +238,7 @@ export class ReportsService {
       topProducts: topProductsRows.map((r: any) => ({
         id: String(r.id),
         name: String(r.name),
+        unit: r.unit,
         category: String(r.category),
         quantitySold: Number(r.quantity_sold),
         revenueMinor: Number(r.revenue_minor),
@@ -261,9 +264,11 @@ export class ReportsService {
         'subcategory',
         'sale_price_minor',
         'published',
+        'unit',
       ];
       rows = await this.db.query(
-        'SELECT sku,name,barcode,category,subcategory,sale_price_minor,published FROM variants WHERE shop_id=$1 ORDER BY name,id',
+        `SELECT sku,name,barcode,category,subcategory,sale_price_minor*${unitScaleSql('v')} sale_price_minor,published,unit
+         FROM variants v WHERE shop_id=$1 ORDER BY name,id`,
         [shop],
       );
     } else if (kind === 'stock') {
@@ -275,9 +280,10 @@ export class ReportsService {
         'reserved',
         'available',
         'stock_value_minor',
+        'unit',
       ];
       rows = await this.db.query(
-        `SELECT v.sku,v.name,v.barcode,b.physical,b.reserved,b.physical-b.reserved available,b.stock_value_minor
+        `SELECT v.sku,v.name,v.barcode,b.physical::float/${unitScaleSql('v')} physical,b.reserved::float/${unitScaleSql('v')} reserved,(b.physical-b.reserved)::float/${unitScaleSql('v')} available,b.stock_value_minor,v.unit
          FROM stock_balances b JOIN variants v ON v.shop_id=b.shop_id AND v.id=b.variant_id
          WHERE b.shop_id=$1 ORDER BY v.name,v.id`,
         [shop],

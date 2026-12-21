@@ -1,3 +1,4 @@
+import { formatQuantity, isMeasured, type Unit } from '../api/units';
 import {
   useCallback,
   useEffect,
@@ -108,6 +109,7 @@ type BuyerPurchase = {
   spentPoints: number;
   lines: {
     name: string;
+    unit?: Unit;
     quantity: number;
     unitPriceMinor: number;
     discountMinor: number;
@@ -976,8 +978,11 @@ export default function BuyerPortalPage() {
                         >
                           {purchase.lines.map((line, index) => (
                             <li key={index}>
-                              {line.name} × {line.quantity} —{' '}
-                              {formatSom(line.quantity * line.unitPriceMinor)}
+                              {line.name} ×{' '}
+                              {isMeasured(line.unit)
+                                ? formatQuantity(line.quantity, line.unit)
+                                : line.quantity}{' '}
+                              — {formatSom(line.quantity * line.unitPriceMinor)}
                             </li>
                           ))}
                         </ul>

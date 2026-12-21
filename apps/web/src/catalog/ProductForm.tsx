@@ -1,4 +1,13 @@
 import {
+  formatUnitPrice,
+  isMeasured,
+  parseUnitPrice,
+  priceOf,
+  type Unit,
+  UNIT_OPTIONS,
+  unitLabel,
+} from '../api/units';
+import {
   useCallback,
   useEffect,
   useId,
@@ -32,6 +41,8 @@ export default function ProductForm({
   headerActions,
   footerFields,
   purchaseCostText,
+  unit: chosenUnit,
+  onUnitChange,
   addToDraftLabel,
   secondarySubmitLabel,
   showCancelInFooter = true,
@@ -56,6 +67,9 @@ export default function ProductForm({
   headerActions?: ReactNode;
   footerFields?: ReactNode;
   purchaseCostText?: string;
+  /** Set together with onUnitChange when the parent shows quantity or cost. */
+  unit?: Unit;
+  onUnitChange?: (unit: Unit) => void;
   addToDraftLabel?: string;
   secondarySubmitLabel?: string;
   showCancelInFooter?: boolean;
@@ -74,6 +88,7 @@ export default function ProductForm({
     [size, setSize] = useState(''),
     [color, setColor] = useState(''),
     [price, setPrice] = useState(''),
+    [ownUnit, setOwnUnit] = useState<Unit>('piece'),
     [category, setCategory] = useState(''),
     [subcategory, setSubcategory] = useState(''),
     [description, setDescription] = useState(''),
@@ -225,6 +240,7 @@ export default function ProductForm({
       if (lookupRevision.current === revision) setBarcodeBusy(false);
     }
   }
+  const unit = chosenUnit ?? ownUnit;
   async function submit(e: FormEvent) {
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent)
@@ -260,7 +276,8 @@ export default function ProductForm({
               name: name.trim(),
               ...(parentId ? { parentId } : {}),
               ...(barcode.trim() ? { barcode: barcode.trim() } : {}),
-              salePriceMinor: parseSom(price),
+              ...(isMeasured(unit) ? { unit } : {}),
+              salePriceMinor: parseUnitPrice(price, unit),
               ...(size.trim() ? { size: size.trim() } : {}),
               ...(color.trim() ? { color: color.trim() } : {}),
               ...(category ? { category, subcategory } : {}),
@@ -357,7 +374,7 @@ export default function ProductForm({
         <section className="product-form-block">
           <h2>Карточка сохранена</h2>
           <p>
-            {saved.name} · {formatSom(saved.salePriceMinor)}
+            {saved.name} · {formatUnitPrice(saved.salePriceMinor, saved.unit)}
           </p>
           <p className="code">{saved.barcode}</p>
         </section>
@@ -594,8 +611,26 @@ export default function ProductForm({
                 />
               </label>
               <div className="product-form-fields product-form-pricing-fields">
+                <label className="product-field-unit">
+                  Как продаётся
+                  <select
+                    value={unit}
+                    onChange={(e) =>
+                      (onUnitChange ?? setOwnUnit)(e.target.value as Unit)
+                    }
+                  >
+                    {UNIT_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="product-field-sale-price">
                   Цена продажи, сом
+                  {isMeasured(unit)
+                    ? ` за ${unitLabel(unit)}, целое число`
+                    : ''}
                   <input
                     required
                     inputMode="decimal"
@@ -924,11 +959,13 @@ export default function ProductForm({
         {purchaseCostText &&
           isPurchaseAboveSale(
             purchaseCostText,
-            saved?.salePriceMinor ?? somOrNull(price),
+            saved
+              ? priceOf(saved.salePriceMinor, saved.unit)
+              : somOrNull(price),
           ) && (
             <p role="status" className="notice">
-              Закупочная цена за штуку выше цены продажи. Проверьте цены:
-              продажа может быть убыточной.
+              Закупочная цена за {isMeasured(unit) ? unitLabel(unit) : 'штуку'}{' '}
+              выше цены продажи. Проверьте цены: продажа может быть убыточной.
             </p>
           )}
         <div className="product-form-actions">

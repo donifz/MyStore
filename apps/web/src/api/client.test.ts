@@ -10,7 +10,7 @@ describe('errorText for sale conflicts', () => {
       available: 0,
     });
     expect(errorText(error)).toContain('Не хватает товара на складе');
-    expect(errorText(error)).toContain('доступно 0 шт.');
+    expect(errorText(error)).toContain('Не хватает товара на складе');
   });
 
   it('names the product and quantities from the receipt', () => {

@@ -1,3 +1,13 @@
+import {
+  formatQuantity,
+  formatUnitPrice,
+  isMeasured,
+  parseUnitPrice,
+  priceOf,
+  quantityText,
+  type Unit,
+  unitLabel,
+} from '../api/units';
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
@@ -15,9 +25,9 @@ import ProductThumb from './ProductThumb';
 
 type DetailTab = 'main' | 'photos' | 'variants' | 'stock' | 'storefront';
 
-function previewMinor(value: string): number | null {
+function previewMinor(value: string, unit?: Unit): number | null {
   try {
-    return parseSom(value);
+    return parseUnitPrice(value, unit);
   } catch {
     return null;
   }
@@ -103,7 +113,7 @@ export default function EditVariantPage() {
     setSyncedData(r.data);
     setStockOverride(null);
     setName(r.data.name);
-    const minor = BigInt(r.data.salePriceMinor);
+    const minor = BigInt(priceOf(r.data.salePriceMinor, r.data.unit));
     setPrice(`${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`);
     setDescription(r.data.description ?? '');
     setCategory(r.data.category ?? '');
@@ -165,7 +175,7 @@ export default function EditVariantPage() {
         method: 'PUT',
         body: {
           name: name.trim(),
-          salePriceMinor: parseSom(price),
+          salePriceMinor: parseUnitPrice(price, r.data?.unit),
           description,
           category,
           subcategory,
@@ -173,7 +183,7 @@ export default function EditVariantPage() {
           attributes: cleanAttrs,
         },
       });
-      setSavedPrice(updated.salePriceMinor);
+      setSavedPrice(priceOf(updated.salePriceMinor, r.data?.unit));
       setPublicationStatus(updated.publicationStatus);
       setSaved(true);
     } catch (e) {
@@ -238,7 +248,7 @@ export default function EditVariantPage() {
     activeVariant?.photoUrls?.length ?? (activeVariant?.photoUrl ? 1 : 0);
 
   const liveSaleMinor = r.data
-    ? (previewMinor(price) ?? r.data.salePriceMinor)
+    ? (previewMinor(price, r.data.unit) ?? r.data.salePriceMinor)
     : null;
   const purchaseMinor = canViewCost
     ? (costOverride?.unitCostMinor ?? r.data?.lastPurchaseMinor)
@@ -381,8 +391,8 @@ export default function EditVariantPage() {
                 <span>Цена продажи</span>
                 <strong>
                   {liveSaleMinor !== null
-                    ? formatSom(liveSaleMinor)
-                    : formatSom(r.data.salePriceMinor)}
+                    ? formatUnitPrice(liveSaleMinor, r.data.unit)
+                    : formatUnitPrice(r.data.salePriceMinor, r.data.unit)}
                 </strong>
               </div>
               {canViewCost && (
@@ -390,7 +400,7 @@ export default function EditVariantPage() {
                   <span>Закупочная</span>
                   <strong>
                     {purchaseMinor !== undefined
-                      ? formatSom(purchaseMinor)
+                      ? formatUnitPrice(purchaseMinor, r.data.unit)
                       : '—'}
                   </strong>
                 </div>
@@ -412,9 +422,9 @@ export default function EditVariantPage() {
               <div className="product-detail-kpi product-detail-kpi--stock">
                 <span>Доступно</span>
                 <strong>
-                  {availableCount} шт.
+                  {formatQuantity(availableCount, r.data.unit)}
                   <small className="product-detail-kpi__note">
-                    резерв {reservedCount}
+                    резерв {quantityText(reservedCount, r.data.unit)}
                   </small>
                 </strong>
                 {allowed && (
@@ -580,6 +590,7 @@ export default function EditVariantPage() {
                           <input
                             type="checkbox"
                             checked={published}
+                            disabled={isMeasured(r.data?.unit)}
                             onChange={(e) => setPublished(e.target.checked)}
                           />
                           Показывать на витрине
@@ -595,6 +606,9 @@ export default function EditVariantPage() {
                     <div className="product-detail-pricing-grid">
                       <label>
                         Цена продажи, сом
+                        {isMeasured(r.data.unit)
+                          ? ` за ${unitLabel(r.data.unit)}`
+                          : ''}
                         <input
                           required
                           inputMode="decimal"
@@ -609,7 +623,7 @@ export default function EditVariantPage() {
                           </span>
                           <strong>
                             {purchaseMinor !== undefined
-                              ? formatSom(purchaseMinor)
+                              ? formatUnitPrice(purchaseMinor, r.data.unit)
                               : 'Не указана'}
                           </strong>
                           <small className="muted">По последней приёмке</small>
@@ -620,13 +634,13 @@ export default function EditVariantPage() {
                           className={`product-detail-readonly-box${profitMinor !== undefined && profitMinor > 0 ? ' is-positive' : ''}`}
                         >
                           <span className="product-detail-readonly-box__label">
-                            Чистая прибыль с 1 шт.
+                            Чистая прибыль с 1 {unitLabel(r.data.unit)}
                           </span>
                           <strong>
                             {profitMinor !== undefined ? (
                               <>
                                 {profitMinor > 0 ? '+' : ''}
-                                {formatSom(profitMinor)}
+                                {formatSom(priceOf(profitMinor, r.data.unit))}
                                 {marginPct !== undefined && (
                                   <span className="product-detail-margin-note">
                                     {' '}
@@ -806,14 +820,14 @@ export default function EditVariantPage() {
                           <td>
                             <small className="code">{gv.barcode}</small>
                           </td>
-                          <td>{formatSom(gv.salePriceMinor)}</td>
+                          <td>{formatUnitPrice(gv.salePriceMinor, gv.unit)}</td>
                           <td>
                             <span
                               className={
                                 'stock ' + (gv.available ? '' : 'empty')
                               }
                             >
-                              {gv.available ?? 0} шт.
+                              {formatQuantity(gv.available ?? 0, gv.unit)}
                             </span>
                           </td>
                           <td>
@@ -867,15 +881,21 @@ export default function EditVariantPage() {
                 <div className="product-detail-stock-tiles">
                   <div className="product-detail-stock-tile is-accent">
                     <span>Доступно к продаже</span>
-                    <strong>{availableCount} шт.</strong>
+                    <strong>
+                      {formatQuantity(availableCount, r.data.unit)}
+                    </strong>
                   </div>
                   <div className="product-detail-stock-tile">
                     <span>На складе (физ.)</span>
-                    <strong>{physicalCount} шт.</strong>
+                    <strong>
+                      {formatQuantity(physicalCount, r.data.unit)}
+                    </strong>
                   </div>
                   <div className="product-detail-stock-tile">
                     <span>В резерве заказов</span>
-                    <strong>{reservedCount} шт.</strong>
+                    <strong>
+                      {formatQuantity(reservedCount, r.data.unit)}
+                    </strong>
                   </div>
                 </div>
 
@@ -884,6 +904,7 @@ export default function EditVariantPage() {
                     <ProductStockAdjuster
                       shopId={shopId}
                       variantId={id}
+                      unit={r.data?.unit}
                       variantName={name || r.data?.name || ''}
                       physicalCount={physicalCount}
                       reservedCount={reservedCount}
@@ -902,6 +923,7 @@ export default function EditVariantPage() {
                 <CostRevaluationCard
                   shopId={shopId}
                   variantId={id}
+                  unit={r.data?.unit}
                   physicalCount={physicalCount}
                   currentUnitCostMinor={purchaseMinor}
                   currentStockValueMinor={
@@ -954,6 +976,7 @@ export default function EditVariantPage() {
                   <input
                     type="checkbox"
                     checked={published}
+                    disabled={isMeasured(r.data?.unit)}
                     onChange={(e) => {
                       setPublished(e.target.checked);
                       setSaved(false);
@@ -1052,6 +1075,7 @@ export default function EditVariantPage() {
             <ProductStockAdjuster
               shopId={shopId}
               variantId={id}
+              unit={r.data.unit}
               variantName={name || r.data.name}
               physicalCount={physicalCount}
               reservedCount={reservedCount}

@@ -13,6 +13,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -23,6 +24,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { Unit, UNITS } from '../common/units';
 import { AuthGuard, UserRequest } from '../auth/auth.guard';
 import { ShopAccessService } from '../shops/shop-access.service';
 import { ShopEventsService } from '../shops/shop-events.service';
@@ -36,6 +38,7 @@ class ImportRowDto {
   @MaxLength(64)
   @Matches(/^[\x21-\x7E]+$/)
   barcode?: string;
+  @IsOptional() @IsIn(UNITS) unit?: Unit;
   @IsOptional() @IsString() @MaxLength(80) size?: string;
   @IsOptional() @IsString() @MaxLength(80) color?: string;
   @IsOptional() @IsString() @MaxLength(80) category?: string;

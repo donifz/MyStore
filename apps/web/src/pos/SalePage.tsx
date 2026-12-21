@@ -1,4 +1,11 @@
 import {
+  formatQuantity,
+  formatUnitPrice,
+  isMeasured,
+  quantityText,
+  unitScale,
+} from '../api/units';
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -385,14 +392,20 @@ function SaleWorkspace({
       : 0n;
   const payableMinor = afterCheckoutDiscount - bonusDiscountMinor;
   const totalText = safe ? formatSom(Number(payableMinor)) : 'Сумма превышена';
-  const itemCount = doc.draft.lines.reduce((n, l) => n + l.quantity, 0);
+  // A weighed product is one item in the receipt, whatever its weight.
+  const itemCount = doc.draft.lines.reduce(
+    (n, l) => n + (isMeasured(l.unit) ? 1 : l.quantity),
+    0,
+  );
   // Receipt footer of the mockup: price before line discounts, then discounts.
   const subtotalMinor = doc.draft.lines.reduce(
     (n, l) => n + l.quantity * l.priceMinor,
     0,
   );
   const discountsMinor = safe ? subtotalMinor - Number(payableMinor) : 0;
-  const inCart = new Map(doc.draft.lines.map((l) => [l.id, l.quantity]));
+  const inCart = new Map(
+    doc.draft.lines.map((l) => [l.id, isMeasured(l.unit) ? 1 : l.quantity]),
+  );
 
   const handleLoyaltyProfile = useCallback(
     (profile: CustomerQrProfile | null) => {
@@ -856,7 +869,8 @@ function SaleWorkspace({
                       className={
                         out
                           ? 'pos-stock out'
-                          : (product.available ?? 99) <= 5
+                          : (product.available ?? 99999) <=
+                              5 * unitScale(product.unit)
                             ? 'pos-stock low'
                             : 'pos-stock'
                       }
@@ -865,27 +879,32 @@ function SaleWorkspace({
                         ? product.barcode
                         : out
                           ? 'Нет в наличии'
-                          : `Доступно: ${product.available}`}
+                          : `Доступно: ${quantityText(product.available, product.unit)}`}
                     </small>
                     {showCost && (
                       <small className="pos-card-cost" title="Закупочная цена">
                         Закуп:{' '}
                         {product.lastPurchaseMinor !== undefined
-                          ? formatSom(product.lastPurchaseMinor)
+                          ? formatUnitPrice(
+                              product.lastPurchaseMinor,
+                              product.unit,
+                            )
                           : '—'}
                       </small>
                     )}
                   </span>
                   <span className="pos-product-foot">
                     <span className="pos-product-price">
-                      {formatSom(product.salePriceMinor)}
+                      {formatUnitPrice(product.salePriceMinor, product.unit)}
                     </span>
                     {product.available !== undefined && (
                       <span
-                        className={`pos-product-stock${out ? ' out' : product.available <= 3 ? ' low' : ''}`}
+                        className={`pos-product-stock${out ? ' out' : product.available <= 3 * unitScale(product.unit) ? ' low' : ''}`}
                         aria-hidden="true"
                       >
-                        {out ? 'Нет в наличии' : `${product.available} шт`}
+                        {out
+                          ? 'Нет в наличии'
+                          : formatQuantity(product.available, product.unit)}
                       </span>
                     )}
                     <span className="pos-product-add" aria-hidden="true">
