@@ -103,7 +103,7 @@ export default function OfflineSales({
         `Удалить продажу на ${formatSom(sale.totalMinor)} с этого устройства? Она не попадёт в учёт.`,
       )
     )
-      void removeSale(userId, shopId, sale.key);
+      removeSale(userId, shopId, sale.key);
   }
   return (
     <section

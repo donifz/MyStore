@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { queuedSales, queueSale, sendQueuedSales } from './sales-queue';
 
-const sale = (key: string) => ({
+const sale = (key: string, second = key.charCodeAt(0) % 60) => ({
   key,
   path: '/shops/shop/pos/sales',
   body: { lines: [{ variantId: key }] },
   totalMinor: 100,
-  createdAt: '2026-12-22T00:00:00.000Z',
+  createdAt: new Date(Date.UTC(2026, 11, 22, 0, 0, second)).toISOString(),
   lines: [{ name: 'Чашка', quantity: 1 }],
 });
 const reply = (body: unknown, status = 200) =>
@@ -35,9 +35,9 @@ afterEach(() => {
 const keys = () => queuedSales('cashier', 'shop').map((s) => s.key);
 
 it('sends in order with original keys and empties the queue', async () => {
-  await queueSale('cashier', 'shop', sale('a'));
-  await queueSale('cashier', 'shop', sale('b'));
-  await queueSale('cashier', 'shop', sale('a'));
+  queueSale('cashier', 'shop', sale('a'));
+  queueSale('cashier', 'shop', sale('b'));
+  queueSale('cashier', 'shop', sale('a'));
   expect(keys()).toEqual(['a', 'b']);
   expect(await sendQueuedSales('cashier', 'shop')).toBe('done');
   expect(sent).toEqual(['a', 'b']);
@@ -45,8 +45,8 @@ it('sends in order with original keys and empties the queue', async () => {
 });
 
 it('stops when the network drops and keeps what was not confirmed', async () => {
-  await queueSale('cashier', 'shop', sale('a'));
-  await queueSale('cashier', 'shop', sale('b'));
+  queueSale('cashier', 'shop', sale('a'));
+  queueSale('cashier', 'shop', sale('b'));
   answer = (key) => {
     if (key === 'b') throw new TypeError('Failed to fetch');
     return reply({ id: 'sale' }, 201);
@@ -57,8 +57,8 @@ it('stops when the network drops and keeps what was not confirmed', async () => 
 });
 
 it('sets a refused sale aside, sends the rest, and retries on request', async () => {
-  await queueSale('cashier', 'shop', sale('a'));
-  await queueSale('cashier', 'shop', sale('b'));
+  queueSale('cashier', 'shop', sale('a'));
+  queueSale('cashier', 'shop', sale('b'));
   answer = (key) =>
     key === 'a'
       ? reply({ message: 'Insufficient available stock', available: 0 }, 409)
@@ -74,9 +74,18 @@ it('sets a refused sale aside, sends the rest, and retries on request', async ()
 });
 
 it('never sends sales under another employee', async () => {
-  await queueSale('cashier', 'shop', sale('a'));
+  queueSale('cashier', 'shop', sale('a'));
   me = 'owner';
   expect(await sendQueuedSales('cashier', 'shop')).toBe('login');
   expect(sent).toEqual([]);
   expect(keys()).toEqual(['a']);
+});
+
+it('keeps both sales when another tab has not seen the first one yet', () => {
+  queueSale('cashier', 'shop', sale('a'));
+  // A stale tab reads an empty queue and writes its own sale.
+  const names = vi.spyOn(Object, 'keys').mockReturnValueOnce([]);
+  queueSale('cashier', 'shop', sale('b'));
+  names.mockRestore();
+  expect(keys()).toEqual(['a', 'b']);
 });
