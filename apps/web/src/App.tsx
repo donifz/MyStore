@@ -5,6 +5,7 @@ import ForgotPasswordPage from './auth/ForgotPasswordPage';
 import ResetPasswordPage from './auth/ResetPasswordPage';
 import CapturePage from './catalog/CapturePage';
 import CategoriesPage from './catalog/CategoriesPage';
+import ImportProductsPage from './catalog/ImportProductsPage';
 import OrdersPage from './orders/OrdersPage';
 import { Routes, Route } from 'react-router-dom';
 import { SessionProvider } from './auth/SessionProvider';
@@ -99,6 +100,7 @@ export default function App() {
             <Route path="print-station" element={<PrintStationPage />} />
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="products/new" element={<CreateVariantPage />} />
+            <Route path="products/import" element={<ImportProductsPage />} />
           </Route>
           <Route
             path="*"

@@ -392,6 +392,9 @@ export default function CatalogPage() {
             >
               Категории
             </Link>
+            <Link className="button secondary" to="import">
+              Импорт из Excel
+            </Link>
             <Link className="primary button catalog-add-btn" to="new">
               Добавить товар
             </Link>

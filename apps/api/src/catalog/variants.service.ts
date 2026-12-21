@@ -281,6 +281,15 @@ export class VariantsService {
       input.category ?? '',
       input.subcategory ?? '',
     );
+    return this.createResolved(tx, shopId, input, actor);
+  }
+  /** For callers that already resolved the category against the shop's list. */
+  async createResolved(
+    tx: EntityManager,
+    shopId: string,
+    input: VariantInput,
+    actor: string,
+  ): Promise<Variant> {
     if (input.parentId) {
       const [parent] = await tx.query(
         'SELECT id, archived FROM variants WHERE shop_id=$1 AND id=$2',
