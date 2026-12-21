@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCart } from '../../../components/CartProvider';
+import { useBuyerOrders } from '../../../lib/use-buyer-orders';
 import { EmptyState, LinkButton } from '../../../components/ui';
 import Icon from '../../../components/storefront/Icon';
 import Price from '../../../components/storefront/Price';
@@ -43,13 +43,13 @@ const STATUS_DESCRIPTIONS: Record<
 };
 
 /**
- * Renders live receipt details for an order stored in the current browser,
+ * Shows an order of the signed-in buyer or one kept in this browser,
  * or an empty state directing the buyer to their personal cabinet when absent.
  */
 export default function OrderDetailClient({ id }: { id: string }) {
-  const c = useCart();
+  const { orders, ready } = useBuyerOrders();
   const decodedId = decodeURIComponent(id || '').trim();
-  const receipt = c.state.receipts.find(
+  const receipt = orders.find(
     (r) =>
       r.id === decodedId ||
       r.id.slice(0, 8).toUpperCase() === decodedId.toUpperCase() ||
@@ -62,7 +62,7 @@ export default function OrderDetailClient({ id }: { id: string }) {
       : receipt.id
     : decodedId;
 
-  if (!c.ready) return null;
+  if (!ready) return null;
 
   if (!receipt) {
     return (
@@ -77,7 +77,7 @@ export default function OrderDetailClient({ id }: { id: string }) {
         <EmptyState
           icon="box"
           title="Заказ не найден в локальной истории"
-          description="Онлайн-заказ отображается в том браузере, где он был оформлен. Покупки и бонусы также доступны в личном кабинете."
+          description="Заказ виден в браузере, где он был оформлен. Войдите в личный кабинет, чтобы видеть заказы на всех устройствах."
           action={
             <>
               <a href="/buyer" className="sf-button sf-button--primary">
@@ -184,6 +184,14 @@ export default function OrderDetailClient({ id }: { id: string }) {
               <span>Магазин</span>
               <strong>{receipt.storeName}</strong>
             </div>
+            {receipt.lines?.map((line) => (
+              <div key={line.variantId} className="sf-order-comp-line">
+                <span>
+                  {line.name} × {line.quantity}
+                </span>
+                <Price minor={line.unitPriceMinor * line.quantity} />
+              </div>
+            ))}
             <div className="sf-order-comp-grand">
               <strong>Итого:</strong>
               <Price minor={receipt.totalMinor} />
