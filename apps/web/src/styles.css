@@ -15042,3 +15042,24 @@ fieldset {
     transform: translateY(-4px);
   }
 }
+
+/* Columns of an imported file: selects stay readable on every width. */
+.import-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+.import-columns select {
+  width: 100%;
+}
+.shift-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.shift-switch button[aria-pressed='true'] {
+  border-color: #0f6b4d;
+  background: #e6f2ec;
+  color: #0f6b4d;
+}

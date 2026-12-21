@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSession } from '../auth/SessionProvider';
 import { parseSom, formatSom, formatDate } from '../api/money';
 import { api, errorText } from '../api/client';
 import { useDocument } from '../drafts/use-document';
 import { notifyShiftChanged, useCurrentShift } from './use-current-shift';
+import { useRegisters } from './use-registers';
+import RegistersPanel from './RegistersPanel';
 import { CashTransaction, Shift } from '../api/types';
 
 type DetailedExpense = {
@@ -72,6 +74,7 @@ function ShiftWorkspace({
     [latestShift, setLatestShift] = useState<Shift | null>(null),
     [shiftTrigger, setShiftTrigger] = useState(0),
     [transactions, setTransactions] = useState<CashTransaction[]>([]);
+  const suggestedCash = useRef('0');
   const [loadingTx, setLoadingTx] = useState(false);
   const [cashModal, setCashModal] = useState<'in' | 'out' | null>(null);
   const [cashAmount, setCashAmount] = useState('');
@@ -95,28 +98,67 @@ function ShiftWorkspace({
     `${opening.success}:${closing.success}:${shiftTrigger}`,
     isOwner,
   );
-  const shift = s.current && 'id' in s.current ? s.current : null;
-
-  // Load latest shift (to display when current shift is closed)
+  const trigger = `${opening.success}:${closing.success}:${shiftTrigger}`;
+  const { registers, setRegisters } = useRegisters(shopId, trigger);
+  const freeRegisters = registers.filter((r) => r.active && !r.shift);
+  const openShifts = registers.filter((r) => r.shift);
+  const [registerId, setRegisterId] = useState('');
+  const chosenRegister =
+    freeRegisters.find((r) => r.id === registerId)?.id ??
+    freeRegisters[0]?.id ??
+    '';
+  // The owner may look at any open shift or start one on a free register.
+  const [view, setView] = useState('');
+  const [viewed, setViewed] = useState<Shift | null>(null);
+  const viewsShift = openShifts.some((r) => r.shift!.id === view);
   useEffect(() => {
+    if (!viewsShift) {
+      setViewed(null);
+      return;
+    }
     let active = true;
-    api<Shift | null>(`/shops/${shopId}/pos/shifts/latest`)
-      .then((res) => {
-        if (!active) return;
-        setLatestShift(res);
-        if (
-          res &&
-          res.actualCashMinor !== null &&
-          (openingCash === '0' || !openingCash)
-        ) {
-          setOpeningCash((res.actualCashMinor / 100).toFixed(0));
-        }
+    api<Shift>(`/shops/${shopId}/pos/shifts/${view}`)
+      .then((result) => {
+        if (active) setViewed(result);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [shopId, shiftTrigger, opening.success, closing.success]);
+  }, [shopId, view, viewsShift, trigger]);
+  const ownShift = openShifts.some((r) => r.shift!.actorId === userId);
+  const shift =
+    view === 'new' && !ownShift
+      ? null
+      : viewsShift && viewed?.id === view
+        ? viewed
+        : s.current && 'id' in s.current
+          ? s.current
+          : null;
+
+  // Load latest shift (to display when current shift is closed)
+  useEffect(() => {
+    let active = true;
+    api<Shift | null>(
+      `/shops/${shopId}/pos/shifts/latest${chosenRegister ? `?registerId=${chosenRegister}` : ''}`,
+    )
+      .then((res) => {
+        if (!active) return;
+        setLatestShift(res);
+        // Each drawer starts with what was left in it, unless edited by hand.
+        const left =
+          res && res.actualCashMinor !== null
+            ? (res.actualCashMinor / 100).toFixed(0)
+            : '0';
+        const before = suggestedCash.current;
+        suggestedCash.current = left;
+        setOpeningCash((typed) => (!typed || typed === before ? left : typed));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [shopId, shiftTrigger, opening.success, closing.success, chosenRegister]);
 
   const loadTransactions = useCallback(
     async (sId: string) => {
@@ -190,9 +232,13 @@ function ShiftWorkspace({
         `/shops/${shopId}/pos/shifts`,
         opening.draft.submission?.body ?? {
           openingCashMinor: parseSom(openingCash),
+          ...(chosenRegister ? { registerId: chosenRegister } : {}),
         },
       );
-      if (opened) notifyShiftChanged();
+      if (opened) {
+        setView('');
+        notifyShiftChanged();
+      }
     } catch (e) {
       opening.setError(errorText(e));
     }
@@ -221,6 +267,7 @@ function ShiftWorkspace({
       );
       if (result) {
         notifyShiftChanged();
+        setView('');
         setLastClosed(result as Shift);
         if (validExpenses.length > 0) {
           storeTemplates(
@@ -327,9 +374,40 @@ function ShiftWorkspace({
       {s.loading && <p>Загрузка данных смены…</p>}
       {s.current && 'occupied' in s.current && (
         <p className="notice">
-          Касса занята другим сотрудником. Дождитесь закрытия его смены.
+          Все кассы заняты. Дождитесь закрытия смены или попросите владельца
+          добавить кассу.
         </p>
       )}
+
+      {isOwner &&
+        openShifts.length > 0 &&
+        (openShifts.length > 1 || (!ownShift && freeRegisters.length > 0)) && (
+          <div
+            className="shift-switch"
+            role="group"
+            aria-label="Открытые смены"
+          >
+            {openShifts.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                aria-pressed={shift?.id === r.shift!.id}
+                onClick={() => setView(r.shift!.id)}
+              >
+                {r.name} · {r.shift!.email}
+              </button>
+            ))}
+            {!ownShift && freeRegisters.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={!shift}
+                onClick={() => setView('new')}
+              >
+                Открыть свою смену
+              </button>
+            )}
+          </div>
+        )}
 
       {opening.draft.submission && (
         <section className="panel form-panel">
@@ -387,6 +465,9 @@ function ShiftWorkspace({
                   </span>
                 </div>
                 <p className="shift-sub">
+                  {registers.length > 1 && shift.registerName
+                    ? `${shift.registerName} · `
+                    : ''}
                   С {formatDate(shift.openedAt)} ·{' '}
                   {shiftDuration(shift.openedAt)}
                 </p>
@@ -1042,6 +1123,21 @@ function ShiftWorkspace({
               >
                 Укажите начальную сумму наличных в денежном ящике.
               </p>
+              {freeRegisters.length > 1 && (
+                <label>
+                  Касса
+                  <select
+                    value={chosenRegister}
+                    onChange={(e) => setRegisterId(e.target.value)}
+                  >
+                    {freeRegisters.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label>
                 Начальные наличные, сом
                 <input
@@ -1062,6 +1158,14 @@ function ShiftWorkspace({
             </section>
           )}
         </div>
+      )}
+
+      {isOwner && registers.length > 0 && (
+        <RegistersPanel
+          shopId={shopId}
+          registers={registers}
+          onChange={setRegisters}
+        />
       )}
 
       {[opening, closing].map((doc, i) => (

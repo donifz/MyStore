@@ -354,12 +354,12 @@ function ShiftStatusCard({ shop }: { shop: Shop }) {
       <span className="workspace-shift-dot" aria-hidden="true" />
       <span className="workspace-shift-text">
         <b>
-          {open ? 'Смена открыта' : busy ? 'Касса занята' : 'Смена закрыта'}
+          {open ? 'Смена открыта' : busy ? 'Кассы заняты' : 'Смена закрыта'}
         </b>
         {open && current && 'openedAt' in current
-          ? `с ${shiftTime(current.openedAt)}`
+          ? `${current.registerName ? current.registerName + ' · ' : ''}с ${shiftTime(current.openedAt)}`
           : busy
-            ? 'Смену ведёт другой сотрудник'
+            ? 'Смены ведут другие сотрудники'
             : 'Откройте смену, чтобы продавать'}
       </span>
     </Link>

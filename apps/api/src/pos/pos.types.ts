@@ -14,6 +14,8 @@ export type ShiftView = {
   id: string;
   shopId: string;
   actorId: string;
+  registerId: string;
+  registerName: string;
   status: 'open' | 'closed';
   salesCashMinor: number;
   repaymentsCashMinor: number;

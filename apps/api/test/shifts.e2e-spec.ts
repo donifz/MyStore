@@ -92,6 +92,59 @@ describe('cash shifts', () => {
     const results = await Promise.all([open(c.owner), open(c.cashier)]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
   });
+  it('runs independent shifts on several registers', async () => {
+    const app = c.app.getHttpServer();
+    const registers = `/shops/${fixture.shop}/pos/registers`;
+    const as = (method: 'get' | 'post' | 'put', path: string, token: string) =>
+      request(app)[method](path).auth(token, { type: 'bearer' });
+    await as('post', registers, c.cashier)
+      .send({ name: 'Касса 2' })
+      .expect(403);
+    const list = (
+      await as('post', registers, c.owner).send({ name: 'Касса 2' }).expect(201)
+    ).body;
+    expect(list.map((r: any) => r.name)).toEqual(['Касса 1', 'Касса 2']);
+    await as('post', registers, c.owner).send({ name: 'касса 2' }).expect(409);
+
+    const openOn = (token: string, registerId?: string) =>
+      as('post', root, token)
+        .set('Idempotency-Key', randomUUID())
+        .send({ openingCashMinor: 1000, registerId });
+    const mine = (await openOn(c.owner, list[1].id).expect(201)).body;
+    expect(mine.registerName).toBe('Касса 2');
+    // One employee cannot hold two drawers, and one drawer cannot be shared.
+    await openOn(c.owner, list[0].id).expect(409);
+    await openOn(c.cashier, list[1].id).expect(409);
+    const free = await as('get', root + '/current', c.cashier).expect(200);
+    expect(free.body).not.toEqual({ occupied: true });
+    const theirs = (await openOn(c.cashier).expect(201)).body;
+    expect(theirs.registerName).toBe('Касса 1');
+
+    await as('post', `${root}/${theirs.id}/cash-in`, c.cashier)
+      .set('Idempotency-Key', randomUUID())
+      .send({ amountMinor: 500, reason: 'Размен' })
+      .expect(201);
+    const cash = async (token: string) =>
+      (await as('get', root + '/current', token).expect(200)).body
+        .expectedCashMinor;
+    expect(await cash(c.cashier)).toBe(1500);
+    expect(await cash(c.owner)).toBe(1000);
+    const active = await as('get', root + '/active', c.owner).expect(200);
+    expect(active.body.id).toBe(mine.id);
+
+    await as('put', `${registers}/${list[1].id}`, c.owner)
+      .send({ name: 'Касса 2', active: false })
+      .expect(409);
+    await as('post', `${root}/${mine.id}/close`, c.owner)
+      .set('Idempotency-Key', randomUUID())
+      .send({})
+      .expect(201);
+    expect(await cash(c.cashier)).toBe(1500);
+    await as('put', `${registers}/${list[1].id}`, c.owner)
+      .send({ name: 'Касса 2', active: false })
+      .expect(200);
+    await openOn(c.owner).expect(409);
+  });
   it('requires discrepancy comment and protects reports', async () => {
     const a = await open(c.owner).expect(201);
     await request(c.app.getHttpServer())

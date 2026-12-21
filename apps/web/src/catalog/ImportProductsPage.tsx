@@ -174,7 +174,7 @@ export default function ImportProductsPage() {
           {table.length > 0 && !progress && (
             <section className="panel page-stack">
               <h2>Столбцы файла «{fileName}»</h2>
-              <div className="toolbar">
+              <div className="import-columns">
                 {FIELDS.map(({ field, label }) => (
                   <label key={field}>
                     {label}

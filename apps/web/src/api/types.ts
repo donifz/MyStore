@@ -71,10 +71,18 @@ export type Page<T> = {
   pageSize: number;
   facets?: { name: string; count: number }[];
 };
+export type Register = {
+  id: string;
+  name: string;
+  active: boolean;
+  shift: { id: string; actorId: string; email: string } | null;
+};
 export type Shift = {
   id: string;
   shopId: string;
   actorId: string;
+  registerId?: string;
+  registerName?: string;
   status: 'open' | 'closed';
   salesCashMinor: number;
   repaymentsCashMinor?: number;

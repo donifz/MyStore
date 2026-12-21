@@ -59,6 +59,14 @@ export function errorText(error: unknown): string {
       switch (error.message) {
         case 'Shift closed':
           return 'Смена закрыта. Откройте смену и повторите.';
+        case 'Register occupied':
+          return 'Касса занята: на ней открыта смена.';
+        case 'Shift already open':
+          return 'У вас уже открыта смена на другой кассе.';
+        case 'Register name already used':
+          return 'Касса с таким названием уже есть.';
+        case 'Too many registers':
+          return 'В магазине может быть до 20 касс.';
         case 'Cannot sell archived variant':
           return 'Товар в архиве, его нельзя продать.';
       }

@@ -173,6 +173,7 @@ export class PosTerminalService {
     shopId: string,
     saleId: string,
     payload: Record<string, any>,
+    registerId: string | null = null,
   ): Promise<void> {
     const [settings] = await tx.query(
       'SELECT enabled FROM pos_terminal_settings WHERE shop_id=$1',
@@ -180,10 +181,10 @@ export class PosTerminalService {
     );
     if (!settings?.enabled) return;
     await tx.query(
-      `INSERT INTO pos_terminal_jobs(id, shop_id, sale_id, kind, status, payload)
-       VALUES($1, $2, $3, 'receipt', 'pending', $4)
+      `INSERT INTO pos_terminal_jobs(id, shop_id, sale_id, kind, status, payload, register_id)
+       VALUES($1, $2, $3, 'receipt', 'pending', $4, $5)
        ON CONFLICT (shop_id, sale_id, kind) WHERE sale_id IS NOT NULL DO NOTHING`,
-      [randomUUID(), shopId, saleId, JSON.stringify(payload)],
+      [randomUUID(), shopId, saleId, JSON.stringify(payload), registerId],
     );
   }
 
@@ -233,15 +234,17 @@ export class PosTerminalService {
   async pollPendingJobs(
     shopId: string,
     aborted: () => boolean,
+    registerId?: string,
   ): Promise<TerminalJob[]> {
     const deadline = Date.now() + 20_000;
     while (!aborted()) {
       const rows = await this.db.query(
         `SELECT * FROM pos_terminal_jobs
          WHERE shop_id=$1 AND status='pending'
+           AND ($2::uuid IS NULL OR register_id IS NULL OR register_id=$2)
          ORDER BY created_at ASC
          LIMIT 10`,
-        [shopId],
+        [shopId, registerId ?? null],
       );
       if (rows.length > 0) {
         return rows.map((r: any) => this.mapJob(r));

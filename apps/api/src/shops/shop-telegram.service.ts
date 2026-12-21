@@ -351,8 +351,10 @@ export class ShopTelegramService {
         shopId,
       ]);
       const [shift] = await this.db.query(
-        `SELECT s.*, u.email
+        `SELECT s.*, u.email, r.name AS register_name,
+                (SELECT count(*)::int FROM cash_registers WHERE shop_id=s.shop_id AND active) AS registers
          FROM cash_shifts s
+         JOIN cash_registers r ON r.id = s.register_id
          LEFT JOIN users u ON u.id = s.actor_id
          WHERE s.shop_id=$1 AND s.id=$2`,
         [shopId, shiftId],
@@ -467,6 +469,9 @@ export class ShopTelegramService {
       let text =
         `📊 <b>${isTest ? '[ТЕСТ] ' : ''}Сводка закрытия смены • ${shopName}</b>\n` +
         `🗓 <i>${dateStr}</i>\n` +
+        (shift.registers > 1
+          ? `🖥 Касса: <b>${escapeHtml(shift.register_name)}</b>\n`
+          : '') +
         `👤 Кассир: <b>${cashierName}</b>\n` +
         `⏱ Время работы: ${timeStr}\n\n`;
 

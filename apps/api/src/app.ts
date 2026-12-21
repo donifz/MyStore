@@ -76,6 +76,8 @@ import { PasswordRecoveryController } from './auth/password-recovery.controller'
 import { EmailSettingsService } from './email/email-settings.service';
 import { EmailSettingsController } from './email/email-settings.controller';
 import { EventEmailService } from './email/event-email.service';
+import { RegistersController } from './pos/registers.controller';
+import { RegistersService } from './pos/registers.service';
 import { ImportController } from './catalog/import.controller';
 import { ImportService } from './catalog/import.service';
 import { BuyerOrdersController } from './orders/buyer-orders.controller';
@@ -195,6 +197,7 @@ export async function createApp(
       BuyerAuthController,
       BuyerOrdersController,
       ImportController,
+      RegistersController,
       BuyerTelegramController,
       TelegramWebhookController,
       BuyerInvitesController,
@@ -230,6 +233,7 @@ export async function createApp(
       IdempotencyService,
       SalesService,
       ShiftsService,
+      RegistersService,
       PosSalesService,
       PosTerminalService,
       PrintJobsService,

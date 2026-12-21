@@ -12,6 +12,7 @@ import { DATABASE } from '../database';
 import { IdempotencyService } from '../common/idempotency.service';
 import { minor, safeMoney, MAX_MONEY } from '../common/money';
 import { ShiftView, CashTransactionView } from './pos.types';
+import { RegistersService } from './registers.service';
 import { ShopTelegramService } from '../shops/shop-telegram.service';
 
 export function signedMoney(n: bigint) {
@@ -25,6 +26,7 @@ export class ShiftsService {
     @Inject(DATABASE) private readonly db: DataSource,
     private readonly ops: IdempotencyService,
     private readonly shopTelegram: ShopTelegramService,
+    private readonly registers: RegistersService,
   ) {}
   async view(tx: EntityManager, row: any): Promise<ShiftView> {
     const [sum] = await tx.query(
@@ -44,6 +46,10 @@ export class ShiftsService {
     const [cashTxs] = await tx.query(
       "SELECT COALESCE(sum(amount_minor) FILTER(WHERE type='in'),0) cin, COALESCE(sum(amount_minor) FILTER(WHERE type='out'),0) cout FROM cash_transactions WHERE shop_id=$1 AND shift_id=$2",
       [row.shop_id, row.id],
+    );
+    const [register] = await tx.query(
+      'SELECT name FROM cash_registers WHERE shop_id=$1 AND id=$2',
+      [row.shop_id, row.register_id],
     );
     const cin = BigInt(cashTxs?.cin || 0);
     const cout = BigInt(cashTxs?.cout || 0);
@@ -68,6 +74,8 @@ export class ShiftsService {
       id: row.id,
       shopId: row.shop_id,
       actorId: row.actor_id,
+      registerId: row.register_id,
+      registerName: register.name,
       status: row.closed_at ? 'closed' : 'open',
       openingCashMinor: Number(row.opening_cash_minor),
       expectedCashMinor: signedMoney(expected),
@@ -102,12 +110,18 @@ export class ShiftsService {
     actorId: string,
     key: string,
     openingCashMinor: number,
+    registerId?: string,
   ) {
     const amount = safeMoney(minor(openingCashMinor));
     return this.ops.execute(
       shopId,
       key,
-      { kind: 'shift-open', actorId, openingCashMinor: amount },
+      {
+        kind: 'shift-open',
+        actorId,
+        openingCashMinor: amount,
+        ...(registerId ? { registerId: registerId.toLowerCase() } : {}),
+      },
       async (tx) => {
         await tx.query('SELECT id FROM shops WHERE id=$1 FOR UPDATE', [shopId]);
         const [member] = await tx.query(
@@ -115,19 +129,20 @@ export class ShiftsService {
           [shopId, actorId],
         );
         if (!member) throw new ForbiddenException();
-        await tx.query(
-          'INSERT INTO cash_registers(shop_id) VALUES($1) ON CONFLICT DO NOTHING',
-          [shopId],
+        await this.registers.ensureFirst(tx, shopId);
+        const [own] = await tx.query(
+          'SELECT id FROM cash_shifts WHERE shop_id=$1 AND actor_id=$2 AND closed_at IS NULL',
+          [shopId, actorId],
         );
+        if (own) throw new ConflictException('Shift already open');
         const [register] = await tx.query(
-          'SELECT id FROM cash_registers WHERE shop_id=$1 FOR UPDATE',
-          [shopId],
+          `SELECT r.id FROM cash_registers r
+           WHERE r.shop_id=$1 AND r.active AND ($2::uuid IS NULL OR r.id=$2)
+             AND NOT EXISTS(SELECT 1 FROM cash_shifts s WHERE s.register_id=r.id AND s.closed_at IS NULL)
+           ORDER BY r.created_at,r.name LIMIT 1`,
+          [shopId, registerId ?? null],
         );
-        const [active] = await tx.query(
-          'SELECT id FROM cash_shifts WHERE shop_id=$1 AND closed_at IS NULL',
-          [shopId],
-        );
-        if (active) throw new ConflictException('Register occupied');
+        if (!register) throw new ConflictException('Register occupied');
         const [row] = await tx.query(
           'INSERT INTO cash_shifts(id,shop_id,register_id,actor_id,opening_cash_minor) VALUES($1,$2,$3,$4,$5) RETURNING *',
           [randomUUID(), shopId, register.id, actorId, amount],
@@ -136,28 +151,29 @@ export class ShiftsService {
       },
     );
   }
-  async active(shopId: string) {
+  /** The owner's own open shift, otherwise the one opened first. */
+  async active(shopId: string, actorId: string) {
     const [row] = await this.db.query(
-      'SELECT * FROM cash_shifts WHERE shop_id=$1 AND closed_at IS NULL',
-      [shopId],
+      'SELECT * FROM cash_shifts WHERE shop_id=$1 AND closed_at IS NULL ORDER BY (actor_id=$2) DESC,opened_at LIMIT 1',
+      [shopId, actorId],
     );
     return row ? this.view(this.db.manager, row) : null;
   }
   async current(shopId: string, actorId: string) {
     const [row] = await this.db.query(
-      'SELECT * FROM cash_shifts WHERE shop_id=$1 AND closed_at IS NULL',
-      [shopId],
+      'SELECT * FROM cash_shifts WHERE shop_id=$1 AND actor_id=$2 AND closed_at IS NULL',
+      [shopId, actorId],
     );
-    return !row
-      ? null
-      : row.actor_id !== actorId
-        ? { occupied: true }
-        : this.view(this.db.manager, row);
+    if (row) return this.view(this.db.manager, row);
+    const registers = (await this.registers.list(shopId)).filter(
+      (r) => r.active,
+    );
+    return registers.every((r) => r.shift) ? { occupied: true } : null;
   }
-  async latest(shopId: string) {
+  async latest(shopId: string, registerId?: string) {
     const [row] = await this.db.query(
-      'SELECT * FROM cash_shifts WHERE shop_id=$1 ORDER BY opened_at DESC LIMIT 1',
-      [shopId],
+      'SELECT * FROM cash_shifts WHERE shop_id=$1 AND ($2::uuid IS NULL OR register_id=$2) ORDER BY opened_at DESC LIMIT 1',
+      [shopId, registerId ?? null],
     );
     return row ? this.view(this.db.manager, row) : null;
   }
