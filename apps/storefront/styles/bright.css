@@ -2293,3 +2293,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The language switch is a button among the section links. */
+.sf-page .sf-language {
+  cursor: pointer;
+  font-family: inherit;
+}
+/* Kyrgyz labels are longer than the Russian ones they replace. */
+html[lang='ky'] .sf-page .sf-home-mobile-nav :is(a, span) {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
