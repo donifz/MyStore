@@ -71,4 +71,12 @@ test('a till sells, reopens and syncs after the connection is lost', async ({
     `${root}/stock/${variant.body.id}`,
   );
   expect(stock.physical).toBe(4);
+
+  // Leave the register free for the other specs.
+  const shift = await page.evaluate(
+    async (path) => (await fetch(path)).json(),
+    `${root}/pos/shifts/current`,
+  );
+  const closed = await post(`${root}/pos/shifts/${shift.id}/close`, {});
+  expect(closed.status).toBe(201);
 });
