@@ -8,6 +8,12 @@ import {
 import { api, errorText, setCsrf } from '../api/client';
 import { clearUser } from '../drafts/draft-store';
 import { Me } from '../api/types';
+import {
+  forgetSnapshots,
+  isNetworkError,
+  recall,
+  remember,
+} from '../offline/snapshot';
 type Session = {
   user: Me | null;
   loading: boolean;
@@ -29,9 +35,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const me = await api<Me>('/auth/me');
       setCsrf(me.csrfToken);
       setUser(me);
+      // Without the CSRF token: it only allows opening the till offline.
+      remember('session', 'user', { ...me, csrfToken: '' });
     } catch (e) {
-      setUser(null);
-      if ((e as any).status !== 401) setError(errorText(e));
+      const known = isNetworkError(e) ? recall<Me>('session', 'user') : null;
+      setUser(known);
+      if ((e as any).status === 401) remember('session', 'user', null);
+      else if (!known) setError(errorText(e));
     } finally {
       setLoading(false);
     }
@@ -42,12 +52,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setCsrf('');
     };
+    // An offline start has no CSRF token yet: get it once the network is back.
+    const online = () => void refresh();
     window.addEventListener('mystore:unauthorized', expire);
-    return () => window.removeEventListener('mystore:unauthorized', expire);
+    window.addEventListener('online', online);
+    return () => {
+      window.removeEventListener('mystore:unauthorized', expire);
+      window.removeEventListener('online', online);
+    };
   }, []);
   async function logout() {
     await api('/auth/web/logout', { method: 'POST' });
     if (user) clearUser(user.userId);
+    forgetSnapshots();
     setCsrf('');
     setShopId(null);
     setUser(null);

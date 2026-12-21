@@ -10,12 +10,15 @@ import {
   Draft,
   DraftLine,
   DraftScope,
+  clear,
   load,
   save,
   withDraftLock,
   storageKey,
 } from './draft-store';
 import { submitDocument } from './document-state';
+import { queueSale } from '../offline/sales-queue';
+import { isNetworkError, offlineByBarcode } from '../offline/snapshot';
 import { Variant } from '../api/types';
 import { createScanQueue } from '../scanner/scan-queue';
 export function freshDraft(scope: DraftScope): Draft {
@@ -190,7 +193,14 @@ export function useDocument(scope: DraftScope) {
       (code) =>
         api<Variant>(
           `/shops/${scope.shopId}/variants/by-barcode?code=${encodeURIComponent(code)}`,
-        ),
+        ).catch((e) => {
+          const known =
+            scope.kind === 'sale' && isNetworkError(e)
+              ? offlineByBarcode(scope.shopId, code)
+              : null;
+          if (known) return known;
+          throw e;
+        }),
       async (variant) => {
         const added = await addVariant(variant);
         if (added) setLastScanned({ variant, at: Date.now() });
@@ -291,7 +301,15 @@ export function useDocument(scope: DraftScope) {
       const result = await submitDocument<{ id: string }>(
         pending,
         (key, b, savedPath) =>
-          api(savedPath ?? path, { method: 'POST', key, body: b }),
+          api(savedPath ?? path, {
+            method: 'POST',
+            key,
+            body: b,
+            // A till must not wait forever on a dead connection.
+            ...(scope.kind === 'sale'
+              ? { signal: AbortSignal.timeout(20000) }
+              : {}),
+          }),
         (captured) => {
           ref.current = captured;
           if (mounted.current) setDraft(captured);
@@ -322,6 +340,56 @@ export function useDocument(scope: DraftScope) {
       } catch {
         setBlocked(true);
       }
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+  /**
+   * Puts the sale on this device to be sent later. An attempt that got no
+   * answer keeps its key, so the server recognises it if it did arrive.
+   */
+  async function keepForLater(path: string, body: any) {
+    if (sending.current || blocked) return false;
+    sending.current = true;
+    setBusy(true);
+    try {
+      await withDraftLock(scope, async () => {
+        const current = load(scope) ?? ref.current;
+        if (current.revision !== ref.current.revision)
+          throw new Error('Черновик изменён в другом окне. Обновите его.');
+        const submission = current.submission;
+        const request = submission?.body ?? body;
+        await queueSale(scope.userId, scope.shopId, {
+          key: submission?.key ?? current.revision,
+          path: submission?.path ?? path,
+          body: request,
+          totalMinor: request.lines.reduce(
+            (
+              sum: number,
+              l: { quantity: number; expectedUnitPriceMinor: number },
+            ) => sum + l.quantity * l.expectedUnitPriceMinor,
+            0,
+          ),
+          createdAt: new Date().toISOString(),
+          lines: current.lines.map((l) => ({
+            name: l.name,
+            quantity: l.quantity,
+            ...(l.unit ? { unit: l.unit } : {}),
+          })),
+        });
+        clear(scope, current.revision);
+      });
+      const next = freshDraft(scope);
+      ref.current = next;
+      setDraft(next);
+      setError('');
+      setUnknownBarcode(null);
+      setSuccess('Продажа сохранена без связи и будет отправлена позже.');
+      return true;
+    } catch (e) {
+      setError(errorText(e));
+      return false;
     } finally {
       sending.current = false;
       setBusy(false);
@@ -452,6 +520,7 @@ export function useDocument(scope: DraftScope) {
     blocked,
     reload,
     send,
+    keepForLater,
     receiveCreatedVariant,
     addCreatedVariantToDraft,
     lastCreatedVariant,

@@ -7,6 +7,8 @@ import { useDocument } from '../drafts/use-document';
 import { notifyShiftChanged, useCurrentShift } from './use-current-shift';
 import { useRegisters } from './use-registers';
 import RegistersPanel from './RegistersPanel';
+import { useQueuedSales } from '../offline/OfflineSales';
+import { UNSENT_SALES } from '../offline/sales-queue';
 import { CashTransaction, Shift } from '../api/types';
 
 type DetailedExpense = {
@@ -91,6 +93,7 @@ function ShiftWorkspace({
     }));
   });
 
+  const unsent = useQueuedSales(userId, shopId);
   const isOwner =
     useSession().user?.shops.find((x) => x.id === shopId)?.role === 'owner';
   const s = useCurrentShift(
@@ -247,6 +250,10 @@ function ShiftWorkspace({
   async function submitClose() {
     try {
       if (!shift && !closing.draft.submission) return;
+      if (unsent.length) {
+        closing.setError(UNSENT_SALES);
+        return;
+      }
       const validExpenses = expenseItems
         .filter((it) => it.reason.trim() && it.amount.trim())
         .map((it) => ({

@@ -80,7 +80,8 @@ export function errorText(error: unknown): string {
       return 'Результат неизвестен. Повторите исходную операцию.';
     return 'Проверьте заполненные поля.';
   }
-  return error instanceof TypeError
+  return error instanceof TypeError ||
+    (error instanceof DOMException && error.name === 'TimeoutError')
     ? 'Нет связи с сервером.'
     : error instanceof Error
       ? error.message

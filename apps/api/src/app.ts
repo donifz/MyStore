@@ -76,6 +76,7 @@ import { PasswordRecoveryController } from './auth/password-recovery.controller'
 import { EmailSettingsService } from './email/email-settings.service';
 import { EmailSettingsController } from './email/email-settings.controller';
 import { EventEmailService } from './email/event-email.service';
+import { OfflineCatalogController } from './pos/offline-catalog.controller';
 import { RegistersController } from './pos/registers.controller';
 import { RegistersService } from './pos/registers.service';
 import { ImportController } from './catalog/import.controller';
@@ -198,6 +199,7 @@ export async function createApp(
       BuyerOrdersController,
       ImportController,
       RegistersController,
+      OfflineCatalogController,
       BuyerTelegramController,
       TelegramWebhookController,
       BuyerInvitesController,
@@ -439,6 +441,10 @@ export async function createApp(
         ) {
           res.setHeader('Cache-Control', 'no-store');
           return res.sendFile(resolve(webDir, 'index.html'));
+        }
+        if (req.path === '/seller-sw.js') {
+          res.setHeader('Cache-Control', 'no-cache');
+          return res.sendFile(resolve(webDir, 'seller-sw.js'));
         }
         if (req.path.startsWith('/pwa/'))
           return express.static(webDir, { maxAge: '1h' })(req, res, next);

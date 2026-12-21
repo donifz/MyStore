@@ -13,6 +13,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { offlineSearch } from '../offline/snapshot';
 import { api } from '../api/client';
 import type { Page, Variant } from '../api/types';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -267,7 +268,19 @@ function SaleWorkspace({
           }
         })
         .catch(() => {
-          if (alive) setCatalogError('Не удалось загрузить товары.');
+          if (!alive) return;
+          const known = offlineSearch(
+            shopId,
+            query,
+            category === POPULAR ? '' : category,
+          ) as Variant[];
+          setProducts(known);
+          setLoadedQuery(query);
+          setCatalogError(
+            known.length || query
+              ? 'Нет связи. Показаны сохранённые товары, остатки могут отличаться.'
+              : 'Не удалось загрузить товары.',
+          );
         });
     }, 250);
     return () => {
@@ -445,9 +458,21 @@ function SaleWorkspace({
     });
   }
 
+  const salePath = `/shops/${shopId}/pos/sales`;
+  // Credit and bonuses need the server's answer, a plain sale can wait for it.
+  const pendingPlain =
+    !doc.draft.submission ||
+    (doc.draft.submission.path === salePath &&
+      !doc.draft.submission.body?.loyaltyToken);
+  const canKeep =
+    !doc.online &&
+    pendingPlain &&
+    (!!doc.draft.submission || (!creditMode && !loyaltyToken));
+
   async function submit() {
     if (doc.draft.submission) {
-      await doc.send(`/shops/${shopId}/pos/sales`, doc.draft.submission.body);
+      if (canKeep) await doc.keepForLater(salePath, null);
+      else await doc.send(salePath, doc.draft.submission.body);
       return;
     }
     if (!active) {
@@ -494,35 +519,38 @@ function SaleWorkspace({
       doc.setError('Укажите покупателя, сумму оплаты и срок возврата.');
       return;
     }
-    await doc.send(
-      creditMode
-        ? `/shops/${shopId}/pos/credit-sales`
-        : `/shops/${shopId}/pos/sales`,
-      {
-        shiftId: active.id,
-        method,
-        ...(!creditMode && loyaltyEnabled && loyaltyToken
-          ? { loyaltyToken, redeemPoints }
-          : {}),
-        ...(creditMode
+    const body = {
+      shiftId: active.id,
+      method,
+      ...(!creditMode && loyaltyEnabled && loyaltyToken
+        ? { loyaltyToken, redeemPoints }
+        : {}),
+      ...(creditMode
+        ? {
+            customerId: creditCustomerId,
+            paidMinor: creditPaidMinor,
+            dueOn: creditDueOn,
+          }
+        : {}),
+      lines: checkoutLines.map((l) => ({
+        variantId: l.id,
+        quantity: l.quantity,
+        expectedUnitPriceMinor: l.priceMinor - (l.discountMinor || 0),
+        ...(l.discountMinor
           ? {
-              customerId: creditCustomerId,
-              paidMinor: creditPaidMinor,
-              dueOn: creditDueOn,
+              discountMinor: l.discountMinor,
+              discountReason: l.discountReason?.trim(),
             }
           : {}),
-        lines: checkoutLines.map((l) => ({
-          variantId: l.id,
-          quantity: l.quantity,
-          expectedUnitPriceMinor: l.priceMinor - (l.discountMinor || 0),
-          ...(l.discountMinor
-            ? {
-                discountMinor: l.discountMinor,
-                discountReason: l.discountReason?.trim(),
-              }
-            : {}),
-        })),
-      },
+      })),
+    };
+    if (canKeep) {
+      await doc.keepForLater(salePath, body);
+      return;
+    }
+    await doc.send(
+      creditMode ? `/shops/${shopId}/pos/credit-sales` : salePath,
+      body,
     );
   }
 
@@ -579,7 +607,7 @@ function SaleWorkspace({
   const canSubmit = !(
     doc.busy ||
     doc.blocked ||
-    !doc.online ||
+    (!doc.online && !canKeep) ||
     !doc.draft.lines.length ||
     (!doc.draft.submission &&
       (!active ||
@@ -597,6 +625,11 @@ function SaleWorkspace({
           (!!receivedError || changeMinor === null || changeMinor < 0n))))
   );
 
+  // The network looks alive but the sale got no answer.
+  const keepUnanswered =
+    doc.online && !doc.busy && doc.draft.submission && pendingPlain
+      ? () => void doc.keepForLater(salePath, null)
+      : undefined;
   const quickAmounts = useMemo(
     () => quickCashAmounts(safe ? payableMinor : 0n),
     [safe, payableMinor],
@@ -846,7 +879,7 @@ function SaleWorkspace({
                     qty ? 'pos-product-card in-cart' : 'pos-product-card'
                   }
                   key={product.id}
-                  disabled={locked || !doc.online || out}
+                  disabled={locked || out}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     void doc.addVariant(product);
@@ -976,6 +1009,8 @@ function SaleWorkspace({
               receivedError={receivedError}
               quickAmounts={quickAmounts}
               canSubmit={canSubmit}
+              offline={canKeep}
+              onKeepForLater={keepUnanswered}
               isSubmitting={doc.busy}
               isSubmissionPending={!!doc.draft.submission}
               onSubmit={() => void submit()}
@@ -1283,6 +1318,8 @@ function SaleWorkspace({
         receivedError={receivedError}
         quickAmounts={quickAmounts}
         canSubmit={canSubmit}
+        offline={canKeep}
+        onKeepForLater={keepUnanswered}
         isSubmitting={doc.busy}
         isSubmissionPending={!!doc.draft.submission}
         onSubmit={() => void submit()}
