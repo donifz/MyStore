@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { normalizeProductPhoto } from './product-photo';
+import { loadProductPhoto, saveProductPhotos } from './photo-storage';
 import { DATABASE } from '../database';
 import { IdempotencyService } from '../common/idempotency.service';
 import { ReceivingService } from '../inventory/receiving.service';
@@ -36,7 +36,7 @@ export class CaptureService {
       input.category,
       input.subcategory ?? '',
     );
-    const photo = await normalizeProductPhoto(input.photoDataUrl);
+    const [photo] = await saveProductPhotos(shop, [input.photoDataUrl]);
     const { photoDataUrl, ...fields } = input;
     const payload = {
       ...fields,
@@ -106,6 +106,6 @@ export class CaptureService {
       [id, shop, slug ?? null, index + 1],
     );
     if (!r?.photo_data) throw new NotFoundException();
-    return r.photo_data as Buffer;
+    return loadProductPhoto(r.photo_data);
   }
 }

@@ -8,7 +8,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { DATABASE } from '../database';
 import { CategoriesService } from './categories.service';
-import { normalizeProductPhoto } from './product-photo';
+import { saveProductPhotos } from './photo-storage';
 import { stageProduct } from '../platform/product-publication';
 import { IdempotencyService } from '../common/idempotency.service';
 
@@ -293,7 +293,7 @@ export class VariantsService {
     const sources =
       input.photoDataUrls ?? (input.photoDataUrl ? [input.photoDataUrl] : []);
     if (sources.length > 8) throw new ConflictException('Maximum eight photos');
-    const album = await Promise.all(sources.map(normalizeProductPhoto));
+    const album = await saveProductPhotos(shopId, sources);
     const photo = album[0] ?? null;
     // The DB generates and indexes a short code for every variant.
     try {
@@ -410,7 +410,7 @@ export class VariantsService {
     sources: string[],
     actor: string,
   ) {
-    const album = await Promise.all(sources.map(normalizeProductPhoto));
+    const album = await saveProductPhotos(shopId, sources);
     return this.db.transaction(async (tx) => {
       const [before] = await tx.query(
         'SELECT * FROM variants WHERE shop_id=$1 AND id=$2 FOR UPDATE',
