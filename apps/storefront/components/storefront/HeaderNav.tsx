@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { CartLink } from '../CartProvider';
 import Icon from './Icon';
+import LanguageSwitch from './LanguageSwitch';
 import { PICKUP_TODAY_HREF } from '../../lib/storefront-links';
 
 type NavKey = 'home' | 'shops' | 'catalog' | 'pickup' | 'new' | 'category';
@@ -47,6 +48,9 @@ function SectionNavLinks({ items }: { items: SectionItem[] }) {
   return (
     <nav className="sf-section-nav" aria-label="Разделы витрины">
       <ul className="sf-container sf-section-nav__list">
+        <li>
+          <LanguageSwitch />
+        </li>
         {items.map((item) => (
           <li key={item.key}>
             <Link
