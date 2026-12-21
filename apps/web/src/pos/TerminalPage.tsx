@@ -643,8 +643,7 @@ export default function TerminalPage() {
           </div>
           <div className="terminal-receipt-divider" />
           {(activeReceipt.payload.lines ?? []).map((line, i) => {
-            const lineSum =
-              line.quantity * line.unitPriceMinor - (line.discountMinor || 0);
+            const lineSum = line.quantity * line.unitPriceMinor;
             return (
               <div key={i} style={{ marginBottom: '4px' }}>
                 <div>

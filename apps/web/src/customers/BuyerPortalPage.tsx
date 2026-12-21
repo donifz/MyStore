@@ -977,10 +977,7 @@ export default function BuyerPortalPage() {
                           {purchase.lines.map((line, index) => (
                             <li key={index}>
                               {line.name} × {line.quantity} —{' '}
-                              {formatSom(
-                                line.quantity *
-                                  (line.unitPriceMinor - line.discountMinor),
-                              )}
+                              {formatSom(line.quantity * line.unitPriceMinor)}
                             </li>
                           ))}
                         </ul>

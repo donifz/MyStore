@@ -396,10 +396,10 @@ export default function SalesHistoryPage() {
                   )}
                 </span>
                 <span>
-                  {formatSom(
-                    line.quantity *
-                      (line.unitPriceMinor - (line.discountMinor ?? 0)),
-                  ).replace(' сом', '')}
+                  {formatSom(line.quantity * line.unitPriceMinor).replace(
+                    ' сом',
+                    '',
+                  )}
                 </span>
               </div>
             ))}

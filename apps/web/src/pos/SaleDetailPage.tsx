@@ -226,8 +226,7 @@ function ReceiptContent({
 
       <div className="receipt-items">
         {sale.lines.map((line, idx) => {
-          const lineTotal =
-            line.quantity * line.unitPriceMinor - (line.discountMinor || 0);
+          const lineTotal = line.quantity * line.unitPriceMinor;
           return (
             <div
               key={line.id}
