@@ -43,7 +43,7 @@ const shopRoutes: { pattern: RegExp; roles: Role[] }[] = [
   { pattern: /^orders(?:\/[^/]+)?$/, roles: all },
   { pattern: /^sales(?:\/[^/]+)?$/, roles: all },
   { pattern: /^products$/, roles: all },
-  { pattern: /^products\/(?:new|capture|[^/]+\/edit)$/, roles: catalog },
+  { pattern: /^products\/(?:new|import|capture|[^/]+\/edit)$/, roles: catalog },
   { pattern: /^(?:categories|receiving|inventory)$/, roles: catalog },
   { pattern: /^(?:staff|storefront|platform-access)$/, roles: ['owner'] },
 ];
@@ -175,7 +175,11 @@ export function workspaceMenu(
     item('Касса', 'pos', /^pos$/),
     { label: 'Скан', href: `${base}/pos`, active: false, kind: 'scan' },
     cashier ? shift : item('Приёмка', 'receiving', /^receiving$/),
-    item('Товары', 'products', /^products(?:\/(?:new|capture|[^/]+\/edit))?$/),
+    item(
+      'Товары',
+      'products',
+      /^products(?:\/(?:new|import|capture|[^/]+\/edit))?$/,
+    ),
   ];
   const more = [
     ...(cashier ? [] : [shift]),
@@ -250,7 +254,7 @@ export function desktopShopMenu(
         item(
           'Товары',
           'products',
-          /^products(?:\/(?:new|capture|[^/]+\/edit))?$/,
+          /^products(?:\/(?:new|import|capture|[^/]+\/edit))?$/,
         ),
         ...(notCashier
           ? [

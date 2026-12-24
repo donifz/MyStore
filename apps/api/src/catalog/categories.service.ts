@@ -134,6 +134,51 @@ export class CategoriesService {
     }
   }
 
+  /**
+   * Matches category names from an imported file to the shop's list, ignoring
+   * case, and creates the missing ones. Results keep the order of the input.
+   */
+  async ensurePaths(
+    shopId: string,
+    paths: { category?: string; subcategory?: string }[],
+  ): Promise<{ category: string; subcategory: string }[]> {
+    const same = (a: string, b: string) =>
+      a.toLocaleLowerCase('ru') === b.toLocaleLowerCase('ru');
+    const wanted = paths.map((p) => ({
+      category: p.category?.trim() ?? '',
+      subcategory: p.subcategory?.trim() ?? '',
+    }));
+    if (!wanted.some((p) => p.category)) return wanted;
+    const roots = await this.list(shopId);
+    const ensure = async (
+      siblings: { id: string; name: string; children: any[] }[],
+      name: string,
+      parentId?: string,
+    ) => {
+      const found = siblings.find((item) => same(item.name, name));
+      if (found) return found;
+      const created = {
+        ...(await this.create(shopId, name, parentId)),
+        children: [] as any[],
+      };
+      siblings.push(created);
+      return created;
+    };
+    const result = [];
+    for (const { category, subcategory } of wanted) {
+      if (!category) {
+        result.push({ category, subcategory });
+        continue;
+      }
+      const root = await ensure(roots, category);
+      const child = subcategory
+        ? await ensure(root.children, subcategory, root.id)
+        : null;
+      result.push({ category: root.name, subcategory: child?.name ?? '' });
+    }
+    return result;
+  }
+
   async assertSelection(shopId: string, category: string, subcategory = '') {
     if (!category && !subcategory) return;
     const roots: { name: string; children: { name: string }[] }[] =
