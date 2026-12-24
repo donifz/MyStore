@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { AuthGuard, UserRequest } from '../auth/auth.guard';
@@ -74,6 +76,10 @@ class AckJobDto {
   error?: string;
 }
 
+class PollQuery {
+  @IsOptional() @IsUUID() registerId?: string;
+}
+
 @Controller('shops/:shopId/pos/terminal')
 @UseGuards(AuthGuard)
 export class PosTerminalController {
@@ -114,13 +120,18 @@ export class PosTerminalController {
   async poll(
     @Param('shopId', ParseUUIDPipe) shopId: string,
     @Req() req: UserRequest,
+    @Query() query: PollQuery,
   ) {
     await this.access.requireMembership(req.userId, shopId, 'sell');
     let closed = false;
     req.on('close', () => {
       closed = true;
     });
-    const jobs = await this.terminal.pollPendingJobs(shopId, () => closed);
+    const jobs = await this.terminal.pollPendingJobs(
+      shopId,
+      () => closed,
+      query.registerId,
+    );
     return { jobs };
   }
 

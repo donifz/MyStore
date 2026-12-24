@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -31,6 +33,10 @@ class OpenDto {
   @Min(0)
   @Max(Number.MAX_SAFE_INTEGER)
   openingCashMinor?: number;
+  @IsOptional() @IsUUID() registerId?: string;
+}
+class LatestQuery {
+  @IsOptional() @IsUUID() registerId?: string;
 }
 export class CloseExpenseItemDto {
   @IsString()
@@ -79,7 +85,13 @@ export class ShiftsController {
     @Body() dto: OpenDto,
   ) {
     await this.access.requireMembership(req.userId, shop, 'sell');
-    return this.shifts.open(shop, req.userId, key, dto.openingCashMinor ?? 0);
+    return this.shifts.open(
+      shop,
+      req.userId,
+      key,
+      dto.openingCashMinor ?? 0,
+      dto.registerId,
+    );
   }
   @Get('active') async active(
     @Param('shopId', ParseUUIDPipe) shop: string,
@@ -87,7 +99,7 @@ export class ShiftsController {
   ) {
     const m = await this.access.requireMembership(req.userId, shop, 'read');
     if (m.role !== 'owner') throw new ForbiddenException();
-    return this.shifts.active(shop);
+    return this.shifts.active(shop, req.userId);
   }
   @Get('current') async current(
     @Param('shopId', ParseUUIDPipe) shop: string,
@@ -99,9 +111,10 @@ export class ShiftsController {
   @Get('latest') async latest(
     @Param('shopId', ParseUUIDPipe) shop: string,
     @Req() req: UserRequest,
+    @Query() query: LatestQuery,
   ) {
     await this.access.requireMembership(req.userId, shop, 'sell');
-    return this.shifts.latest(shop);
+    return this.shifts.latest(shop, query.registerId);
   }
   @Get(':id') async get(
     @Param('shopId', ParseUUIDPipe) shop: string,

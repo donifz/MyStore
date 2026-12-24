@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
 import { formatDate, formatSom } from '../api/money';
 import { useSession } from '../auth/SessionProvider';
+import { useRegisters } from './use-registers';
 import type { TerminalJob, TerminalSettings } from './TerminalPage';
 import './terminal.css';
 import './terminal-kiosk.css';
@@ -32,6 +33,30 @@ export default function TerminalKioskPage() {
   const [printerInfo, setPrinterInfo] = useState<string | null>(null);
 
   const shop = session.user?.shops.find((s) => s.id === shopId);
+
+  // With several registers each customer screen follows one of them.
+  const registers = useRegisters(
+    session.user ? shopId : undefined,
+  ).registers.filter((r) => r.active);
+  const registerStorage = `mystore:terminal-register:${shopId}`;
+  const [savedRegister, setSavedRegister] = useState(() => {
+    try {
+      return localStorage.getItem(registerStorage) || '';
+    } catch {
+      return '';
+    }
+  });
+  const registerId = registers.some((r) => r.id === savedRegister)
+    ? savedRegister
+    : '';
+  function chooseRegister(id: string) {
+    setSavedRegister(id);
+    try {
+      localStorage.setItem(registerStorage, id);
+    } catch {
+      /* The choice then lasts until the page is reloaded. */
+    }
+  }
 
   // Load shop terminal settings
   useEffect(() => {
@@ -109,7 +134,7 @@ export default function TerminalKioskPage() {
         try {
           setErrorMessage('');
           const res = await api<{ jobs: TerminalJob[] }>(
-            `/shops/${shopId}/pos/terminal/poll`,
+            `/shops/${shopId}/pos/terminal/poll${registerId ? `?registerId=${registerId}` : ''}`,
             { signal: controller.signal },
           );
           if (!active) break;
@@ -139,7 +164,7 @@ export default function TerminalKioskPage() {
       active = false;
       controller.abort();
     };
-  }, [shopId, triggerPrint]);
+  }, [shopId, registerId, triggerPrint]);
 
   if (session.loading) {
     return (
@@ -184,6 +209,20 @@ export default function TerminalKioskPage() {
           <span>MyStore POS</span>
           <span style={{ color: '#64748b', fontWeight: 400 }}>·</span>
           <span>{shop?.name || 'Касса'}</span>
+          {registers.length > 1 && (
+            <select
+              aria-label="Касса этого экрана"
+              value={registerId}
+              onChange={(e) => chooseRegister(e.target.value)}
+            >
+              <option value="">Все кассы</option>
+              {registers.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div
           className={`terminal-kiosk__status ${

@@ -123,7 +123,7 @@ export class PosSalesService {
         [randomUUID(), shopId, sale.id, shiftId, actorId, method, payment],
       );
     }
-    await this.shifts.lockOpen(tx, shopId, shiftId, actorId);
+    const shift = await this.shifts.lockOpen(tx, shopId, shiftId, actorId);
     if (this.terminal) {
       const [shopRow] = await tx.query('SELECT name FROM shops WHERE id=$1', [
         shopId,
@@ -137,19 +137,25 @@ export class PosSalesService {
             )
           : [];
       const nameById = new Map(variantRows.map((v) => [v.id, v.name]));
-      await this.terminal.enqueueSaleReceiptInTx(tx, shopId, sale.id, {
-        shopName: shopRow?.name || 'Магазин',
-        method,
-        totalMinor: sale.totalMinor,
-        createdAt: new Date().toISOString(),
-        lines: normalized.map((l) => ({
-          variantId: l.variantId,
-          name: nameById.get(l.variantId) || 'Товар',
-          quantity: l.quantity,
-          unitPriceMinor: l.expectedUnitPriceMinor,
-          discountMinor: l.discountMinor ?? 0,
-        })),
-      });
+      await this.terminal.enqueueSaleReceiptInTx(
+        tx,
+        shopId,
+        sale.id,
+        {
+          shopName: shopRow?.name || 'Магазин',
+          method,
+          totalMinor: sale.totalMinor,
+          createdAt: new Date().toISOString(),
+          lines: normalized.map((l) => ({
+            variantId: l.variantId,
+            name: nameById.get(l.variantId) || 'Товар',
+            quantity: l.quantity,
+            unitPriceMinor: l.expectedUnitPriceMinor,
+            discountMinor: l.discountMinor ?? 0,
+          })),
+        },
+        shift.registerId,
+      );
     }
     return { ...sale, shiftId, method, ...(loyalty ? { loyalty } : {}) };
   }
