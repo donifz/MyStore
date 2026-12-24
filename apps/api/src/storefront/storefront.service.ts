@@ -649,7 +649,7 @@ export class StorefrontService {
       [shop.id],
     );
     const items = await this.db.query(
-      'SELECT id, author_name AS "authorName", rating, comment, created_at AS "createdAt" FROM storefront_reviews WHERE shop_id=$1 AND variant_id IS NULL ORDER BY created_at DESC LIMIT 30',
+      'SELECT id, author_name AS "authorName", rating, comment, created_at AS "createdAt", verified_purchase AS "verifiedBuyer" FROM storefront_reviews WHERE shop_id=$1 AND variant_id IS NULL ORDER BY created_at DESC LIMIT 30',
       [shop.id],
     );
     return {
@@ -681,7 +681,7 @@ export class StorefrontService {
       [id],
     );
     const items = await this.db.query(
-      'SELECT id, author_name AS "authorName", rating, comment, created_at AS "createdAt" FROM storefront_reviews WHERE variant_id=$1 ORDER BY created_at DESC LIMIT 30',
+      'SELECT id, author_name AS "authorName", rating, comment, created_at AS "createdAt", verified_purchase AS "verifiedBuyer" FROM storefront_reviews WHERE variant_id=$1 ORDER BY created_at DESC LIMIT 30',
       [id],
     );
     return {
@@ -723,11 +723,37 @@ export class StorefrontService {
       [buyerId],
     );
     if (!buyer) throw new NotFoundException();
+    // A purchase is an issued online order of this account, or a cash register
+    // sale tied to its customer card. Any size or colour of the product counts.
+    const [purchase] = await tx.query(
+      `WITH sales AS (
+         SELECT sale_id FROM online_orders
+         WHERE shop_id=$1 AND buyer_account_id=$2 AND status='issued'
+         UNION
+         SELECT ll.sale_id FROM loyalty_ledger ll
+         JOIN shop_customers sc ON sc.shop_id=ll.shop_id AND sc.id=ll.customer_id
+         WHERE ll.shop_id=$1 AND sc.buyer_account_id=$2
+         UNION
+         SELECT cs.document_id FROM credit_sales cs
+         JOIN shop_customers sc ON sc.shop_id=cs.shop_id AND sc.id=cs.customer_id
+         WHERE cs.shop_id=$1 AND sc.buyer_account_id=$2
+       )
+       SELECT EXISTS(
+         SELECT 1 FROM sales
+         JOIN stock_movements m ON m.shop_id=$1 AND m.document_id=sales.sale_id
+         JOIN variants bought ON bought.shop_id=$1 AND bought.id=m.variant_id
+         WHERE $3::uuid IS NULL OR COALESCE(bought.parent_id,bought.id)=
+           (SELECT COALESCE(parent_id,id) FROM variants WHERE shop_id=$1 AND id=$3)
+       ) AS found`,
+      [shopId, buyerId, variantId],
+    );
+    if (!purchase.found)
+      throw new ForbiddenException('Отзыв можно оставить после покупки');
     const returning =
-      'id, author_name AS "authorName", rating, comment, created_at AS "createdAt", buyer_id, shop_id, variant_id';
+      'id, author_name AS "authorName", rating, comment, created_at AS "createdAt", verified_purchase AS "verifiedBuyer", buyer_id, shop_id, variant_id';
     let [review] = await tx.query(
-      `INSERT INTO storefront_reviews(shop_id, variant_id, buyer_id, operation_key, author_name, rating, comment)
-       VALUES($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO storefront_reviews(shop_id, variant_id, buyer_id, operation_key, author_name, rating, comment, verified_purchase)
+       VALUES($1, $2, $3, $4, $5, $6, $7, true)
        ON CONFLICT DO NOTHING
        RETURNING ${returning}`,
       [
@@ -766,6 +792,7 @@ export class StorefrontService {
         rating: review.rating,
         comment: review.comment,
         createdAt: review.createdAt,
+        verifiedBuyer: review.verifiedBuyer,
       },
       ratingAverage: Number(stats?.ratingAverage || 0),
       ratingCount: Number(stats?.ratingCount || 0),

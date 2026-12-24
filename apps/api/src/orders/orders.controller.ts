@@ -9,6 +9,7 @@ import {
   Query,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
@@ -32,7 +33,8 @@ import {
 import { Request, Response } from 'express';
 import { AuthGuard, UserRequest } from '../auth/auth.guard';
 import { AuthService } from '../auth/auth.service';
-import { validateOrigin } from '../auth/browser-security';
+import { sessionCookie, validateOrigin } from '../auth/browser-security';
+import { BuyerAuthService } from '../customers/buyer-auth.service';
 import { ShopAccessService } from '../shops/shop-access.service';
 import { PaymentMethod } from '../pos/pos.types';
 import {
@@ -98,8 +100,20 @@ export class PublicOrdersController {
   constructor(
     private readonly orders: OrdersService,
     private readonly auth: AuthService,
+    private readonly buyers: BuyerAuthService,
   ) {}
-  @Post() create(
+  /** Guests may order too, so a missing or expired session is not an error. */
+  private async buyer(req: Request): Promise<string | null> {
+    const token = sessionCookie(req.headers.cookie, 'mystore_buyer_session');
+    if (!token) return null;
+    try {
+      return await this.buyers.authenticate(token);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) return null;
+      throw error;
+    }
+  }
+  @Post() async create(
     @Body() body: CheckoutDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -107,7 +121,7 @@ export class PublicOrdersController {
     validateOrigin(req.headers.origin);
     this.auth.limitLogin('order-create:' + (req.ip ?? 'unknown'));
     res.setHeader('Cache-Control', 'no-store');
-    return this.orders.create(body);
+    return this.orders.create(body, await this.buyer(req));
   }
   @Post('receipt') receipt(
     @Body() body: ReceiptDto,

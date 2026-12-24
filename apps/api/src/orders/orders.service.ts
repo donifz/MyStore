@@ -55,7 +55,7 @@ export class OrdersService {
       storeName: o.store_name,
     };
   }
-  async create(input: CheckoutInput) {
+  async create(input: CheckoutInput, buyerId: string | null = null) {
     const email = input.email?.trim().toLowerCase() || null;
     const payload = {
       storeSlug: input.storeSlug,
@@ -91,6 +91,11 @@ export class OrdersService {
       if (existing) {
         if (existing.fingerprint !== fingerprint)
           throw new ConflictException('Checkout key already used');
+        if (buyerId && !existing.buyer_account_id)
+          await tx.query(
+            'UPDATE online_orders SET buyer_account_id=$2 WHERE id=$1',
+            [existing.id, buyerId],
+          );
         return this.receiptDto(existing);
       }
       const [shop] = await tx.query(
@@ -161,7 +166,7 @@ export class OrdersService {
         : new Date(shop.reservation_origin.getTime() + 30 * 60_000);
       const id = randomUUID();
       const [order] = await tx.query(
-        'INSERT INTO online_orders(id,shop_id,checkout_hash,fingerprint,store_name,name,phone,fulfillment,address,comment,total_minor,email,expires_at,payment_method) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *',
+        'INSERT INTO online_orders(id,shop_id,checkout_hash,fingerprint,store_name,name,phone,fulfillment,address,comment,total_minor,email,expires_at,payment_method,buyer_account_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *',
         [
           id,
           shop.id,
@@ -177,6 +182,7 @@ export class OrdersService {
           email,
           expiresAt,
           payload.paymentMethod ?? null,
+          buyerId,
         ],
       );
       for (const l of payload.lines) {
@@ -218,6 +224,47 @@ export class OrdersService {
           : row;
       return this.receiptDto(order);
     });
+  }
+
+  /** The checkout key is known only to the browser that placed the order. */
+  async claimForBuyer(buyerId: string, keys: string[]) {
+    const [rows] = await this.db.query(
+      'UPDATE online_orders SET buyer_account_id=$1 WHERE checkout_hash=ANY($2::text[]) AND buyer_account_id IS NULL RETURNING id',
+      [buyerId, keys.map((key) => hash(key.toLowerCase()))],
+    );
+    return { claimed: rows.length };
+  }
+  async buyerOrders(buyerId: string) {
+    const rows = await this.db.query(
+      `SELECT o.*,s.slug FROM online_orders o JOIN shops s ON s.id=o.shop_id
+       WHERE o.buyer_account_id=$1 ORDER BY o.created_at DESC,o.id LIMIT 100`,
+      [buyerId],
+    );
+    const lines = await this.db.query(
+      'SELECT order_id,variant_id,name,quantity,unit_price_minor FROM online_order_lines WHERE order_id=ANY($1::uuid[]) ORDER BY name,variant_id',
+      [rows.map((o: any) => o.id)],
+    );
+    return {
+      items: rows.map((o: any) => ({
+        ...this.receiptDto(o),
+        // The minute job may not have released an overdue reservation yet.
+        status:
+          o.status === 'new' && o.expires_at.getTime() <= Date.now()
+            ? 'expired'
+            : o.status,
+        storeSlug: o.slug,
+        fulfillment: o.fulfillment,
+        createdAt: o.created_at.toISOString(),
+        lines: lines
+          .filter((l: any) => l.order_id === o.id)
+          .map((l: any) => ({
+            variantId: l.variant_id,
+            name: l.name,
+            quantity: Number(l.quantity),
+            unitPriceMinor: Number(l.unit_price_minor),
+          })),
+      })),
+    };
   }
 
   private detailDto(o: any) {

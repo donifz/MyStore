@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { useCart } from '../../components/CartProvider';
+import { useBuyerOrders } from '../../lib/use-buyer-orders';
 import { EmptyState, LinkButton } from '../../components/ui';
 import Price from '../../components/storefront/Price';
 import Icon from '../../components/storefront/Icon';
@@ -38,12 +38,12 @@ function getOrderStatusMeta(status: string): {
 }
 
 export default function OrdersPage() {
-  const c = useCart();
+  const { orders, signedIn, ready } = useBuyerOrders();
   const [tab, setTab] = useState<'all' | 'processing' | 'ready' | 'done'>(
     'all',
   );
 
-  const liveOrders: OrderItemSummary[] = c.state.receipts.map((r) => {
+  const liveOrders: OrderItemSummary[] = orders.map((r) => {
     const meta = getOrderStatusMeta(r.status);
     return {
       id: r.id,
@@ -96,11 +96,15 @@ export default function OrdersPage() {
         )}
       </div>
 
-      {!c.ready ? null : liveOrders.length === 0 ? (
+      {!ready ? null : liveOrders.length === 0 ? (
         <EmptyState
           icon="box"
           title="Заказов пока нет"
-          description="Здесь отображаются онлайн-заказы, оформленные в этом браузере. Покупки и бонусы также доступны в личном кабинете."
+          description={
+            signedIn
+              ? 'Здесь появятся ваши онлайн-заказы с любого устройства.'
+              : 'Здесь отображаются онлайн-заказы, оформленные в этом браузере. Войдите в личный кабинет, чтобы видеть заказы на всех устройствах.'
+          }
           action={
             <>
               <a href="/buyer" className="sf-button sf-button--primary">
