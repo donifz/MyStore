@@ -59,6 +59,10 @@ export type PaymentBottomSheetProps = {
   isSubmitting: boolean;
   isSubmissionPending: boolean;
   onSubmit: () => void;
+  /** No connection: the sale is kept on this device. */
+  offline?: boolean;
+  /** Offered when a sale got no answer although the network looks alive. */
+  onKeepForLater?: () => void;
   error?: string;
   success?: string;
   onNewReceipt?: () => void;
@@ -110,6 +114,8 @@ export default function PaymentBottomSheet({
   isSubmitting,
   isSubmissionPending,
   onSubmit,
+  offline = false,
+  onKeepForLater,
   error,
   success,
   onNewReceipt,
@@ -752,6 +758,11 @@ export default function PaymentBottomSheet({
                   Назад к чеку
                 </button>
               )}
+              {onKeepForLater && (
+                <button type="button" onClick={onKeepForLater}>
+                  Сохранить и отправить позже
+                </button>
+              )}
               <button
                 type="button"
                 className="pos-submit pos-sheet-submit"
@@ -759,11 +770,13 @@ export default function PaymentBottomSheet({
                   embedded
                     ? isSubmitting
                       ? 'Проведение…'
-                      : isSubmissionPending
-                        ? 'Повторить исходный запрос'
-                        : creditMode
-                          ? 'Оформить долг'
-                          : 'Провести продажу'
+                      : offline
+                        ? 'Продать без связи'
+                        : isSubmissionPending
+                          ? 'Повторить исходный запрос'
+                          : creditMode
+                            ? 'Оформить долг'
+                            : 'Провести продажу'
                     : undefined
                 }
                 disabled={!canSubmit || isSubmitting}
@@ -775,11 +788,13 @@ export default function PaymentBottomSheet({
                 <span>
                   {isSubmitting
                     ? 'Проведение…'
-                    : isSubmissionPending
-                      ? 'Повторить исходный запрос'
-                      : creditMode
-                        ? `Оформить долг — ${creditDebtMinor === null ? '—' : formatSom(creditDebtMinor)}`
-                        : `Провести продажу — ${totalText}`}
+                    : offline
+                      ? `Продать без связи — ${totalText}`
+                      : isSubmissionPending
+                        ? 'Повторить исходный запрос'
+                        : creditMode
+                          ? `Оформить долг — ${creditDebtMinor === null ? '—' : formatSom(creditDebtMinor)}`
+                          : `Провести продажу — ${totalText}`}
                 </span>
               </button>
             </div>

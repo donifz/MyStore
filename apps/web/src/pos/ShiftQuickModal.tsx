@@ -1,3 +1,5 @@
+import { useQueuedSales } from '../offline/OfflineSales';
+import { UNSENT_SALES } from '../offline/sales-queue';
 import { useEffect, useState } from 'react';
 import { formatSom, parseSom } from '../api/money';
 import type { Shift } from '../api/types';
@@ -54,6 +56,7 @@ export default function ShiftQuickModal({
 }: Props) {
   const opening = useDocument({ shopId, userId, kind: 'shift-open' });
   const closing = useDocument({ shopId, userId, kind: 'shift-close' });
+  const unsent = useQueuedSales(userId, shopId);
   const [expense, setExpense] = useState('');
   const [detailedMode, setDetailedMode] = useState(false);
   const [items, setItems] = useState<DetailedExpenseItem[]>(() => {
@@ -156,6 +159,10 @@ export default function ShiftQuickModal({
     if (busy) return;
     setValidation('');
     if (shift) {
+      if (unsent.length) {
+        setValidation(UNSENT_SALES);
+        return;
+      }
       let expenseMinor = 0;
       let expensesToSend:
         Array<{ reason: string; amountMinor: number }> | undefined = undefined;

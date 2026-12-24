@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../api/client';
-import { CurrentShift } from '../api/types';
+import { CurrentShift, Shift } from '../api/types';
+import { isNetworkError, recall, remember } from '../offline/snapshot';
 const SHIFT_CHANGED = 'mystore:shift-changed';
 
 /** Tell every mounted shift view (e.g. the sidebar card) to reload. */
@@ -32,11 +33,19 @@ export function useCurrentShift(
       .then((r) => {
         if (active) {
           setCurrent(r);
+          // The owner's view may be a shift of another employee.
+          if (!ownerView) remember('shift', shopId, r && 'id' in r ? r : null);
           setError('');
         }
       })
       .catch((e) => {
-        if (active) setError(errorText(e));
+        if (!active) return;
+        const known =
+          !ownerView && isNetworkError(e)
+            ? recall<Shift>('shift', shopId)
+            : null;
+        if (known) setCurrent(known);
+        else setError(errorText(e));
       })
       .finally(() => {
         if (active) setLoading(false);

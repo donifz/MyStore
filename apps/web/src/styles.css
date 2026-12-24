@@ -15081,3 +15081,16 @@ fieldset {
   box-shadow: none;
   text-align: center;
 }
+
+.offline-sales {
+  margin: 0 0 14px;
+}
+.offline-sales p,
+.offline-sales ul {
+  margin: 6px 0 10px;
+}
+@media print {
+  .offline-sales {
+    display: none;
+  }
+}

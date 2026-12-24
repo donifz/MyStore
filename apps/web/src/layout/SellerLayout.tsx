@@ -13,6 +13,7 @@ import {
 import { useSession } from '../auth/SessionProvider';
 import { useCurrentShift } from '../pos/use-current-shift';
 import WorkspaceShell from './WorkspaceShell';
+import OfflineSales from '../offline/OfflineSales';
 import {
   comparisonTrend,
   dashboardPeriodRange,
@@ -489,8 +490,17 @@ export function ShopHome() {
 }
 
 export default function SellerLayout() {
+  const { shopId } = useParams();
+  const { user } = useSession();
   return (
     <WorkspaceShell>
+      {user && shopId && (
+        <OfflineSales
+          key={shopId + user.userId}
+          userId={user.userId}
+          shopId={shopId}
+        />
+      )}
       <Outlet />
     </WorkspaceShell>
   );
