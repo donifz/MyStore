@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { DATABASE } from '../database';
+import { loadProductPhoto } from '../catalog/photo-storage';
 
 @Injectable()
 export class ProductModerationService {
@@ -62,7 +63,7 @@ export class ProductModerationService {
       [id],
     );
     if (!r?.photo_data) throw new NotFoundException();
-    return r.photo_data as Buffer;
+    return loadProductPhoto(r.photo_data);
   }
 
   async decide(
