@@ -52,6 +52,7 @@ import { PrintJobs1760000000048 } from './migrations/1760000000048-PrintJobs';
 import { OnlineOrderPaymentMethod1760000000049 } from './migrations/1760000000049-OnlineOrderPaymentMethod';
 import { BuyerOrdersAndVerifiedReviews1760000000050 } from './migrations/1760000000050-BuyerOrdersAndVerifiedReviews';
 import { MultipleRegisters1760000000051 } from './migrations/1760000000051-MultipleRegisters';
+import { MeasuredGoods1760000000052 } from './migrations/1760000000052-MeasuredGoods';
 export const DATABASE = Symbol('DATABASE');
 export function buildDataSource(url: string) {
   return new DataSource({
@@ -111,6 +112,7 @@ export function buildDataSource(url: string) {
       OnlineOrderPaymentMethod1760000000049,
       BuyerOrdersAndVerifiedReviews1760000000050,
       MultipleRegisters1760000000051,
+      MeasuredGoods1760000000052,
     ],
   });
 }

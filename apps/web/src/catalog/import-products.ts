@@ -1,9 +1,16 @@
+import {
+  isMeasured,
+  parseQuantity,
+  parseUnitPrice,
+  type Unit,
+} from '../api/units';
 import { parseSom } from '../api/money';
 
 export type Cell = string | number | boolean | Date | null | undefined;
 export type Field =
   | 'name'
   | 'salePrice'
+  | 'unit'
   | 'barcode'
   | 'quantity'
   | 'unitCost'
@@ -15,6 +22,7 @@ export type Field =
 export type Mapping = Partial<Record<Field, number>>;
 export type ImportRow = {
   name: string;
+  unit?: Unit;
   salePriceMinor: number;
   barcode?: string;
   size?: string;
@@ -37,6 +45,11 @@ export const FIELDS: { field: Field; label: string; aliases: string[] }[] = [
     field: 'salePrice',
     label: 'Цена продажи',
     aliases: ['цена', 'розничная цена', 'розница', 'price', 'баасы'],
+  },
+  {
+    field: 'unit',
+    label: 'Единица',
+    aliases: ['ед', 'ед.', 'ед. изм.', 'ед.изм.', 'единица измерения'],
   },
   {
     field: 'barcode',
@@ -105,7 +118,29 @@ export function detectColumns(rows: Cell[][]): {
   return best;
 }
 
-function money(cell: Cell): number {
+const UNIT_NAMES: Record<string, Unit> = {
+  шт: 'piece',
+  штука: 'piece',
+  штук: 'piece',
+  кг: 'kg',
+  килограмм: 'kg',
+  kg: 'kg',
+  м: 'm',
+  метр: 'm',
+  л: 'l',
+  литр: 'l',
+};
+function money(cell: Cell, unit: Unit): number {
+  if (isMeasured(unit)) {
+    const text =
+      typeof cell === 'number'
+        ? String(Math.round(cell * 100) / 100)
+        : cellText(cell);
+    return parseUnitPrice(
+      text.replace(/(?:сом|kgs|с)\.?$/i, '').replace(/[\s\u00a0\u202f]/g, ''),
+      unit,
+    );
+  }
   if (typeof cell === 'number') {
     if (!Number.isFinite(cell) || cell < 0) throw new Error('bad price');
     // Excel keeps 19.9 as a binary fraction; round it to the nearest tyiyn.
@@ -145,12 +180,20 @@ export function checkRows(
       fail('Название длиннее 200 символов');
       continue;
     }
+    const unitText = text('unit').toLocaleLowerCase('ru').replace(/\.$/, '');
+    const unit = unitText ? UNIT_NAMES[unitText] : 'piece';
+    if (!unit) {
+      fail('Единица должна быть шт, кг, м или л');
+      continue;
+    }
     const row: ImportRow = { name, salePriceMinor: 0 };
+    if (isMeasured(unit)) row.unit = unit;
+    const whole = isMeasured(unit) ? ' (целые сомы за единицу)' : '';
     try {
       if (!text('salePrice')) throw new Error('empty');
-      row.salePriceMinor = money(at('salePrice'));
+      row.salePriceMinor = money(at('salePrice'), unit);
     } catch {
-      fail('Проверьте цену продажи');
+      fail('Проверьте цену продажи' + whole);
       continue;
     }
     const barcode = text('barcode').replace(/\s/g, '');
@@ -171,21 +214,29 @@ export function checkRows(
       row.barcode = barcode;
     }
     if (text('quantity')) {
-      const quantity = Number(
-        text('quantity')
-          .replace(/[\s\u00a0\u202f]/g, '')
-          .replace(',', '.'),
-      );
-      if (!Number.isInteger(quantity) || quantity < 0 || quantity > 1e9) {
-        fail('Количество должно быть целым числом от 0');
+      let quantity = -1;
+      try {
+        quantity = parseQuantity(
+          text('quantity').replace(/[\s\u00a0\u202f]/g, ''),
+          unit,
+        );
+      } catch {
+        /* Reported below. */
+      }
+      if (quantity < 0 || quantity > 1e9) {
+        fail(
+          isMeasured(unit)
+            ? 'Количество указывается с точностью до сотых'
+            : 'Количество должно быть целым числом от 0',
+        );
         continue;
       }
       if (quantity > 0) {
         try {
           if (!text('unitCost')) throw new Error('empty');
-          row.unitCostMinor = money(at('unitCost'));
+          row.unitCostMinor = money(at('unitCost'), unit);
         } catch {
-          fail('Для количества нужна закупочная цена');
+          fail('Для количества нужна закупочная цена' + whole);
           continue;
         }
         row.quantity = quantity;
@@ -270,6 +321,7 @@ export function templateCsv(): string {
   const example = [
     'Футболка белая',
     '850',
+    'шт',
     '4700000000017',
     '10',
     '500',

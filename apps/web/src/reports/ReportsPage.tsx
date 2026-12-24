@@ -1,3 +1,4 @@
+import { formatQuantity } from '../api/units';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
@@ -701,7 +702,7 @@ export default function ReportsPage() {
                     <li key={p.id}>
                       <span>
                         <strong>
-                          {p.name} ({p.quantitySold} шт.)
+                          {p.name} ({formatQuantity(p.quantitySold, p.unit)})
                         </strong>
                         <small className="muted">
                           прибыль {money(p.profitMinor)}

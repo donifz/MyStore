@@ -1,3 +1,11 @@
+import {
+  isMeasured,
+  parseQuantity,
+  quantityText,
+  type Unit,
+  unitLabel,
+  unitScale,
+} from '../api/units';
 import { useState } from 'react';
 import { validateNewReceivingItem } from './receiving-validation';
 import type { Variant } from '../api/types';
@@ -35,8 +43,16 @@ export default function ReceivingProductForm({
 }) {
   const [quantity, setQuantity] = useState('1');
   const [unitCostText, setUnitCostText] = useState('');
+  const [unit, setUnit] = useState<Unit>('piece');
+  function parsedQuantity() {
+    try {
+      return parseQuantity(quantity, unit);
+    } catch {
+      return 0;
+    }
+  }
   function validateCurrentItem() {
-    validateNewReceivingItem(quantity, unitCostText);
+    validateNewReceivingItem(quantity, unitCostText, unit);
   }
   return (
     <ProductForm
@@ -48,6 +64,11 @@ export default function ReceivingProductForm({
       initialBarcode={barcode === '__new__' ? '' : barcode}
       creationKey={creationKey}
       purchaseCostText={unitCostText}
+      unit={unit}
+      onUnitChange={(next) => {
+        setUnit(next);
+        setQuantity('1');
+      }}
       barcodeReadOnly={barcode !== '__new__'}
       disabled={disabled}
       formLabel="Новый товар в приёмке"
@@ -75,7 +96,10 @@ export default function ReceivingProductForm({
       footerFields={
         <div className="product-form-fields receiving-form-fields">
           <label className="product-field-cost">
-            <span>Закупочная цена, сом</span>
+            <span>
+              Закупочная цена, сом
+              {isMeasured(unit) ? ` за ${unitLabel(unit)}` : ''}
+            </span>
             <input
               inputMode="decimal"
               value={unitCostText}
@@ -86,15 +110,22 @@ export default function ReceivingProductForm({
           <div className="product-field-quantity">
             <label htmlFor="receiving-form-quantity">
               Количество первичной приёмки
+              {isMeasured(unit) ? `, ${unitLabel(unit)}` : ''}
             </label>
             <div className="pos-stepper product-form-stepper">
               <button
                 type="button"
                 aria-label="Уменьшить количество нового товара"
-                disabled={Number(quantity) <= 1}
+                disabled={parsedQuantity() <= unitScale(unit)}
                 onClick={() =>
-                  setQuantity((q) =>
-                    Math.max(1, (Number(q) || 1) - 1).toString(),
+                  setQuantity(
+                    quantityText(
+                      Math.max(
+                        unitScale(unit),
+                        parsedQuantity() - unitScale(unit),
+                      ),
+                      unit,
+                    ),
                   )
                 }
               >
@@ -102,23 +133,29 @@ export default function ReceivingProductForm({
               </button>
               <input
                 id="receiving-form-quantity"
-                type="number"
+                type={isMeasured(unit) ? 'text' : 'number'}
+                inputMode="decimal"
                 min={1}
                 max={1e9}
                 value={quantity}
                 onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
+                  const val = e.target.value.replace(
+                    isMeasured(unit) ? /[^\d.,]/g : /\D/g,
+                    '',
+                  );
                   setQuantity(val ? val.replace(/^0+(?=\d)/, '') : '');
                 }}
                 onBlur={() => {
-                  if (!quantity || Number(quantity) < 1) setQuantity('1');
+                  if (!parsedQuantity()) setQuantity('1');
                 }}
               />
               <button
                 type="button"
                 aria-label="Увеличить количество нового товара"
                 onClick={() =>
-                  setQuantity((q) => ((Number(q) || 0) + 1).toString())
+                  setQuantity(
+                    quantityText(parsedQuantity() + unitScale(unit), unit),
+                  )
                 }
               >
                 +
@@ -130,9 +167,9 @@ export default function ReceivingProductForm({
       onCancel={onCancel}
       onSaved={(variant) => {
         if (onAddedToDraft) {
-          return onAddedToDraft(variant, Number(quantity), unitCostText);
+          return onAddedToDraft(variant, parsedQuantity(), unitCostText);
         }
-        return onCreated(variant, Number(quantity), unitCostText);
+        return onCreated(variant, parsedQuantity(), unitCostText);
       }}
     />
   );

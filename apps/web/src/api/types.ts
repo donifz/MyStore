@@ -1,3 +1,4 @@
+import type { Unit } from './units';
 export type Role = 'owner' | 'manager' | 'cashier';
 export type Shop = {
   id: string;
@@ -41,6 +42,7 @@ export type Variant = {
   rejectionReason?: string;
   id: string;
   name: string;
+  unit?: Unit;
   barcode: string;
   shortBarcode?: string;
   salePriceMinor: number;
@@ -125,6 +127,7 @@ export type SaleDetail = SaleSummary & {
     id: string;
     variantId: string;
     name: string;
+    unit?: Unit;
     barcode: string;
     quantity: number;
     returnedQuantity: number;
@@ -190,6 +193,7 @@ export type FinancialSummary = {
   topProducts?: {
     id: string;
     name: string;
+    unit?: Unit;
     category: string;
     quantitySold: number;
     revenueMinor: number;

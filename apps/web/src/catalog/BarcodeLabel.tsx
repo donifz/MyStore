@@ -1,3 +1,4 @@
+import { formatUnitPrice } from '../api/units';
 import { useState } from 'react';
 import { formatSom } from '../api/money';
 import { Variant } from '../api/types';
@@ -35,7 +36,13 @@ export default function BarcodeLabel({
 }: {
   product: Pick<
     Variant,
-    'id' | 'name' | 'barcode' | 'salePriceMinor' | 'sku' | 'shortBarcode'
+    | 'id'
+    | 'name'
+    | 'unit'
+    | 'barcode'
+    | 'salePriceMinor'
+    | 'sku'
+    | 'shortBarcode'
   >;
   copies?: number;
   hidePrintButton?: boolean;
@@ -71,7 +78,7 @@ export default function BarcodeLabel({
         >
           <strong className="barcode-product-name">{product.name}</strong>
           <strong className="barcode-price">
-            {formatSom(product.salePriceMinor)}
+            {formatUnitPrice(product.salePriceMinor, product.unit)}
           </strong>
           {product.sku && (
             <span className="barcode-sku">Арт.: {product.sku}</span>

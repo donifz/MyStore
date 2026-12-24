@@ -1,9 +1,18 @@
+import {
+  formatQuantity,
+  isMeasured,
+  parseQuantity,
+  parseUnitPrice,
+  quantityText,
+  type Unit,
+  unitLabel,
+} from '../api/units';
 import { FormEvent, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
 import { useSession } from '../auth/SessionProvider';
 import { parseSom } from '../api/money';
-type Variant = { id: string; name: string; barcode: string };
+type Variant = { id: string; name: string; barcode: string; unit?: Unit };
 type Balance = {
   physical: number;
   reserved: number;
@@ -27,6 +36,7 @@ export default function StockOperationsPage() {
     [error, setError] = useState(''),
     [success, setSuccess] = useState(''),
     [busy, setBusy] = useState(false);
+  const unit = items.find((v) => v.id === variantId)?.unit;
   // Keep the same key after a network failure; changing the form starts a new operation.
   const [key, setKey] = useState(() => crypto.randomUUID());
   useEffect(() => {
@@ -44,16 +54,20 @@ export default function StockOperationsPage() {
       .then(([stock, broken]) => {
         setBalance(stock);
         setDefects(broken);
-        setCount(String(stock.physical));
+        setCount(quantityText(stock.physical, unit));
       })
       .catch((e) => setError(errorText(e)));
-  }, [shopId, variantId]);
+  }, [shopId, variantId, unit]);
   async function scan(e: FormEvent) {
     e.preventDefault();
     setError('');
     try {
       const found = await api<Variant>(
         `/shops/${shopId}/variants/by-barcode?code=${encodeURIComponent(code.trim())}`,
+      );
+      // The list holds the first hundred products; a scanned one may be beyond.
+      setItems((list) =>
+        list.some((v) => v.id === found.id) ? list : [found, ...list],
       );
       setVariantId(found.id);
       setKey(crypto.randomUUID());
@@ -73,11 +87,11 @@ export default function StockOperationsPage() {
           ? {
               variantId,
               expectedQuantity: balance.physical,
-              countedQuantity: Number(count),
-              unitCostMinor: parseSom(unitCost),
+              countedQuantity: parseQuantity(count, unit),
+              unitCostMinor: parseUnitPrice(unitCost, unit),
               reason,
             }
-          : { variantId, quantity: Number(quantity), reason };
+          : { variantId, quantity: parseQuantity(quantity, unit), reason };
       const result = await api<{ id: string }>(
         `/shops/${shopId}/inventory/${kind}`,
         { method: 'POST', key, body },
@@ -90,7 +104,7 @@ export default function StockOperationsPage() {
       ]);
       setBalance(stock);
       setDefects(broken);
-      setCount(String(stock.physical));
+      setCount(quantityText(stock.physical, unit));
       setReason('');
       setQuantity('');
     } catch (e) {
@@ -151,23 +165,26 @@ export default function StockOperationsPage() {
           <div className="form-grid">
             <div className="notice form-grid-full">
               <p style={{ margin: '0 0 0.25rem' }}>
-                В наличии: {balance.physical}; резерв: {balance.reserved};
-                доступно: {balance.available}.
+                В наличии: {formatQuantity(balance.physical, unit)}; резерв:{' '}
+                {formatQuantity(balance.reserved, unit)}; доступно:{' '}
+                {formatQuantity(balance.available, unit)}.
               </p>
               <p style={{ margin: 0 }}>
-                Возвращённый брак отдельно: {defects?.quantity ?? 0}.
+                Возвращённый брак отдельно:{' '}
+                {formatQuantity(defects?.quantity ?? 0, unit)}.
               </p>
             </div>
             <label>
               Фактически посчитано
               <input
-                type="number"
+                type={isMeasured(unit) ? 'text' : 'number'}
+                inputMode="decimal"
                 min={0}
                 max={1000000000}
                 value={count}
                 onChange={(e) => {
                   const val = e.target.value
-                    .replace(/\D/g, '')
+                    .replace(isMeasured(unit) ? /[^\d.,]/g : /\D/g, '')
                     .replace(/^0+(?=\d)/, '');
                   if (e.target.value !== val) e.currentTarget.value = val;
                   setCount(val);
@@ -177,6 +194,7 @@ export default function StockOperationsPage() {
             </label>
             <label>
               Стоимость добавленной единицы, сом
+              {isMeasured(unit) ? ` за ${unitLabel(unit)}` : ''}
               <input
                 inputMode="decimal"
                 value={unitCost}
@@ -189,13 +207,14 @@ export default function StockOperationsPage() {
             <label>
               Количество к списанию или утилизации
               <input
-                type="number"
+                type={isMeasured(unit) ? 'text' : 'number'}
+                inputMode="decimal"
                 min={1}
                 max={1000000000}
                 value={quantity}
                 onChange={(e) => {
                   const val = e.target.value
-                    .replace(/\D/g, '')
+                    .replace(isMeasured(unit) ? /[^\d.,]/g : /\D/g, '')
                     .replace(/^0+(?=\d)/, '');
                   if (e.target.value !== val) e.currentTarget.value = val;
                   setQuantity(val);

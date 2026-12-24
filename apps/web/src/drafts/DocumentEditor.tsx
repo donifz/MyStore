@@ -2,6 +2,17 @@ import { useEffect, useState } from 'react';
 import ReceivingProductForm from '../receiving/ReceivingProductForm';
 import { api } from '../api/client';
 import { formatSom, parseSom } from '../api/money';
+import {
+  formatQuantity,
+  formatUnitPrice,
+  isMeasured,
+  parseUnitPrice,
+  priceOf,
+  Unit,
+  unitLabel,
+  unitScale,
+} from '../api/units';
+import MeasureInput from '../components/MeasureInput';
 import type { Page, Variant } from '../api/types';
 import { useDocument } from './use-document';
 import ScanField from '../scanner/ScanField';
@@ -15,10 +26,10 @@ function lineTotal(quantity: number, unitMinor: number) {
     : 'Сумма превышена';
 }
 
-function lineCostTotal(quantity: number, unitCostText?: string) {
+function lineCostTotal(quantity: number, unitCostText?: string, unit?: Unit) {
   if (!unitCostText?.trim()) return formatSom(0);
   try {
-    return lineTotal(quantity, parseSom(unitCostText));
+    return lineTotal(quantity, parseUnitPrice(unitCostText, unit));
   } catch {
     return '—';
   }
@@ -131,6 +142,8 @@ export default function DocumentEditor({
         lines.map((x) => (x.id === line.id ? { ...x, quantity: n } : x)),
       );
   }
+  // Buttons move weighed goods by 0,1 kg; exact weight is typed.
+  const step = (line: DraftLine) => (isMeasured(line.unit) ? 10 : 1);
   const resolvePhoto = (id: string) => photoFor?.(id) ?? doc.photoFor?.(id);
   // The line the last scan added, shown on top of the receipt.
   const justAdded = doc.lastScanned
@@ -212,10 +225,11 @@ export default function DocumentEditor({
               <small>Добавлено в чек</small>
               <strong>{justAdded.name}</strong>
               <span>
-                {formatSom(
+                {formatUnitPrice(
                   justAdded.priceMinor - (justAdded.discountMinor || 0),
+                  justAdded.unit,
                 )}{' '}
-                · в чеке {justAdded.quantity} шт.
+                · в чеке {formatQuantity(justAdded.quantity, justAdded.unit)}
               </span>
             </div>
           </div>
@@ -244,11 +258,12 @@ export default function DocumentEditor({
                 <small>
                   {l.discountMinor ? (
                     <>
-                      <s>{formatSom(l.priceMinor)}</s> {formatSom(unit)} / шт.
+                      <s>{formatSom(priceOf(l.priceMinor, l.unit))}</s>{' '}
+                      {formatSom(priceOf(unit, l.unit))} / {unitLabel(l.unit)}
                     </>
                   ) : (
                     <>
-                      Арт. {l.barcode} · {formatSom(unit)}
+                      Арт. {l.barcode} · {formatUnitPrice(unit, l.unit)}
                     </>
                   )}
                 </small>
@@ -273,14 +288,14 @@ export default function DocumentEditor({
                       className="pos-purchase-badge"
                       title={
                         l.lastPurchaseMinor !== undefined
-                          ? `Закупочная цена: ${formatSom(l.lastPurchaseMinor)}`
+                          ? `Закупочная цена: ${formatUnitPrice(l.lastPurchaseMinor, l.unit)}`
                           : 'Закупочная цена не указана'
                       }
                     >
                       Закуп:{' '}
                       <strong>
                         {l.lastPurchaseMinor !== undefined
-                          ? formatSom(l.lastPurchaseMinor)
+                          ? formatUnitPrice(l.lastPurchaseMinor, l.unit)
                           : '—'}
                       </strong>
                     </span>
@@ -291,37 +306,49 @@ export default function DocumentEditor({
                 <button
                   type="button"
                   aria-label={'Уменьшить ' + l.name}
-                  disabled={lineDisabled || l.quantity <= 1}
-                  onClick={() => setQuantity(l, l.quantity - 1)}
+                  disabled={lineDisabled || l.quantity <= step(l)}
+                  onClick={() => setQuantity(l, l.quantity - step(l))}
                 >
                   −
                 </button>
-                <input
-                  type="number"
-                  aria-label={'Количество ' + l.name}
-                  min={1}
-                  max={1e9}
-                  value={String(l.quantity)}
-                  disabled={lineDisabled}
-                  onChange={(e) => {
-                    const cleaned = e.target.value
-                      .replace(/\D/g, '')
-                      .replace(/^0+(?=\d)/, '');
-                    if (e.target.value !== cleaned)
-                      e.currentTarget.value = cleaned;
-                    setQuantity(l, Number(cleaned));
-                  }}
-                />
+                {isMeasured(l.unit) ? (
+                  <MeasureInput
+                    aria-label={'Количество ' + l.name}
+                    unit={l.unit!}
+                    value={l.quantity}
+                    disabled={lineDisabled}
+                    onChange={(n) => setQuantity(l, n)}
+                  />
+                ) : (
+                  <input
+                    type="number"
+                    aria-label={'Количество ' + l.name}
+                    min={1}
+                    max={1e9}
+                    value={String(l.quantity)}
+                    disabled={lineDisabled}
+                    onChange={(e) => {
+                      const cleaned = e.target.value
+                        .replace(/\D/g, '')
+                        .replace(/^0+(?=\d)/, '');
+                      if (e.target.value !== cleaned)
+                        e.currentTarget.value = cleaned;
+                      setQuantity(l, Number(cleaned));
+                    }}
+                  />
+                )}
                 <button
                   type="button"
                   aria-label={'Увеличить ' + l.name}
                   disabled={lineDisabled || l.quantity >= 1e9}
-                  onClick={() => setQuantity(l, l.quantity + 1)}
+                  onClick={() => setQuantity(l, l.quantity + step(l))}
                 >
                   +
                 </button>
               </div>
-              <span className="pos-cart-unit">× {formatSom(unit)}</span>
+              <span className="pos-cart-unit">
+                × {formatUnitPrice(unit, l.unit)}
+              </span>
               <strong className="pos-cart-sum">
                 {lineTotal(l.quantity, unit)}
               </strong>
@@ -339,16 +366,16 @@ export default function DocumentEditor({
               {showDiscount && (
                 <div className="pos-cart-discount">
                   <label>
-                    Скидка на шт., сом
+                    Скидка на {unitLabel(l.unit)}, сом
                     <input
                       type="number"
-                      step="0.01"
+                      step={isMeasured(l.unit) ? 1 : 0.01}
                       min="0"
-                      max={l.priceMinor / 100}
+                      max={priceOf(l.priceMinor, l.unit) / 100}
                       placeholder="0"
                       value={
                         l.discountMinor
-                          ? (l.discountMinor / 100).toString()
+                          ? (priceOf(l.discountMinor, l.unit) / 100).toString()
                           : ''
                       }
                       disabled={disabled}
@@ -356,7 +383,9 @@ export default function DocumentEditor({
                         const val = e.target.value.trim();
                         const num = parseFloat(val);
                         const minorVal =
-                          val === '' || isNaN(num) ? 0 : Math.round(num * 100);
+                          val === '' || isNaN(num)
+                            ? 0
+                            : Math.round((num * 100) / unitScale(l.unit));
                         if (
                           minorVal >= 0 &&
                           minorVal <= l.priceMinor &&
@@ -491,7 +520,7 @@ export default function DocumentEditor({
                     <strong>{item.name}</strong>
                     <small>{item.barcode}</small>
                   </span>
-                  <span>{formatSom(item.salePriceMinor)}</span>
+                  <span>{formatUnitPrice(item.salePriceMinor, item.unit)}</span>
                 </button>
               ))}
             </div>
@@ -648,34 +677,44 @@ export default function DocumentEditor({
                     <button
                       type="button"
                       aria-label={'Уменьшить ' + l.name}
-                      disabled={lineDisabled || l.quantity <= 1}
-                      onClick={() => setQuantity(l, l.quantity - 1)}
+                      disabled={lineDisabled || l.quantity <= step(l)}
+                      onClick={() => setQuantity(l, l.quantity - step(l))}
                     >
                       −
                     </button>
-                    <input
-                      type="number"
-                      aria-label={'Количество ' + l.name}
-                      min={1}
-                      max={1e9}
-                      value={l.quantity}
-                      disabled={lineDisabled}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        if (Number.isInteger(n) && n >= 1 && n <= 1e9)
-                          setQuantity(l, n);
-                      }}
-                    />
+                    {isMeasured(l.unit) ? (
+                      <MeasureInput
+                        aria-label={'Количество ' + l.name}
+                        unit={l.unit!}
+                        value={l.quantity}
+                        disabled={lineDisabled}
+                        onChange={(n) => setQuantity(l, n)}
+                      />
+                    ) : (
+                      <input
+                        type="number"
+                        aria-label={'Количество ' + l.name}
+                        min={1}
+                        max={1e9}
+                        value={l.quantity}
+                        disabled={lineDisabled}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (Number.isInteger(n) && n >= 1 && n <= 1e9)
+                            setQuantity(l, n);
+                        }}
+                      />
+                    )}
                     <button
                       type="button"
                       aria-label={'Увеличить ' + l.name}
                       disabled={lineDisabled || l.quantity >= 1e9}
-                      onClick={() => setQuantity(l, l.quantity + 1)}
+                      onClick={() => setQuantity(l, l.quantity + step(l))}
                     >
                       +
                     </button>
                   </div>
-                  <span className="receiving-unit">шт.</span>
+                  <span className="receiving-unit">{unitLabel(l.unit)}</span>
                 </div>
                 <div className="receiving-cell-cost">
                   <input
@@ -693,19 +732,25 @@ export default function DocumentEditor({
                       );
                     }}
                   />
-                  <span className="receiving-unit">сом</span>
+                  <span className="receiving-unit">
+                    сом{isMeasured(l.unit) ? `/${unitLabel(l.unit)}` : ''}
+                  </span>
                 </div>
                 <div className="receiving-cell-sale">
                   <input
                     readOnly
                     tabIndex={-1}
                     aria-label={'Цена продажи ' + l.name + ', сом'}
-                    value={formatPriceInput(l.priceMinor)}
+                    value={formatPriceInput(priceOf(l.priceMinor, l.unit))}
                   />
-                  <span className="receiving-unit">сом</span>
+                  <span className="receiving-unit">
+                    сом{isMeasured(l.unit) ? `/${unitLabel(l.unit)}` : ''}
+                  </span>
                 </div>
                 <div className="receiving-cell-sum">
-                  <strong>{lineCostTotal(l.quantity, l.unitCostText)}</strong>
+                  <strong>
+                    {lineCostTotal(l.quantity, l.unitCostText, l.unit)}
+                  </strong>
                 </div>
                 <button
                   type="button"
@@ -735,7 +780,9 @@ export default function DocumentEditor({
                       className="button secondary receiving-last-purchase-btn"
                       disabled={lineDisabled}
                       onClick={() => {
-                        const text = (l.lastPurchaseMinor! / 100).toString();
+                        const text = (
+                          priceOf(l.lastPurchaseMinor!, l.unit) / 100
+                        ).toString();
                         void doc.change((lines) =>
                           lines.map((x) =>
                             x.id === l.id ? { ...x, unitCostText: text } : x,
@@ -743,14 +790,19 @@ export default function DocumentEditor({
                         );
                       }}
                     >
-                      Последняя закупка: {formatSom(l.lastPurchaseMinor)}
+                      Последняя закупка:{' '}
+                      {formatUnitPrice(l.lastPurchaseMinor, l.unit)}
                     </button>
                   </div>
                 )}
-                {isPurchaseAboveSale(l.unitCostText ?? '', l.priceMinor) && (
+                {isPurchaseAboveSale(
+                  l.unitCostText ?? '',
+                  priceOf(l.priceMinor, l.unit),
+                ) && (
                   <p role="status" className="notice receiving-row-extra">
-                    Закупочная цена за штуку выше цены продажи. Проверьте цены:
-                    продажа может быть убыточной.
+                    Закупочная цена за{' '}
+                    {isMeasured(l.unit) ? unitLabel(l.unit) : 'штуку'} выше цены
+                    продажи. Проверьте цены: продажа может быть убыточной.
                   </p>
                 )}
               </div>
@@ -816,22 +868,26 @@ export default function DocumentEditor({
               }}
             >
               <label style={{ flex: '1 1 120px' }}>
-                Скидка на шт., сом
+                Скидка на {unitLabel(l.unit)}, сом
                 <input
                   type="number"
-                  step="0.01"
+                  step={isMeasured(l.unit) ? 1 : 0.01}
                   min="0"
-                  max={l.priceMinor / 100}
+                  max={priceOf(l.priceMinor, l.unit) / 100}
                   placeholder="0"
                   value={
-                    l.discountMinor ? (l.discountMinor / 100).toString() : ''
+                    l.discountMinor
+                      ? (priceOf(l.discountMinor, l.unit) / 100).toString()
+                      : ''
                   }
                   disabled={disabled}
                   onChange={(e) => {
                     const val = e.target.value.trim();
                     const num = parseFloat(val);
                     const minorVal =
-                      val === '' || isNaN(num) ? 0 : Math.round(num * 100);
+                      val === '' || isNaN(num)
+                        ? 0
+                        : Math.round((num * 100) / unitScale(l.unit));
                     if (
                       minorVal >= 0 &&
                       minorVal <= l.priceMinor &&

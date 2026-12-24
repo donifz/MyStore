@@ -1,3 +1,9 @@
+import {
+  formatQuantity,
+  formatUnitPrice,
+  priceOf,
+  unitScale,
+} from '../api/units';
 import Pagination from '../components/Pagination';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -327,7 +333,7 @@ export default function CatalogPage() {
               variantId: product.id,
               name: product.name,
               barcode: product.shortBarcode || product.barcode,
-              priceMinor: product.salePriceMinor,
+              priceMinor: priceOf(product.salePriceMinor, product.unit),
               size: product.size,
               color: product.color,
               copies,
@@ -844,19 +850,19 @@ export default function CatalogPage() {
                 </div>
                 <div className="catalog-mobile-card-right">
                   <strong className="catalog-mobile-card-price">
-                    {formatSom(v.salePriceMinor)}
+                    {formatUnitPrice(v.salePriceMinor, v.unit)}
                   </strong>
                   <span
                     className={
                       'stock catalog-mobile-stock ' +
                       (v.available !== undefined && v.available > 0
-                        ? v.available <= 5
+                        ? v.available <= 5 * unitScale(v.unit)
                           ? 'low'
                           : ''
                         : 'empty')
                     }
                   >
-                    {v.available ?? 0} шт.
+                    {formatQuantity(v.available ?? 0, v.unit)}
                   </span>
                 </div>
               </article>
@@ -956,12 +962,12 @@ export default function CatalogPage() {
                       </td>
                       <td className="catalog-cat">{v.category || '—'}</td>
                       <td className="num catalog-price">
-                        {formatSom(v.salePriceMinor)}
+                        {formatUnitPrice(v.salePriceMinor, v.unit)}
                       </td>
                       {role !== 'cashier' && (
                         <td className="num catalog-muted">
                           {v.lastPurchaseMinor !== undefined
-                            ? formatSom(v.lastPurchaseMinor)
+                            ? formatUnitPrice(v.lastPurchaseMinor, v.unit)
                             : '—'}
                         </td>
                       )}
@@ -972,14 +978,16 @@ export default function CatalogPage() {
                       )}
                       <td className="num">
                         <span
-                          className={`catalog-stock-chip${available <= 0 ? ' out' : available <= 5 ? ' low' : ''}`}
+                          className={`catalog-stock-chip${available <= 0 ? ' out' : available <= 5 * unitScale(v.unit) ? ' low' : ''}`}
                           title={
                             v.reserved
-                              ? `В резерве: ${v.reserved} шт.`
+                              ? `В резерве: ${formatQuantity(v.reserved, v.unit)}`
                               : undefined
                           }
                         >
-                          {available <= 0 ? 'Нет' : `${available} шт.`}
+                          {available <= 0
+                            ? 'Нет'
+                            : formatQuantity(available, v.unit)}
                         </span>
                       </td>
                       <td className={`catalog-web ${shop.tone}`}>
@@ -1216,7 +1224,10 @@ export default function CatalogPage() {
                           {product.shortBarcode || product.barcode}
                         </small>
                         <span className="muted">
-                          {formatSom(product.salePriceMinor)}
+                          {formatUnitPrice(
+                            product.salePriceMinor,
+                            product.unit,
+                          )}
                         </span>
                       </div>
                       {!valid && (

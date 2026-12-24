@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import { formatQuantity, unitScaleSql } from '../common/units';
 import { DATABASE } from '../database';
 
 function digest(token: string): string {
@@ -405,14 +406,15 @@ export class ShopTelegramService {
       const topProducts = await this.db.query(
         `SELECT
            v.name,
-           COALESCE(sum(sl.quantity), 0)::int AS qty,
+           v.unit,
+           COALESCE(sum(sl.quantity), 0)::bigint AS qty,
            COALESCE(sum(sl.quantity * sl.unit_price_minor), 0) AS revenue_minor
          FROM pos_sales ps
          JOIN sale_lines sl ON sl.shop_id = ps.shop_id AND sl.document_id = ps.document_id
          JOIN variants v ON v.shop_id = sl.shop_id AND v.id = sl.variant_id
          WHERE ps.shop_id = $1 AND ps.shift_id = $2
-         GROUP BY v.name
-         ORDER BY qty DESC, revenue_minor DESC
+         GROUP BY v.name, v.unit
+         ORDER BY sum(sl.quantity)/${unitScaleSql('v')} DESC, revenue_minor DESC
          LIMIT 5`,
         [shopId, shiftId],
       );
@@ -522,7 +524,7 @@ export class ShopTelegramService {
       if (topProducts.length > 0) {
         text += `🏆 <b>Топ-5 проданных товаров:</b>\n`;
         topProducts.forEach((p: any, idx: number) => {
-          text += `${idx + 1}. <b>${escapeHtml(p.name)}</b> — ${p.qty} шт. (${formatMoney(p.revenue_minor)})\n`;
+          text += `${idx + 1}. <b>${escapeHtml(p.name)}</b> — ${formatQuantity(Number(p.qty), p.unit)} (${formatMoney(p.revenue_minor)})\n`;
         });
       }
 

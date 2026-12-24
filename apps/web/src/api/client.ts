@@ -55,7 +55,7 @@ export function errorText(error: unknown): string {
       if (error.details?.currentUnitPriceMinor !== undefined)
         return 'Цена изменилась. Подтвердите новую цену.';
       if (typeof error.details?.available === 'number')
-        return `Не хватает товара на складе: доступно ${Math.max(0, error.details.available)} шт. Уменьшите количество в чеке или проведите приёмку.`;
+        return 'Не хватает товара на складе. Уменьшите количество в чеке или проведите приёмку.';
       switch (error.message) {
         case 'Shift closed':
           return 'Смена закрыта. Откройте смену и повторите.';
@@ -67,6 +67,8 @@ export function errorText(error: unknown): string {
           return 'Касса с таким названием уже есть.';
         case 'Too many registers':
           return 'В магазине может быть до 20 касс.';
+        case 'Measured goods are sold at the till only':
+          return 'Товары на вес, метры и литры пока продаются только на кассе.';
         case 'Cannot sell archived variant':
           return 'Товар в архиве, его нельзя продать.';
       }

@@ -1,3 +1,4 @@
+import { priceOf } from '../api/units';
 import Pagination from '../components/Pagination';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -290,7 +291,9 @@ export default function BarcodeLabelsPage() {
                     {new Intl.NumberFormat('ru-KG', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
-                    }).format(product.salePriceMinor / 100)}{' '}
+                    }).format(
+                      priceOf(product.salePriceMinor, product.unit) / 100,
+                    )}{' '}
                     сом
                   </td>
                 </tr>

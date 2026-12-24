@@ -71,6 +71,6 @@ it('reads windows-1251 and quoted CSV cells', () => {
 it('ships a template that imports without errors', () => {
   const rows = parseCsv(templateCsv());
   const { headerRow, mapping } = detectColumns(rows);
-  expect(Object.keys(mapping)).toHaveLength(10);
+  expect(Object.keys(mapping)).toHaveLength(11);
   expect(checkRows(rows, headerRow, mapping)[0].row?.quantity).toBe(10);
 });

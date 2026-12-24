@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { IdempotencyService } from '../common/idempotency.service';
 import { SalesService, SaleLine } from './sales.service';
 import { ShiftsService } from './shifts.service';
+import { formatQuantity, Unit } from '../common/units';
 import { PaymentMethod } from './pos.types';
 import { LoyaltyService } from './loyalty.service';
 import { PosTerminalService } from './terminal.service';
@@ -129,14 +130,14 @@ export class PosSalesService {
         shopId,
       ]);
       const variantIds = normalized.map((l) => l.variantId);
-      const variantRows: Array<{ id: string; name: string }> =
+      const variantRows: Array<{ id: string; name: string; unit: Unit }> =
         variantIds.length > 0
           ? await tx.query(
-              'SELECT id, name FROM variants WHERE shop_id=$1 AND id = ANY($2)',
+              'SELECT id, name, unit FROM variants WHERE shop_id=$1 AND id = ANY($2)',
               [shopId, variantIds],
             )
           : [];
-      const nameById = new Map(variantRows.map((v) => [v.id, v.name]));
+      const byId = new Map(variantRows.map((v) => [v.id, v]));
       await this.terminal.enqueueSaleReceiptInTx(
         tx,
         shopId,
@@ -146,13 +147,27 @@ export class PosSalesService {
           method,
           totalMinor: sale.totalMinor,
           createdAt: new Date().toISOString(),
-          lines: normalized.map((l) => ({
-            variantId: l.variantId,
-            name: nameById.get(l.variantId) || 'Товар',
-            quantity: l.quantity,
-            unitPriceMinor: l.expectedUnitPriceMinor,
-            discountMinor: l.discountMinor ?? 0,
-          })),
+          lines: normalized.map((l) => {
+            const v = byId.get(l.variantId);
+            const name = v?.name || 'Товар';
+            // Installed printer apps know whole pieces only, so a measured
+            // line is sent ready: its weight in the name and its sum as price.
+            if (v && v.unit !== 'piece')
+              return {
+                variantId: l.variantId,
+                name: `${name}, ${formatQuantity(l.quantity, v.unit)}`,
+                quantity: 1,
+                unitPriceMinor: l.quantity * l.expectedUnitPriceMinor,
+                discountMinor: 0,
+              };
+            return {
+              variantId: l.variantId,
+              name,
+              quantity: l.quantity,
+              unitPriceMinor: l.expectedUnitPriceMinor,
+              discountMinor: l.discountMinor ?? 0,
+            };
+          }),
         },
         shift.registerId,
       );

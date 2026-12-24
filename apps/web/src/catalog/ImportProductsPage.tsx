@@ -1,3 +1,4 @@
+import { formatQuantity, formatUnitPrice } from '../api/units';
 import { ChangeEvent, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../api/client';
@@ -242,9 +243,13 @@ export default function ImportProductsPage() {
                       {good.slice(0, 10).map(({ line, row }) => (
                         <tr key={line}>
                           <td>{row!.name}</td>
-                          <td>{formatSom(row!.salePriceMinor)}</td>
+                          <td>
+                            {formatUnitPrice(row!.salePriceMinor, row!.unit)}
+                          </td>
                           <td>{row!.barcode ?? 'создастся'}</td>
-                          <td>{row!.quantity ?? 0}</td>
+                          <td>
+                            {formatQuantity(row!.quantity ?? 0, row!.unit)}
+                          </td>
                           <td>
                             {[row!.category, row!.subcategory]
                               .filter(Boolean)

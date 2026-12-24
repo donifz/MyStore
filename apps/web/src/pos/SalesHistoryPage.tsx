@@ -1,3 +1,4 @@
+import { formatQuantity, isMeasured, quantityText } from '../api/units';
 import Pagination from '../components/Pagination';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -390,16 +391,23 @@ export default function SalesHistoryPage() {
             {preview.lines.map((line) => (
               <div className="sales-receipt-line" key={line.id}>
                 <span>
-                  {line.name} × {line.quantity}
+                  {line.name} ×{' '}
+                  {isMeasured(line.unit)
+                    ? formatQuantity(line.quantity, line.unit)
+                    : line.quantity}
                   {line.returnedQuantity > 0 && (
-                    <small> (возвращено {line.returnedQuantity})</small>
+                    <small>
+                      {' '}
+                      (возвращено{' '}
+                      {quantityText(line.returnedQuantity, line.unit)})
+                    </small>
                   )}
                 </span>
                 <span>
-                  {formatSom(
-                    line.quantity *
-                      (line.unitPriceMinor - (line.discountMinor ?? 0)),
-                  ).replace(' сом', '')}
+                  {formatSom(line.quantity * line.unitPriceMinor).replace(
+                    ' сом',
+                    '',
+                  )}
                 </span>
               </div>
             ))}

@@ -131,7 +131,7 @@ export class SalesHistoryService {
     if (!d) throw new NotFoundException();
     if (!owner && d.actor_id !== actorId) throw new ForbiddenException();
     const rows = await this.db.query(
-      'SELECT s.*,COALESCE((SELECT sum(r.quantity) FROM return_lines r WHERE r.shop_id=s.shop_id AND r.sale_line_id=s.id),0) returned_quantity FROM sale_lines s WHERE s.shop_id=$1 AND s.document_id=$2 ORDER BY s.id',
+      'SELECT s.*,COALESCE((SELECT sum(r.quantity) FROM return_lines r WHERE r.shop_id=s.shop_id AND r.sale_line_id=s.id),0) returned_quantity,v.unit FROM sale_lines s JOIN variants v ON v.shop_id=s.shop_id AND v.id=s.variant_id WHERE s.shop_id=$1 AND s.document_id=$2 ORDER BY s.id',
       [shopId, id],
     );
     return {
@@ -144,6 +144,7 @@ export class SalesHistoryService {
         id: r.id,
         variantId: r.variant_id,
         name: r.name,
+        unit: r.unit,
         barcode: r.barcode,
         quantity: Number(r.quantity),
         returnedQuantity: Number(r.returned_quantity),

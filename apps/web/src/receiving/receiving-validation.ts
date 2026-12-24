@@ -1,4 +1,4 @@
-import { parseSom } from '../api/money';
+import { isMeasured, parseQuantity, parseUnitPrice, Unit } from '../api/units';
 
 const MAX_TOTAL = BigInt(Number.MAX_SAFE_INTEGER);
 const MAX_QUANTITY = 1e9;
@@ -7,6 +7,7 @@ export type ReceivingDraftItem = {
   id: string;
   name: string;
   quantity: number;
+  unit?: Unit;
   unitCostText?: string;
 };
 
@@ -14,16 +15,25 @@ export type ReceivingDraftItem = {
 export function validateNewReceivingItem(
   quantity: string,
   unitCostText: string,
+  unit?: Unit,
 ) {
-  const count = Number(quantity);
+  let count = 0;
+  try {
+    count = parseQuantity(quantity, unit);
+  } catch {
+    /* Reported below. */
+  }
   if (!Number.isInteger(count) || count < 1 || count > MAX_QUANTITY)
     throw new Error('Укажите корректное количество (1–1 000 000 000).');
 
   let unitCostMinor: number;
   try {
-    unitCostMinor = parseSom(unitCostText);
+    unitCostMinor = parseUnitPrice(unitCostText, unit);
   } catch {
-    throw new Error('Укажите корректную закупочную цену нового товара.');
+    throw new Error(
+      'Укажите корректную закупочную цену нового товара.' +
+        (isMeasured(unit) ? ' Только целые сомы.' : ''),
+    );
   }
   if (BigInt(count) * BigInt(unitCostMinor) > MAX_TOTAL)
     throw new Error('Сумма слишком велика.');
@@ -43,9 +53,12 @@ export function validateReceivingDraft(lines: ReceivingDraftItem[]) {
 
     let unitCostMinor: number;
     try {
-      unitCostMinor = parseSom(line.unitCostText ?? '');
+      unitCostMinor = parseUnitPrice(line.unitCostText ?? '', line.unit);
     } catch {
-      throw new Error(`Укажите корректную закупочную цену для «${line.name}».`);
+      throw new Error(
+        `Укажите корректную закупочную цену для «${line.name}».` +
+          (isMeasured(line.unit) ? ' Только целые сомы.' : ''),
+      );
     }
     total += BigInt(line.quantity) * BigInt(unitCostMinor);
     if (total > MAX_TOTAL) throw new Error('Сумма слишком велика.');

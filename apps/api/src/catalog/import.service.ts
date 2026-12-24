@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { IdempotencyService } from '../common/idempotency.service';
+import { Unit } from '../common/units';
 import { ReceivingService } from '../inventory/receiving.service';
 import { CategoriesService } from './categories.service';
 import { VariantsService } from './variants.service';
@@ -8,6 +9,7 @@ export type ImportRow = {
   name: string;
   salePriceMinor: number;
   barcode?: string;
+  unit?: Unit;
   size?: string;
   color?: string;
   category?: string;
@@ -94,6 +96,7 @@ export class ImportService {
               name: row.name,
               salePriceMinor: row.salePriceMinor,
               ...(barcode ? { barcode } : {}),
+              unit: row.unit,
               size: row.size,
               color: row.color,
               description: row.description,

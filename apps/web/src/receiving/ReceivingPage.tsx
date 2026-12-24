@@ -1,3 +1,4 @@
+import { formatQuantity, formatUnitPrice, isMeasured } from '../api/units';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from '../auth/SessionProvider';
 import { parseSom, formatSom } from '../api/money';
@@ -116,7 +117,10 @@ function ReceivingWorkspace({
       sum += BigInt(parseSom(l.unitCostText ?? '')) * BigInt(l.quantity);
     } catch {}
   }
-  const totalUnits = doc.draft.lines.reduce((n, l) => n + l.quantity, 0);
+  const totalUnits = doc.draft.lines.reduce(
+    (n, l) => n + (isMeasured(l.unit) ? 1 : l.quantity),
+    0,
+  );
   const metaDisabled = doc.busy || !!doc.draft.submission;
   async function submit() {
     try {
@@ -519,11 +523,16 @@ function ReceivingWorkspace({
                           </div>
                         </div>
                       </td>
-                      <td>{line.quantity} шт.</td>
-                      <td>{formatSom(Number(line.unitCostMinor))}</td>
+                      <td>{formatQuantity(line.quantity, line.unit)}</td>
+                      <td>
+                        {formatUnitPrice(Number(line.unitCostMinor), line.unit)}
+                      </td>
                       <td>
                         {line.salePriceMinor != null
-                          ? formatSom(Number(line.salePriceMinor))
+                          ? formatUnitPrice(
+                              Number(line.salePriceMinor),
+                              line.unit,
+                            )
                           : '—'}
                       </td>
                       <td>{formatSom(Number(line.valueMinor))}</td>

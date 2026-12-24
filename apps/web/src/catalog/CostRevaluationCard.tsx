@@ -1,3 +1,12 @@
+import {
+  formatQuantity,
+  formatUnitPrice,
+  isMeasured,
+  parseUnitPrice,
+  priceOf,
+  type Unit,
+  unitLabel,
+} from '../api/units';
 import { useState } from 'react';
 import { api, errorText } from '../api/client';
 import { formatSom, parseSom } from '../api/money';
@@ -5,6 +14,7 @@ import { formatSom, parseSom } from '../api/money';
 export interface CostRevaluationCardProps {
   shopId: string;
   variantId: string;
+  unit?: Unit;
   physicalCount: number;
   currentUnitCostMinor?: number;
   currentStockValueMinor?: number;
@@ -17,6 +27,7 @@ export interface CostRevaluationCardProps {
 export default function CostRevaluationCard({
   shopId,
   variantId,
+  unit,
   physicalCount,
   currentUnitCostMinor,
   currentStockValueMinor,
@@ -24,7 +35,9 @@ export default function CostRevaluationCard({
 }: CostRevaluationCardProps) {
   const [costText, setCostText] = useState(
     currentUnitCostMinor !== undefined
-      ? (currentUnitCostMinor / 100).toFixed(2).replace(/\.00$/, '')
+      ? (priceOf(currentUnitCostMinor, unit) / 100)
+          .toFixed(2)
+          .replace(/\.00$/, '')
       : '',
   );
   const [reason, setReason] = useState('');
@@ -35,7 +48,7 @@ export default function CostRevaluationCard({
   let parsedUnitCostMinor: number | null = null;
   if (costText.trim()) {
     try {
-      const parsed = parseSom(costText);
+      const parsed = parseUnitPrice(costText, unit);
       if (parsed !== null && parsed >= 0) {
         parsedUnitCostMinor = parsed;
       }
@@ -88,7 +101,7 @@ export default function CostRevaluationCard({
         },
       });
       setSuccess(
-        `Переоценка зафиксирована: новая закупочная цена ${formatSom(result.newUnitCostMinor)}, стоимость остатка ${formatSom(result.newValueMinor)}.`,
+        `Переоценка зафиксирована: новая закупочная цена ${formatUnitPrice(result.newUnitCostMinor, unit)}, стоимость остатка ${formatSom(result.newValueMinor)}.`,
       );
       setReason('');
       onRevalued({
@@ -119,8 +132,8 @@ export default function CostRevaluationCard({
 
       {physicalCount <= 0 ? (
         <p className="muted">
-          Переоценка доступна только при наличии остатка ({'>'} 0 шт.). При
-          нулевом остатке закупочная цена задаётся следующей приёмкой.
+          Переоценка доступна только при наличии остатка ({'>'} 0). При нулевом
+          остатке закупочная цена задаётся следующей приёмкой.
         </p>
       ) : (
         <div className="stack" style={{ gap: '0.75rem' }}>
@@ -129,7 +142,7 @@ export default function CostRevaluationCard({
               <span>Текущая закупочная</span>
               <strong>
                 {currentUnitCostMinor !== undefined
-                  ? formatSom(currentUnitCostMinor)
+                  ? formatUnitPrice(currentUnitCostMinor, unit)
                   : '—'}
               </strong>
             </div>
@@ -145,6 +158,7 @@ export default function CostRevaluationCard({
 
           <label>
             Новая закупочная цена, сом
+            {isMeasured(unit) ? ` за ${unitLabel(unit)}, целое число` : ''}
             <input
               type="text"
               inputMode="decimal"
@@ -175,7 +189,7 @@ export default function CostRevaluationCard({
 
           {previewNewValueMinor !== null && (
             <p className="muted" style={{ margin: 0 }}>
-              Новая стоимость остатка ({physicalCount} шт.):{' '}
+              Новая стоимость остатка ({formatQuantity(physicalCount, unit)}):{' '}
               <strong>{formatSom(previewNewValueMinor)}</strong>
               {previewDeltaMinor !== null && (
                 <>

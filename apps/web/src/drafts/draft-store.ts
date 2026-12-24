@@ -1,3 +1,4 @@
+import type { Unit } from '../api/units';
 export type DraftScope = {
   userId: string;
   shopId: string;
@@ -14,6 +15,7 @@ export type DraftLine = {
   id: string;
   name: string;
   barcode: string;
+  unit?: Unit;
   quantity: number;
   priceMinor: number;
   unitCostText?: string;
@@ -62,6 +64,8 @@ function validate(d: any, scope: DraftScope): asserts d is Draft {
       typeof line.id !== 'string' ||
       typeof line.name !== 'string' ||
       typeof line.barcode !== 'string' ||
+      (line.unit !== undefined &&
+        !['piece', 'kg', 'm', 'l'].includes(line.unit)) ||
       !Number.isSafeInteger(line.quantity) ||
       line.quantity < 1 ||
       line.quantity > 1e9 ||
@@ -81,6 +85,7 @@ function validate(d: any, scope: DraftScope): asserts d is Draft {
             'id',
             'name',
             'barcode',
+            'unit',
             'quantity',
             'priceMinor',
             ...(scope.kind === 'receiving'
