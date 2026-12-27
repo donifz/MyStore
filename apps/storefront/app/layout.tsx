@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope, Unbounded } from 'next/font/google';
 import CartProvider from '../components/CartProvider';
+import InstallPromptListener from '../components/InstallPrompt';
 import Header from '../components/storefront/Header';
 import Footer from '../components/storefront/Footer';
 import type { ReactNode } from 'react';
 import { publicBase } from '../lib/seo';
-import '../styles/tokens.css';
-import '../styles/storefront.css';
-import '../styles/bright.css';
+import '../styles/index.css';
 
 // Шрифты яркой темы: текст — Manrope, заголовки и цены — Unbounded.
 // Next кладёт файлы шрифтов в сборку, внешних запросов из браузера нет.
@@ -100,6 +99,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru" className={`${bodyFont.variable} ${displayFont.variable}`}>
       <body className="sf-page">
+        <InstallPromptListener />
         <CartProvider>
           <a className="sf-skip" href="#content">
             К содержимому

@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The permanent signing key lives outside the public repository. Without
+// keystore.properties the build is signed with this computer's debug key.
+def keyFile = rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'kg.tezkur.mystore'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'kg.tezkur.mystore'
+        minSdk 24
+        targetSdk 36
+        // Raise both on every published build, or phones refuse the update.
+        versionCode 1
+        versionName '0.1.0-test'
+    }
+
+    signingConfigs {
+        if (keyFile.exists()) {
+            permanent {
+                storeFile file(key['storeFile'])
+                storePassword key['storePassword']
+                keyAlias key['keyAlias']
+                keyPassword key['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig keyFile.exists() ? signingConfigs.permanent : signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

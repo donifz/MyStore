@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.MyStoreSeller" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorPrimary">@color/brand</item>
+    </style>
+</resources>

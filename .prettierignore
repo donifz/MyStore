@@ -16,3 +16,6 @@ docs/superpowers/plans
 
 # Vendored MIT-licensed QR encoder
 apps/web/src/vendor/qrcodegen.ts
+
+# Gradle output
+android-seller/**/build

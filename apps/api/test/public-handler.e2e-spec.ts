@@ -66,6 +66,25 @@ describe('public Next handler boundary', () => {
       .expect(404);
     await request(app.getHttpServer()).get('/pwa/missing.png').expect(404);
   });
+  it('serves the Android trust file and app package', async () => {
+    const links = await request(app.getHttpServer())
+      .get('/.well-known/assetlinks.json')
+      .expect(200);
+    expect(links.headers['content-type']).toContain('application/json');
+    const [statement] = JSON.parse(links.text);
+    expect(statement.relation).toContain(
+      'delegate_permission/common.handle_all_urls',
+    );
+    expect(statement.target.package_name).toBe('kg.tezkur.mystore');
+    for (const print of statement.target.sha256_cert_fingerprints)
+      expect(print).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    const apk = await request(app.getHttpServer())
+      .get('/download/mystore.apk')
+      .expect(200);
+    expect(apk.headers['content-type']).toBe(
+      'application/vnd.android.package-archive',
+    );
+  });
   it.each([
     '/',
     '/shops',
