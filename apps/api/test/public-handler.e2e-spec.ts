@@ -87,6 +87,7 @@ describe('public Next handler boundary', () => {
   });
   it.each([
     '/',
+    '/app',
     '/shops',
     '/shops/shop-a',
     '/shops/shop-a/products/abc',

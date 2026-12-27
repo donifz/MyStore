@@ -1,6 +1,6 @@
-# MyStore для продавцов: TWA
+# MyStore: TWA
 
-Android-приложение, которое открывает `https://mystore.tezkur.kg/seller` в Chrome на весь экран. Экран покупателя с печатью чеков — отдельное приложение в папке `android/`.
+Android-приложение, которое открывает главную `https://mystore.tezkur.kg/` в Chrome на весь экран. Экран покупателя с печатью чеков — отдельное приложение в папке `android/`.
 
 ## Сборка
 
@@ -12,7 +12,9 @@ gradle assembleRelease
 cp app/build/outputs/apk/release/app-release.apk ../apps/storefront/public/download/mystore.apk
 ```
 
-Перед каждой новой версией увеличьте `versionCode` и `versionName` в `app/build.gradle`.
+Перед каждой новой версией увеличьте `versionCode` и `versionName` в `app/build.gradle`, а также число в `APK_HREF` (`apps/storefront/components/storefront/InstallApp.tsx`), иначе телефоны получат старый файл из кеша.
+
+`ManageDataLauncherActivity` в манифесте обязательна: библиотека включает её при каждом запуске, и без неё приложение сразу закрывается.
 
 ## Подпись
 

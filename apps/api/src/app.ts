@@ -127,6 +127,7 @@ import { PrintJobsService } from './pos/print-jobs.service';
 import { PrintJobsController } from './pos/print-jobs.controller';
 const STOREFRONT_EXACT_PATHS = new Set([
   '/',
+  '/app',
   '/catalog',
   '/cart',
   '/checkout',

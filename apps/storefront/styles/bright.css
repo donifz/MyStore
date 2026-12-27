@@ -798,15 +798,15 @@
 /* --- Установка приложения продавца на главной --- */
 .sf-page .sf-install {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--sf-space-3) var(--sf-space-5);
   padding: var(--sf-space-6);
 }
-.sf-page .sf-install img {
+.sf-page .sf-install > img {
   border-radius: var(--sf-radius-media);
 }
-.sf-page .sf-install__copy h2 {
+.sf-page .sf-install__copy :is(h1, h2) {
   margin: 0;
   font-size: var(--sf-text-lg);
 }
@@ -818,6 +818,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sf-space-3);
+}
+.sf-page .sf-install__qr {
+  display: none;
+  justify-items: center;
+  gap: var(--sf-space-1);
+  width: 148px;
+  margin: 0;
+  color: var(--sf-muted);
+  font-size: var(--sf-text-xs);
+  text-align: center;
+}
+/* A computer cannot use the APK, and a phone cannot scan its own screen. */
+@media (min-width: 900px) and (pointer: fine) {
+  .sf-page .sf-install__qr {
+    display: grid;
+  }
+  .sf-page .sf-install__apk {
+    display: none;
+  }
 }
 /* The usual outline is lost on a white panel. */
 .sf-page .sf-install__actions .sf-button--secondary {

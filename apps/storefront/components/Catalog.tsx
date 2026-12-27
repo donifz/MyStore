@@ -25,7 +25,7 @@ import CollapsibleFilters from './storefront/CollapsibleFilters';
 import StorefrontBanner from './storefront/StorefrontBanner';
 import StoreHeroSection from './storefront/StoreHeroSection';
 import HomeStoresShowcase from './storefront/HomeStoresShowcase';
-import HomeInstallApp from './storefront/HomeInstallApp';
+import InstallApp from './storefront/InstallApp';
 import HomeTop from './storefront/HomeTop';
 import HomeCategoryTiles from './storefront/HomeCategoryTiles';
 import PickupTodayRail, {
@@ -154,6 +154,7 @@ export default async function Catalog({
             categories={mainCategories}
             search={toolbarSearch}
           />
+          {initialHome && <InstallApp />}
           <HomeCategoryTiles
             categories={mainCategories}
             active={activeMain}
@@ -164,7 +165,6 @@ export default async function Catalog({
             statuses={statuses}
           />
           <HomeStoresShowcase stores={stores} statuses={statuses} />
-          {initialHome && <HomeInstallApp />}
         </>
       ) : (
         <StoreHeroSection
