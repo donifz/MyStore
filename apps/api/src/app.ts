@@ -385,6 +385,15 @@ export async function createApp(
     },
   );
   if (publicHandler) {
+    // Lets Android open the seller app without an address bar. The static
+    // handler below skips folders whose name starts with a dot.
+    app.use(
+      '/.well-known',
+      express.static(
+        resolve(__dirname, '../../storefront/public/.well-known'),
+        { maxAge: '1h', index: false },
+      ),
+    );
     app.use(
       express.static(resolve(__dirname, '../../storefront/public'), {
         maxAge: '1h',

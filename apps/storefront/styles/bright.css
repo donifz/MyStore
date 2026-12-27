@@ -795,6 +795,66 @@
   background: var(--sf-brand-yellow-soft);
 }
 
+/* --- Установка приложения продавца на главной --- */
+.sf-page .sf-install {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sf-space-3) var(--sf-space-5);
+  padding: var(--sf-space-6);
+}
+.sf-page .sf-install img {
+  border-radius: var(--sf-radius-media);
+}
+.sf-page .sf-install__copy h2 {
+  margin: 0;
+  font-size: var(--sf-text-lg);
+}
+.sf-page .sf-install__copy p {
+  margin: var(--sf-space-1) 0 0;
+  color: var(--sf-muted);
+}
+.sf-page .sf-install__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-3);
+}
+/* The usual outline is lost on a white panel. */
+.sf-page .sf-install__actions .sf-button--secondary {
+  background: var(--sf-brand-yellow-soft);
+}
+.sf-page .sf-install__actions .sf-button--secondary:hover {
+  background: var(--sf-brand-yellow);
+}
+.sf-page .sf-install__help {
+  grid-column: 1 / -1;
+}
+/* Stays in the page while empty, so screen readers announce new messages. */
+.sf-page .sf-install__help:empty {
+  margin-top: calc(-1 * var(--sf-space-3));
+}
+.sf-page .sf-install__help :is(p, ol) {
+  margin: 0;
+  padding-block: var(--sf-space-3);
+}
+.sf-page .sf-install__help ol {
+  display: grid;
+  gap: var(--sf-space-2);
+  padding-left: var(--sf-space-5);
+}
+@media (max-width: 899px) {
+  .sf-page .sf-install {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--sf-space-5);
+  }
+  .sf-page .sf-install__actions {
+    grid-column: 1 / -1;
+  }
+  .sf-page .sf-install__actions .sf-button {
+    flex: 1 1 220px;
+  }
+}
+
 /* --- Подвал: жёлтая полоса как шапка, скруглена сверху --- */
 .sf-page .sf-footer {
   margin-top: var(--sf-space-16);

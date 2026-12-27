@@ -1,0 +1,7 @@
+/*
+ * The only stylesheet app/layout.tsx imports. Separate imports there can load
+ * in any order after a build, and bright.css must override storefront.css.
+ */
+@import './tokens.css';
+@import './storefront.css';
+@import './bright.css';

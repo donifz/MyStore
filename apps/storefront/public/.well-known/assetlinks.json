@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kg.tezkur.mystore",
+      "sha256_cert_fingerprints": [
+        "66:07:54:4C:DF:2B:83:D5:20:E3:27:7A:42:05:14:6D:90:EF:3C:A5:56:D0:42:81:6F:44:E5:DD:89:0D:EF:E9"
+      ]
+    }
+  }
+]
